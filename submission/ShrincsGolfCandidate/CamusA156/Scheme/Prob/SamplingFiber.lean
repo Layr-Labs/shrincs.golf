@@ -98,9 +98,9 @@ structure Draw where
  pos : Position
  owner : Fin (owners pos)
  route : Fin (2 ^ 44)
- root : Fin 9306
+ root : Fin 8112
  ordinary : Fin (52 ^ 12)
- terminal : Fin 78
+ terminal : Fin 178
 def pick (d v : Nat):=if v < 5*d then v/5 else d + (v-5*d)/6
 def sh (d v : Nat):=if v < 5*d then 0 else (v-5*d)%6/3
 def spare (d v : Nat):=if v < 5*d then v%5 else (v-5*d)%3
@@ -176,7 +176,7 @@ open A156.Digest
 def raw (d : Draw) (x y : Nat) : Nat :=
  d.pos.f0.val + 512*(d.pos.f2.val + 512*(x%128 + 128*(y%16 + 16*(d.owner.val%16 + 16*d.route.val))))
 def first (d : Draw) (x y : Nat) : Nat :=
- x/128%39 + 39*(y/16%135 + 135*(d.root.val/3 + 3102*(d.ordinary.val%2704)))
+ x/128%39 + 39*(y/16%135 + 135*(d.root.val/156 + 52*(d.root.val/3%52 + 52*(d.ordinary.val%2704))))
 def middle (d : Draw) : Nat:=d.ordinary.val/2704%19770609664
 def last (d : Draw) : Nat:=d.ordinary.val/53459728531456 + 7311616*d.terminal.val
 theorem raw_bound (d : Draw) (x y : Nat) : raw d x y < 2 ^ 77:=by
@@ -205,29 +205,31 @@ structure Fields where
 def v1 (a : Fields):=a.r/262144%128 + 128*(a.v.f₁%39)
 def v3 (a : Fields):=a.r/33554432%16 + 16*(a.v.f₁/39%135)
 def who (a : Fields):=ownerIdx (v1 a) (v3 a) (a.r/536870912)
-theorem takeLow {x r : Nat} (hx : x < r) (y : Nat) : (x + r*y)%r=x:=by
-  rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hx]
-theorem takeHigh {x r : Nat} (hx : x < r) (y : Nat) : (x + r*y)/r=y:=by
-  rw [Nat.add_mul_div_left _ _ (by omega),Nat.div_eq_of_lt hx,Nat.zero_add]
-def whichRoot (f tr : Nat):=3*(f/5265%3102)+tr
-def whichOrdinary (f g h : Nat):=f/5265/3102 + 2704*(g + 19770609664*(h%7311616))
+def whichRoot (f tr : Nat):=3*(52*(f/5265%52)+(f/5265/52%52))+tr
+def whichOrdinary (f g h : Nat):=f/5265/2704 + 2704*(g + 19770609664*(h%7311616))
 theorem unpack_words (d : Draw) (x y : Nat) :
   whichRoot (first d x y) (d.root.val%3)=d.root.val ∧
   whichOrdinary (first d x y) (middle d) (last d)=d.ordinary.val ∧
   last d / 7311616=d.terminal.val:=by
  have ho : d.ordinary.val < 0x1530821671b1000000:=d.ordinary.isLt
- have h0 : first d x y / 5265=d.root.val/3 + 3102*(d.ordinary.val%2704):=by
+ have h0 : first d x y / 5265=d.root.val/156 + 52*(d.root.val/3%52 + 52*(d.ordinary.val%2704)):=by
   unfold first
   omega
+ have h1 : d.root.val/156=d.root.val/3/52:=by rw [Nat.div_div_eq_div_mul]
+ have h2 : ∀ i j k : Nat,i < 52→ j < 52→
+   let z:=i+52*(j+52*k)
+   z%52=i∧z/52%52=j∧z/2704=k:=by
+  intro i j k hi hj
+  dsimp
+  omega
+ have h3:=h2 (d.root.val/156) (d.root.val/3%52) (d.ordinary.val%2704) (by omega) (by omega)
  unfold whichRoot whichOrdinary
- rw [h0]
- have h1 : d.root.val/3 < 3102 := by omega
- rw [takeLow h1,takeHigh h1]
+ rw [h0,h3.1,h3.2.1,h3.2.2]
  have h4 : d.ordinary.val/53459728531456=d.ordinary.val/2704/19770609664:=by
   rw [Nat.div_div_eq_div_mul]
  have h5 : last d%7311616=d.ordinary.val/53459728531456 ∧
    last d/7311616=d.terminal.val:=by unfold last; omega
- rw [h5.1,h5.2,h4]
+ rw [h5.1,h5.2,h4,h1]
  unfold middle
  omega
 theorem unpack_raw (d : Draw) (x y : Nat) :
@@ -238,7 +240,7 @@ theorem unpack_raw (d : Draw) (x y : Nat) :
 theorem recover (d : Draw) (t : Fin T) (x y : Nat) (v : Limbs)
   (hx : x < 4992) (hy : y < 2160) (h : Accepted (cell d t x y) v) :
   v1 ⟨raw d x y,v⟩=x∧v3 ⟨raw d x y,v⟩=y:=by
- have h1 : v.f₁ % 44161809120=first d x y:=h.2.2.2.2.2.2.1
+ have h1 : v.f₁ % 38495658240=first d x y:=h.2.2.2.2.2.2.1
  dsimp [v1,v3,raw]
  unfold first at h1
  omega
@@ -318,6 +320,10 @@ end
 section
 namespace A156.Sampling
 open A156.Digest
+theorem takeLow {x r : Nat} (hx : x < r) (y : Nat) : (x + r*y)%r=x:=by
+  rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hx]
+theorem takeHigh {x r : Nat} (hx : x < r) (y : Nat) : (x + r*y)/r=y:=by
+  rw [Nat.add_mul_div_left _ _ (by omega),Nat.div_eq_of_lt hx,Nat.zero_add]
 theorem combine {x r y s : Nat} (hx : x < r) (hy : y < s) : x + r*y < r*s:=by
   have h:=Nat.mul_le_mul_left r hy
   rw [Nat.mul_succ] at h
@@ -387,14 +393,18 @@ def Cut (t : Fin T) (a : Fields) : Prop :=
  a.v.f₁ / B₁ < Q₁ ∧ a.v.f₂ / B₂ < Q₂ ∧ a.v.f₃ / B₃ < Q₃ ∧
  gate a.v < K*T∧gate a.v % T=t.val
 theorem root_split (f s : Nat) (hs : s < 3) :
-  whichRoot f s / 3=f/5265%3102 ∧ whichRoot f s%3=s:=by
- unfold whichRoot
- omega
+  whichRoot f s / 156=f/5265%52∧whichRoot f s/3%52=f/5265/52%52 ∧
+  whichRoot f s%3=s:=by
+ have aux : ∀ i j : Nat,j < 52→
+   (3*(52*i+j)+s)/156=i∧(3*(52*i+j)+s)/3%52=j∧(3*(52*i+j)+s)%3=s:=by
+  intro i j hj
+  omega
+ exact aux _ _ (by omega)
 theorem ordinary_split (f g h : Nat) (hf : f < B₁) (hg : g < B₂) :
-  whichOrdinary f g h%2704=f/5265/3102 ∧
+  whichOrdinary f g h%2704=f/5265/2704 ∧
   whichOrdinary f g h/2704%19770609664=g ∧
   whichOrdinary f g h/53459728531456 + 7311616*(h/7311616)=h:=by
- have hf' : f/5265/3102 < 2704 := by unfold B₁ at hf; omega
+ have hf' : f/5265/2704 < 2704 := by unfold B₁ at hf; omega
  have hg' : g < 19770609664 := hg
  have step (x : Nat) : x/53459728531456=x/2704/19770609664:=by
   rw [Nat.div_div_eq_div_mul]
@@ -402,16 +412,17 @@ theorem ordinary_split (f g h : Nat) (hf : f < B₁) (hg : g < B₂) :
  rw [step,takeLow hf',takeHigh hf',takeLow hg',takeHigh hg',Nat.mod_add_div]
  exact ⟨rfl,rfl,rfl⟩
 theorem assembleFirst (f : Nat) :
-   f%39+39*(f/39%135+135*(f/5265%3102+3102*(f/5265/3102)))=f:=by
- rw [Nat.mod_add_div,show f/5265=f/39/135 by rw [Nat.div_div_eq_div_mul],
+   f%39+39*(f/39%135+135*(f/5265%52+52*(f/5265/52%52+52*(f/5265/2704))))=f:=by
+ rw [show f/5265/2704 = f/5265/52/52 by rw [Nat.div_div_eq_div_mul (f/5265)],
+     Nat.mod_add_div,Nat.mod_add_div,show f/5265=f/39/135 by rw [Nat.div_div_eq_div_mul],
      Nat.mod_add_div,Nat.mod_add_div]
 theorem upper (a : Fields) :
    v1 a/128%39=a.v.f₁%B₁%39∧v3 a/16%135=a.v.f₁%B₁/39%135:=by
  unfold v1 v3
  rw [takeHigh (Nat.mod_lt _ (by decide : 0 < 128)), takeHigh (Nat.mod_lt _ (by decide : 0 < 16)),
    Nat.mod_mod,Nat.mod_mod,Nat.mod_mod_of_dvd _ (by decide : 39 ∣ B₁)]
- change _∧_=a.v.f₁%(39*1132354080)/39%135
- rw [Nat.mod_mul_right_div_self,Nat.mod_mod_of_dvd _ (by decide : 135 ∣ 1132354080)]
+ change _∧_=a.v.f₁%(39*987068160)/39%135
+ rw [Nat.mod_mul_right_div_self,Nat.mod_mod_of_dvd _ (by decide : 135 ∣ 987068160)]
  exact ⟨rfl,rfl⟩
 theorem lower (a : Fields) :
   v1 a%128=a.r/262144%128∧v3 a%16=a.r/33554432%16 ∧
@@ -452,7 +463,7 @@ theorem canonical_iff (d : Draw) (t : Fin T) (a : Fields) :
      have a1:=root_split (a.v.f₁%B₁) (a.v.f₂/B₂%3) (by omega)
      have a2:=ordinary_split (a.v.f₁%B₁) (a.v.f₂%B₂) (a.v.f₃%B₃)
        (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide))
-     rw [hi.1,hi.2,← rank,← ord,a1.1,a2.1,assembleFirst]
+     rw [hi.1,hi.2,← rank,← ord,a1.1,a1.2.1,a2.1,assembleFirst]
    · change _=middle _
      unfold middle
      rw [← ord]
@@ -463,7 +474,7 @@ theorem canonical_iff (d : Draw) (t : Fin T) (a : Fields) :
      exact (ordinary_split _ _ _ (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide))).2.2.symm
    · change _=d.root.val%3
      rw [← rank]
-     exact (root_split _ _ (by omega)).2.symm
+     exact (root_split _ _ (by omega)).2.2.symm
 end A156.Sampling
 end
 section
@@ -492,7 +503,7 @@ theorem who_lt (a : Fields) : who a < owners (position a):=by
   simp [x,y] at hx hy hm ⊢ <;> split <;> omega
 theorem whichOrdinary_lt (f g h : Nat) (hf : f < B₁) (hg : g < B₂) :
   whichOrdinary f g h < 52^12:=by
- have hf' : f/5265/3102 < 2704 := by unfold B₁ at hf; omega
+ have hf' : f/5265/2704 < 2704 := by unfold B₁ at hf; omega
  have hg' : g < 19770609664 := hg
  exact combine hf' (combine hg' (Nat.mod_lt _ (by decide : 0 < 7311616)))
 def readDraw (z : Answer) : Draw :=
@@ -670,9 +681,9 @@ def lexLt : List Nat→ List Nat→ Bool
  | x :: xs,y :: ys=>if x < y then true else if x=y then lexLt xs ys else false
  | _,_=>false
 def c52List : List (List Nat):=lexWords [8,8,8] 9
-def c178List : List (List Nat):=lexWords [8,8,14,0] 14
+def c178List : List (List Nat):=lexWords [8,8,5,5] 9
 theorem c52_length : c52List.length=52:=by decide +kernel
-theorem c178_length : c178List.length=78:=by decide +kernel
+theorem c178_length : c178List.length=178:=by decide +kernel
 def guardWord (w : List Nat) : Nat:=(w.getD 1 0 + w.getD 3 0 + w.getD 5 0) % 2
 def guardSuff (pos : Nat) : List Nat→ Nat
  | []=>0
@@ -685,14 +696,21 @@ theorem guardSuff_zero_len6 (w : List Nat) (h : w.length=6) :
  have h0 : ¬ (0 : Nat) % 2=1:=by decide
  simp only [if_neg h0,if_true]
  omega
+def rootMax (i : Nat) : Nat := ([5,7,8,8,9,10] : List Nat).getD i 0
+def rootCaps (pos : Nat) : Nat → List Nat
+ | 0 => []
+ | rem+1 => rootMax pos :: rootCaps (pos+1) rem
+theorem rootMax_le (k : Nat) (hk : k < 6) : rootMax k ≤ 10 := by
+ match k,hk with
+ | 0,_ | 1,_ | 2,_ | 3,_ | 4,_ | 5,_ => decide
 def rootSuff (pos rem s par : Nat) : List (List Nat) :=
- (lexWords (List.replicate rem 8) s).filter (fun w=>guardSuff pos w == par % 2)
+ (lexWords (rootCaps pos rem) s).filter (fun w=>guardSuff pos w == par % 2)
 def rootFullList (g : Nat) : List (List Nat) :=
- (lexWords [8,8,8,8,8,8] 17).filter (fun w=>guardWord w == g % 2)
+ (lexWords [5,7,8,8,9,10] 17).filter (fun w=>guardWord w == g % 2)
 def rootCountSpec (pos : Nat) : Nat→ Nat→ Nat→ Nat
  | 0,s,par=>if s=0∧par % 2=0 then 1 else 0
  | rem + 1,s,par =>
-   ((List.range (min 8 s + 1)).map fun j =>
+   ((List.range (min (rootMax pos) s + 1)).map fun j =>
     rootCountSpec (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).sum
 def dpCell (tbl : List (Nat × Nat)) (s par : Nat) : Nat :=
  let cell:=tbl.getD s (0,0)
@@ -703,7 +721,7 @@ def rootTable : Nat→ Nat→ List (Nat × Nat)
      let prev:=rootTable (pos + 1) rem
      (List.range 18).map fun s =>
        let cnt := fun par =>
-         ((List.range (min 8 s + 1)).map fun j =>
+         ((List.range (min (rootMax pos) s + 1)).map fun j =>
            dpCell prev (s - j) ((par + if pos % 2=1 then j else 0) % 2)).sum
        (cnt 0,cnt 1)
 def rootCount (pos rem s par : Nat) : Nat :=
@@ -747,7 +765,7 @@ theorem rootCount_eq_spec (pos rem s par : Nat) (hs : s ≤ 17) :
      rw [hmod]
      exact ih (pos + 1) (s - j) _ hje
 theorem root_class_sizes :
-  rootCount 0 6 17 0=9306∧rootCount 0 6 17 1=9306:=by
+  rootCount 0 6 17 0=8126∧rootCount 0 6 17 1=8117:=by
  decide +kernel
 def pickDigit (cnt : Nat→ Nat) : Nat→ Nat→ Nat→ Nat × Nat
  | 0,d,r=>(d,r)
@@ -757,7 +775,7 @@ def pickDigit (cnt : Nat→ Nat) : Nat→ Nat→ Nat→ Nat × Nat
 def unrankRootFull (pos : Nat) : Nat→ Nat→ Nat→ Nat→ List Nat
  | 0,_,_,_=>[]
  | rem + 1,s,par,rank =>
-     let cap:=min 8 s
+     let cap:=min (rootMax pos) s
      let cnt := fun j =>
        rootCount (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)
      let (j,remRank):=pickDigit cnt cap 0 rank
@@ -766,7 +784,7 @@ def unrankRootFull (pos : Nat) : Nat→ Nat→ Nat→ Nat→ List Nat
 def rootWord (g r : Nat) : List Nat :=
  let g' := g % 2
  let n:=rootCount 0 6 17 g'
- unrankRootFull 0 6 17 g' (r * n / 9306)
+ unrankRootFull 0 6 17 g' (r * n / 8112)
 theorem mem_lexWords {cs : List Nat} {s : Nat} {w : List Nat} (hw : w ∈ lexWords cs s) :
     w.length=cs.length∧w.sum=s ∧
     ∀ k (hk : k < w.length),w[k] ≤ cs.getD k 0:=by
@@ -808,10 +826,10 @@ private theorem guardSuff_cons_eq (pos j par : Nat) (ws : List Nat) :
    omega
 private theorem rootSuff_succ (pos rem s par : Nat) :
    rootSuff pos (rem + 1) s par =
-     (List.range (min 8 s + 1)).flatMap fun j =>
+     (List.range (min (rootMax pos) s + 1)).flatMap fun j =>
        (rootSuff (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·):=by
  unfold rootSuff
- simp only [List.replicate_succ,lexWords,List.filter_flatMap,List.filter_map]
+ simp only [rootCaps,lexWords,List.filter_flatMap,List.filter_map]
  congr 1
  funext j
  congr 1
@@ -822,10 +840,10 @@ theorem rootSuff_length (pos rem s par : Nat) :
    (rootSuff pos rem s par).length=rootCountSpec pos rem s par:=by
  induction rem generalizing pos s par with
  | zero =>
-   unfold rootSuff rootCountSpec lexWords
+   unfold rootSuff rootCountSpec rootCaps lexWords
    by_cases hs : s=0
    · subst hs
-     simp only [List.replicate_zero,ite_true,List.filter_cons,List.filter_nil,guardSuff]
+     simp only [ite_true,List.filter_cons,List.filter_nil,guardSuff]
      by_cases hp : par % 2=0
      · simp [hp]
      · have hne : (0 == par % 2)=false:=beq_false_of_ne (Ne.symm hp)
@@ -842,8 +860,8 @@ theorem rootSuff_length_eq_count (pos rem s par : Nat) (hs : s ≤ 17) :
  rw [rootSuff_length,rootCount_eq_spec pos rem s par hs]
 theorem rootFullList_eq_rootSuff (g : Nat) : rootFullList g=rootSuff 0 6 17 g:=by
  unfold rootFullList rootSuff
- change (lexWords (List.replicate 6 8) 17).filter (fun w=>guardWord w == g % 2) =
-  (lexWords (List.replicate 6 8) 17).filter (fun w=>guardSuff 0 w == g % 2)
+ change (lexWords ([5,7,8,8,9,10]) 17).filter (fun w=>guardWord w == g % 2) =
+  (lexWords ([5,7,8,8,9,10]) 17).filter (fun w=>guardSuff 0 w == g % 2)
  apply List.filter_congr
  intro w hw
  have hlen : w.length=6:=(mem_lexWords hw).1
@@ -897,12 +915,12 @@ theorem unrankRootFull_eq_getElem? (pos rem s par r : Nat) (hs : s ≤ 17)
      obtain ⟨rfl,hp⟩:=hsp
      have hr0 : r=0:=by omega
      subst hr0
-     unfold rootSuff unrankRootFull lexWords
+     unfold rootSuff unrankRootFull rootCaps lexWords
      simp [guardSuff,hp]
    · omega
  | succ rem ih =>
    rw [rootSuff_succ]
-   have hsum : r < ((List.range' 0 (min 8 s + 1)).map fun j =>
+   have hsum : r < ((List.range' 0 (min (rootMax pos) s + 1)).map fun j =>
        ((rootSuff (pos + 1) rem (s - j)
          ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·)).length).sum:=by
      rw [← List.range_eq_range']
@@ -912,7 +930,7 @@ theorem unrankRootFull_eq_getElem? (pos rem s par r : Nat) (hs : s ≤ 17)
    have hstep:=flatMap_range'_getElem?
      (fun j=>(rootSuff (pos + 1) rem (s - j)
        ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·))
-     (min 8 s + 1) 0 r hsum
+     (min (rootMax pos) s + 1) 0 r hsum
    have hcntEq :
        (fun k=>((rootSuff (pos + 1) rem (s - k)
          ((par + if pos % 2=1 then k else 0) % 2)).map (k :: ·)).length) =
@@ -928,15 +946,15 @@ theorem unrankRootFull_eq_getElem? (pos rem s par r : Nat) (hs : s ≤ 17)
    dsimp only at hget hremLt ⊢
    rw [hget,List.getElem?_map,ih (pos + 1) (s - _) _ _ (by omega) hremLt]
    rfl
-theorem rootWord_eq_getElem? (g : Nat) (r : Fin 9306) :
-   (rootFullList g)[r.val * (rootFullList g).length / 9306]? = some (rootWord g r.val):=by
+theorem rootWord_eq_getElem? (g : Nat) (r : Fin 8112) :
+   (rootFullList g)[r.val * (rootFullList g).length / 8112]? = some (rootWord g r.val):=by
  rw [rootFullList_length,rootFullList_eq_rootSuff]
  have hn : 0 < rootCount 0 6 17 (g % 2):=by
    rcases Nat.mod_two_eq_zero_or_one g with h | h <;> rw [h]
    · rw [root_class_sizes.1]; decide
    · rw [root_class_sizes.2]; decide
- have hlt : r.val * rootCount 0 6 17 (g % 2) / 9306 < rootCount 0 6 17 (g % 2):=by
-   have hmul : r.val * rootCount 0 6 17 (g % 2) < 9306 * rootCount 0 6 17 (g % 2) :=
+ have hlt : r.val * rootCount 0 6 17 (g % 2) / 8112 < rootCount 0 6 17 (g % 2):=by
+   have hmul : r.val * rootCount 0 6 17 (g % 2) < 8112 * rootCount 0 6 17 (g % 2) :=
      Nat.mul_lt_mul_of_pos_right r.isLt hn
    exact Nat.div_lt_of_lt_mul hmul
  have hmod : rootSuff 0 6 17 g=rootSuff 0 6 17 (g % 2):=by
@@ -944,17 +962,17 @@ theorem rootWord_eq_getElem? (g : Nat) (r : Fin 9306) :
    simp
  rw [hmod]
  exact unrankRootFull_eq_getElem? 0 6 17 (g % 2) _ (by decide) hlt
-theorem rootWord_eq_getD (g : Nat) (r : Fin 9306) :
-  rootWord g r.val=(rootFullList g).getD (r.val * (rootFullList g).length / 9306) []:=by
+theorem rootWord_eq_getD (g : Nat) (r : Fin 8112) :
+  rootWord g r.val=(rootFullList g).getD (r.val * (rootFullList g).length / 8112) []:=by
  rw [List.getD_eq_getElem?_getD,rootWord_eq_getElem? g r]
  rfl
-theorem rootWord_mem (g : Nat) (r : Fin 9306) : rootWord g r.val ∈ rootFullList g :=
+theorem rootWord_mem (g : Nat) (r : Fin 8112) : rootWord g r.val ∈ rootFullList g :=
  List.mem_of_getElem? (rootWord_eq_getElem? g r)
-theorem rootWord_spec (g : Nat) (r : Fin 9306) :
+theorem rootWord_spec (g : Nat) (r : Fin 8112) :
   (rootWord g r.val).length=6 ∧
   (rootWord g r.val).sum=17 ∧
   guardWord (rootWord g r.val)=g % 2 ∧
-  ∀ k < 6,(rootWord g r.val).getD k 0 ≤ 8:=by
+  ∀ k < 6,(rootWord g r.val).getD k 0 ≤ 10:=by
  have hm:=rootWord_mem g r
  unfold rootFullList at hm
  obtain ⟨hmem,hguard⟩:=List.mem_filter.mp hm
@@ -963,12 +981,8 @@ theorem rootWord_spec (g : Nat) (r : Fin 9306) :
  refine ⟨hlen6,hsum,beq_iff_eq.mp hguard,?_⟩
  intro k hk
  have hb:=hbound k (by omega)
- have h10 : ([8,8,8,8,8,8] : List Nat).getD k 0=8:=by
-  match k,hk with
-  | 0,_ | 1,_ | 2,_ | 3,_ | 4,_ | 5,_=>rfl
- rw [h10] at hb
  rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by omega : k < (rootWord g r.val).length)]
- exact hb
+ exact Nat.le_trans hb (rootMax_le k hk)
 private theorem lexWords_pairwise (cs : List Nat) (s : Nat) :
    (lexWords cs s).Pairwise (fun a b=>lexLt a b=true):=by
  induction cs generalizing s with
@@ -991,36 +1005,36 @@ private theorem lexWords_pairwise (cs : List Nat) (s : Nat) :
      simp [lexLt,hlt]
 theorem rootFullList_strictMono (g : Nat) :
   (rootFullList g).Pairwise (fun a b=>lexLt a b=true) :=
- (lexWords_pairwise [8,8,8,8,8,8] 17).filter _
-theorem rootWord_strictMono (g : Nat) {r₁ r₂ : Fin 9306} (hlt : r₁.val < r₂.val) :
+ (lexWords_pairwise [5,7,8,8,9,10] 17).filter _
+theorem rootWord_strictMono (g : Nat) {r₁ r₂ : Fin 8112} (hlt : r₁.val < r₂.val) :
     lexLt (rootWord g r₁.val) (rootWord g r₂.val)=true:=by
-  have hn : 9306 ≤ (rootFullList g).length:=by
+  have hn : 8112 ≤ (rootFullList g).length:=by
     rw [rootFullList_length]
     rcases Nat.mod_two_eq_zero_or_one g with h | h <;> rw [h]
     · rw [root_class_sizes.1]; decide
     · rw [root_class_sizes.2]; decide
-  have hidx : r₁.val * (rootFullList g).length / 9306 <
-      r₂.val * (rootFullList g).length / 9306:=by
+  have hidx : r₁.val * (rootFullList g).length / 8112 <
+      r₂.val * (rootFullList g).length / 8112:=by
     have hdiff : (r₁.val + 1) * (rootFullList g).length ≤ r₂.val * (rootFullList g).length :=
       Nat.mul_le_mul_right _ hlt
     rw [Nat.add_mul,Nat.one_mul] at hdiff
     omega
   have h1:=rootWord_eq_getElem? g r₁
   have h2:=rootWord_eq_getElem? g r₂
-  have hlt2 : r₂.val * (rootFullList g).length / 9306 < (rootFullList g).length:=by
+  have hlt2 : r₂.val * (rootFullList g).length / 8112 < (rootFullList g).length:=by
     have hpos : 0 < (rootFullList g).length:=by omega
-    have hmul : r₂.val * (rootFullList g).length < 9306 * (rootFullList g).length :=
+    have hmul : r₂.val * (rootFullList g).length < 8112 * (rootFullList g).length :=
       Nat.mul_lt_mul_of_pos_right r₂.isLt hpos
     exact Nat.div_lt_of_lt_mul hmul
-  have hlt1 : r₁.val * (rootFullList g).length / 9306 < (rootFullList g).length :=
+  have hlt1 : r₁.val * (rootFullList g).length / 8112 < (rootFullList g).length :=
     Nat.lt_trans hidx hlt2
   have hp:=List.pairwise_iff_getElem.mp (rootFullList_strictMono g)
-    (r₁.val * (rootFullList g).length / 9306)
-    (r₂.val * (rootFullList g).length / 9306) hlt1 hlt2 hidx
-  have he1 : (rootFullList g)[r₁.val * (rootFullList g).length / 9306]=rootWord g r₁.val:=by
+    (r₁.val * (rootFullList g).length / 8112)
+    (r₂.val * (rootFullList g).length / 8112) hlt1 hlt2 hidx
+  have he1 : (rootFullList g)[r₁.val * (rootFullList g).length / 8112]=rootWord g r₁.val:=by
     rw [List.getElem?_eq_getElem hlt1] at h1
     exact Option.some.inj h1
-  have he2 : (rootFullList g)[r₂.val * (rootFullList g).length / 9306]=rootWord g r₂.val:=by
+  have he2 : (rootFullList g)[r₂.val * (rootFullList g).length / 8112]=rootWord g r₂.val:=by
     rw [List.getElem?_eq_getElem hlt2] at h2
     exact Option.some.inj h2
   rwa [he1,he2] at hp
@@ -1028,7 +1042,7 @@ theorem lexLt_irrefl (a : List Nat) : lexLt a a=false:=by
  induction a with
  | nil=>rfl
  | cons x xs ih=>simp [lexLt,ih]
-theorem rootWord_injective (g : Nat) {r₁ r₂ : Fin 9306}
+theorem rootWord_injective (g : Nat) {r₁ r₂ : Fin 8112}
     (eq : rootWord g r₁.val=rootWord g r₂.val) : r₁ = r₂ := by
   rcases Nat.lt_trichotomy r₁.val r₂.val with h | h | h
   · have hlt:=rootWord_strictMono g h
@@ -1048,7 +1062,16 @@ def ringDigit (d : Draw) (i : Nat) : Nat :=
  else (terminalWord d).getD (i - 36) 0
 def termDigit1 (d : Draw) : Nat:=(terminalWord d).getD 2 0
 def termDigit2 (d : Draw) : Nat:=(terminalWord d).getD 3 0
-theorem rootDigit_le (d : Draw) (k : Nat) : rootDigit d k ≤ 8:=by
+theorem rootDigit_max (d : Draw) (k : Nat) : rootDigit d k ≤ rootMax k := by
+ unfold rootDigit
+ have hm := rootWord_mem (guard d) d.root
+ have hx := mem_lexWords (List.mem_filter.mp hm).1
+ by_cases hk : k < (rootWord (guard d) d.root.val).length
+ · rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hk]
+   exact hx.2.2 k hk
+ · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]
+   exact Nat.zero_le _
+theorem rootDigit_le (d : Draw) (k : Nat) : rootDigit d k ≤ 10:=by
  unfold rootDigit
  have hspec:=rootWord_spec (guard d) d.root
  by_cases hk : k < 6
@@ -1067,14 +1090,14 @@ private theorem c52_at_props (idx : Nat) (h : idx < 52) :
  have hmem:=List.all_eq_true.mp hall idx (List.mem_range.mpr h)
  simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at hmem
  exact ⟨hmem.1.1.1.1,hmem.1.1.1.2,hmem.1.1.2,hmem.1.2,hmem.2⟩
-private theorem c178_at_props (idx : Nat) (h : idx < 78) :
+private theorem c178_at_props (idx : Nat) (h : idx < 178) :
   let w:=c178List.getD idx []
-  w.length=4∧w.getD 0 0 ≤ 8∧w.getD 1 0 ≤ 8∧w.getD 2 0 ≤ 14∧w.getD 3 0 ≤ 0 ∧
-  w.getD 0 0 + w.getD 1 0 + w.getD 2 0 + w.getD 3 0=14:=by
- have hall : (List.range 78).all (fun i =>
+  w.length=4∧w.getD 0 0 ≤ 8∧w.getD 1 0 ≤ 8∧w.getD 2 0 ≤ 5∧w.getD 3 0 ≤ 5 ∧
+  w.getD 0 0 + w.getD 1 0 + w.getD 2 0 + w.getD 3 0=9:=by
+ have hall : (List.range 178).all (fun i =>
    let w:=c178List.getD i []
-   w.length == 4 && w.getD 0 0 ≤ 8 && w.getD 1 0 ≤ 8 && w.getD 2 0 ≤ 14 && w.getD 3 0 ≤ 0 &&
-   w.getD 0 0 + w.getD 1 0 + w.getD 2 0 + w.getD 3 0 == 14)=true:=by
+   w.length == 4 && w.getD 0 0 ≤ 8 && w.getD 1 0 ≤ 8 && w.getD 2 0 ≤ 5 && w.getD 3 0 ≤ 5 &&
+   w.getD 0 0 + w.getD 1 0 + w.getD 2 0 + w.getD 3 0 == 9)=true:=by
   decide +kernel
  have hmem:=List.all_eq_true.mp hall idx (List.mem_range.mpr h)
  simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at hmem
@@ -1095,9 +1118,9 @@ theorem ringDigit_le (d : Draw) (i : Nat) (hi : i < 38) : ringDigit d i ≤ 8:=b
    | 0=>exact hp.2.1
    | 1=>exact hp.2.2.1
    | n + 2=>omega
-theorem termDigit1_le (d : Draw) : termDigit1 d ≤ 14 :=
+theorem termDigit1_le (d : Draw) : termDigit1 d ≤ 5 :=
  (c178_at_props d.terminal.val d.terminal.isLt).2.2.2.1
-theorem termDigit2_le (d : Draw) : termDigit2 d ≤ 0 :=
+theorem termDigit2_le (d : Draw) : termDigit2 d ≤ 5 :=
  (c178_at_props d.terminal.val d.terminal.isLt).2.2.2.2.1
 theorem rootDigits_sum (d : Draw) : ((List.range 6).map (rootDigit d)).sum=17:=by
  have hspec:=rootWord_spec (guard d) d.root
@@ -1126,12 +1149,12 @@ theorem ordinaryTriple_sum (d : Draw) (m : Nat) :
    exact hp.2.2.2.2
  · rfl
 theorem terminal_sum (d : Draw) :
-  ringDigit d 36 + ringDigit d 37 + termDigit1 d + termDigit2 d=14:=by
+  ringDigit d 36 + ringDigit d 37 + termDigit1 d + termDigit2 d=9:=by
  have hp:=c178_at_props d.terminal.val d.terminal.isLt
  simp only [ringDigit,termDigit1,termDigit2,terminalWord]
  exact hp.2.2.2.2.2
 theorem ringTermDigits_sum (d : Draw) :
-  ((List.range 38).map (ringDigit d)).sum + termDigit1 d + termDigit2 d=122:=by
+  ((List.range 38).map (ringDigit d)).sum + termDigit1 d + termDigit2 d=117:=by
  have htri : ∀ m < 12,
    ringDigit d (3 * m) + ringDigit d (3 * m + 1) + ringDigit d (3 * m + 2)=9:=by
   intro m hm
@@ -1170,7 +1193,7 @@ theorem ringTermDigits_sum (d : Draw) :
 theorem fts_sibling_steps_sum (d : Draw) :
   ((List.range 6).map (rootDigit d)).sum +
   ((List.range 38).map (ringDigit d)).sum +
-  termDigit1 d + termDigit2 d=139:=by
+  termDigit1 d + termDigit2 d=134:=by
  have hr:=rootDigits_sum d
  have hrt:=ringTermDigits_sum d
  omega
@@ -1180,7 +1203,7 @@ section
 namespace A156.Sampling
 open A156.Digest
 abbrev Local (p : Position) :=
- Fin (owners p) × Fin (2^44) × Fin 9306 × Fin (52^12) × Fin 78
+ Fin (owners p) × Fin (2^44) × Fin 8112 × Fin (52^12) × Fin 178
 def atPos (p : Position) (l : Local p) : Draw :=
  ⟨p,l.1,l.2.1,l.2.2.1,l.2.2.2.1,l.2.2.2.2⟩
 theorem atPos_inj {p : Position} (i j : Local p) (h : atPos p i=atPos p j) : i=j:=by
@@ -1218,9 +1241,9 @@ theorem at_position (keep : Mask) (target : Target) (p : Position) (z : Answer) 
  · rintro ⟨m,⟨l,u⟩,rfl⟩
    have h:=((exact_count keep target (atPos p l)).2 _).2 ⟨m,u,rfl⟩
    exact ⟨h.1,congrArg Draw.pos h.2⟩
-def total (p : Position):=(owners p * (2^44 * (9306 * (52^12 * 78)))) * count p
+def total (p : Position):=(owners p * (2^44 * (8112 * (52^12 * 178)))) * count p
 theorem position_mass (p : Position) :
-  total p=slots p * (16 * (K*J) * 2^44 * 9306 * 52^12 * 78):=by
+  total p=slots p * (16 * (K*J) * 2^44 * 8112 * 52^12 * 178):=by
  unfold total
  rw [Nat.mul_right_comm,count_balance]
  ac_rfl
@@ -1232,62 +1255,62 @@ open A156.Fts
 def pickSorted {α : Type} (n : Nat) : Nat→ Nat→ List α → List α
   | _,_,[]=>[]
   | r,idx,x :: xs =>
-    if r < 9306 then
-      if r * n / 9306 == idx then x :: pickSorted n (r + 1) (idx + 1) xs
+    if r < 8112 then
+      if r * n / 8112 == idx then x :: pickSorted n (r + 1) (idx + 1) xs
       else pickSorted n r (idx + 1) xs
     else []
-theorem pickSorted_eq {α : Type} (dflt : α) (n : Nat) (hn : 9306 ≤ n) :
+theorem pickSorted_eq {α : Type} (dflt : α) (n : Nat) (hn : 8112 ≤ n) :
     ∀ (xs : List α) (r idx : Nat),
       idx + xs.length=n→
-      (r < 9306→ idx ≤ r * n / 9306)→
+      (r < 8112→ idx ≤ r * n / 8112)→
       pickSorted n r idx xs =
-        (List.range (9306 - r)).map (fun t=>xs.getD ((r + t) * n / 9306 - idx) dflt)
+        (List.range (8112 - r)).map (fun t=>xs.getD ((r + t) * n / 8112 - idx) dflt)
   | [],r,idx,hlen,hle=>by
     simp only [List.length_nil,Nat.add_zero] at hlen
-    by_cases hr : r < 9306
+    by_cases hr : r < 8112
     · have h1:=hle hr
-      have h2 : r * n < 9306 * n:=Nat.mul_lt_mul_of_pos_right hr (by omega)
-      have h3 : r * n / 9306 < n:=(Nat.div_lt_iff_lt_mul (by decide)).mpr (by rw [Nat.mul_comm n 9306]; exact h2)
+      have h2 : r * n < 8112 * n:=Nat.mul_lt_mul_of_pos_right hr (by omega)
+      have h3 : r * n / 8112 < n:=(Nat.div_lt_iff_lt_mul (by decide)).mpr (by rw [Nat.mul_comm n 8112]; exact h2)
       omega
-    · have h0 : 9306 - r = 0 := by omega
+    · have h0 : 8112 - r = 0 := by omega
       simp [pickSorted,h0]
   | x :: xs,r,idx,hlen,hle=>by
     simp only [List.length_cons] at hlen
     rw [pickSorted]
-    by_cases hr : r < 9306
+    by_cases hr : r < 8112
     · rw [if_pos hr]
       have hle' := hle hr
-      by_cases heq : r * n / 9306=idx
+      by_cases heq : r * n / 8112=idx
       · rw [if_pos (beq_iff_eq.mpr heq)]
-        have hstep : r + 1 < 9306→ idx + 1 ≤ (r + 1) * n / 9306:=by
+        have hstep : r + 1 < 8112→ idx + 1 ≤ (r + 1) * n / 8112:=by
           intro _
           have hm : (r + 1) * n=r * n + n:=by rw [Nat.add_mul,Nat.one_mul]
-          have hq : r * n / 9306 + 1 ≤ (r * n + n) / 9306:=by
-            have h1 : r * n + 9306 ≤ r * n + n:=Nat.add_le_add_left hn _
-            have h2:=Nat.div_le_div_right (c:=9306) h1
-            rwa [Nat.add_div_right _ (by decide : 0 < 9306)] at h2
+          have hq : r * n / 8112 + 1 ≤ (r * n + n) / 8112:=by
+            have h1 : r * n + 8112 ≤ r * n + n:=Nat.add_le_add_left hn _
+            have h2:=Nat.div_le_div_right (c:=8112) h1
+            rwa [Nat.add_div_right _ (by decide : 0 < 8112)] at h2
           omega
         have ih:=pickSorted_eq dflt n hn xs (r + 1) (idx + 1) (by omega) hstep
         rw [ih]
-        have hrsub : 9306 - r=(9306 - (r + 1)) + 1:=by omega
+        have hrsub : 8112 - r=(8112 - (r + 1)) + 1:=by omega
         rw [hrsub,List.range_succ_eq_map,List.map_cons,List.map_map]
         congr 1
         · simp [heq]
         · apply List.map_congr_left
           intro t _
           simp only [Function.comp]
-          have hpos : (r + (t + 1)) * n / 9306 > idx:=by
+          have hpos : (r + (t + 1)) * n / 8112 > idx:=by
             have hlt : r + 1 ≤ r + (t + 1):=by omega
             have hm1 : (r + 1) * n ≤ (r + (t + 1)) * n:=Nat.mul_le_mul_right n hlt
-            have hm2 : (r + 1) * n / 9306 ≤ (r + (t + 1)) * n / 9306:=Nat.div_le_div_right hm1
-            have hm3 : idx + 1 ≤ (r + 1) * n / 9306:=by
-              have h1 : r * n + 9306 ≤ r * n + n:=Nat.add_le_add_left hn _
-              have h2:=Nat.div_le_div_right (c:=9306) h1
-              rw [Nat.add_div_right _ (by decide : 0 < 9306)] at h2
+            have hm2 : (r + 1) * n / 8112 ≤ (r + (t + 1)) * n / 8112:=Nat.div_le_div_right hm1
+            have hm3 : idx + 1 ≤ (r + 1) * n / 8112:=by
+              have h1 : r * n + 8112 ≤ r * n + n:=Nat.add_le_add_left hn _
+              have h2:=Nat.div_le_div_right (c:=8112) h1
+              rw [Nat.add_div_right _ (by decide : 0 < 8112)] at h2
               have hm : (r + 1) * n=r * n + n:=by rw [Nat.add_mul,Nat.one_mul]
               omega
             omega
-          have hsub : (r + (t + 1)) * n / 9306 - idx=((r + 1 + t) * n / 9306 - (idx + 1)) + 1:=by
+          have hsub : (r + (t + 1)) * n / 8112 - idx=((r + 1 + t) * n / 8112 - (idx + 1)) + 1:=by
             have hadd : r + (t + 1)=r + 1 + t:=by omega
             rw [hadd] at hpos ⊢
             omega
@@ -1298,20 +1321,20 @@ theorem pickSorted_eq {α : Type} (dflt : α) (n : Nat) (hn : 9306 ≤ n) :
         rw [ih]
         apply List.map_congr_left
         intro t _
-        have hgt : idx < (r + t) * n / 9306:=by
+        have hgt : idx < (r + t) * n / 8112:=by
           have hm1 : r * n ≤ (r + t) * n:=Nat.mul_le_mul_right n (by omega)
-          have hm2 : r * n / 9306 ≤ (r + t) * n / 9306:=Nat.div_le_div_right hm1
+          have hm2 : r * n / 8112 ≤ (r + t) * n / 8112:=Nat.div_le_div_right hm1
           omega
-        have hsub : (r + t) * n / 9306 - idx=((r + t) * n / 9306 - (idx + 1)) + 1:=by omega
+        have hsub : (r + t) * n / 8112 - idx=((r + t) * n / 8112 - (idx + 1)) + 1:=by omega
         rw [hsub]
         rfl
     · rw [if_neg hr]
-      have h0 : 9306 - r=0:=by omega
+      have h0 : 8112 - r=0:=by omega
       simp [h0]
 def bookList (g : Fin 2) : List (List Nat) :=
- pickSorted (if g.val=0 then 9306 else 9306) 0 0 (rootFullList g.val)
+ pickSorted (if g.val=0 then 8126 else 8117) 0 0 (rootFullList g.val)
 theorem rootFullList_len_fin (g : Fin 2) :
-   (rootFullList g.val).length=if g.val=0 then 9306 else 9306:=by
+   (rootFullList g.val).length=if g.val=0 then 8126 else 8117:=by
  rw [rootFullList_length]
  rcases g with ⟨g,hg⟩
  have hc : g=0∨g=1:=by omega
@@ -1319,10 +1342,10 @@ theorem rootFullList_len_fin (g : Fin 2) :
  · exact root_class_sizes.1
  · exact root_class_sizes.2
 theorem bookList_eq (g : Fin 2) :
-   bookList g=(List.finRange 9306).map (fun r=>rootWord g.val r.val):=by
+   bookList g=(List.finRange 8112).map (fun r=>rootWord g.val r.val):=by
  have hlen:=rootFullList_len_fin g
- have h8 : 9306 ≤ (if g.val=0 then 9306 else 9306):=by split <;> decide
- have hp:=pickSorted_eq ([] : List Nat) (if g.val=0 then 9306 else 9306) h8
+ have h8 : 8112 ≤ (if g.val=0 then 8126 else 8117):=by split <;> decide
+ have hp:=pickSorted_eq ([] : List Nat) (if g.val=0 then 8126 else 8117) h8
    (rootFullList g.val) 0 0 (by simp [hlen]) (fun _=>Nat.zero_le _)
  unfold bookList
  rw [hp]
@@ -1331,18 +1354,18 @@ theorem bookList_eq (g : Fin 2) :
  · simp
  · intro i h1 h2
    simp only [List.getElem_map,List.getElem_range,List.getElem_finRange]
-   have hi : i < 9306:=by simpa using h1
+   have hi : i < 8112:=by simpa using h1
    have hwd:=rootWord_eq_getD g.val ⟨i,hi⟩
    rw [hlen] at hwd
    exact hwd.symm
-theorem bookList_length (g : Fin 2) : (bookList g).length=9306:=by
+theorem bookList_length (g : Fin 2) : (bookList g).length=8112:=by
  rw [bookList_eq,List.length_map,List.length_finRange]
 theorem bookList_mem_spec {g : Fin 2} {w : List Nat} (hw : w ∈ bookList g) :
     w.length=6∧w.sum=17 ∧ ∀ k < 6,w.getD k 0 ≤ 10:=by
   rw [bookList_eq,List.mem_map] at hw
   obtain ⟨r,_,rfl⟩:=hw
   obtain ⟨h1,h2,_,h4⟩:=rootWord_spec g.val r
-  exact ⟨h1,h2,fun i hi => Nat.le_trans (h4 i hi) (by decide)⟩
+  exact ⟨h1,h2,h4⟩
 abbrev B : Nat:=16384
 def powB : Nat→ Nat
  | 0=>1

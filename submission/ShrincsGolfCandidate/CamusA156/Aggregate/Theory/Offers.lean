@@ -545,75 +545,8 @@ structure Inputs where
   tariff : Nat → Tariff
   prior : Nat → Rat → Rat
 
-/-- Keep the quadrature and the rounded transition certificates in their
-original units. All three owners share the same conversion within a band. -/
-noncomputable def bandNumerator (b : Band) : Nat :=
-  match b.start with
-  | 0 => 1224
-  | 10 => 1189
-  | 17 => 1155
-  | 28 => 1135
-  | 40 => 1119
-  | 54 => 1104
-  | _ => 1095
-
-noncomputable def multiplier (b : Band) : Rat := amount 1000 (bandNumerator b)
-
-theorem multiplier_nn (b : Band) : 0 ≤ multiplier b := amt_nn _ (by decide)
-
-noncomputable def rated (p : Approx) : Approx :=
-  fun b u x => (p b u x).scale (multiplier b)
-
-theorem linear_pull (j q : Nat) (s : Basis) (t : Tag) (r : Profile)
-    (f : A156.RowsClosed.WindowSound4.Line) (p : Price) (z : Rat) :
-    pullLine j q s t r f (p.scale z) = (pullLine j q s t r f p).scale z := by
-  unfold pullLine
-  dsimp only
-  rw [scale_in,scale_out]
-
-theorem linear_take (w : Kind) (j q : Nat) (D : Field) (r : Profile) (t : Tag) (z : Rat) :
-    takeRow w j q (scale z D) r t = (takeRow w j q D r t).scale z := by
-  unfold takeRow
-  split
-  · simp only [scale,linear_pull,sum_scale]
-  · exact (blank_scale z).symm
-
-theorem linear_ordinary (w : Kind) (j q : Nat) (rs : List Profile) (D : Field) (z : Rat)
-    (d : Bool) (t : Tag) (n : Nat) :
-    ordinaryBack w j q rs (scale z D) d t n = (ordinaryBack w j q rs D d t n).scale z := by
-  unfold ordinaryBack
-  rw [sum_scale]
-  congr 1
-  funext r
-  split <;> [split; skip] <;> first | exact linear_take .. | exact (blank_scale z).symm
-
-theorem linear_reset (j q : Nat) (D : Field) (n : Nat) (z : Rat) :
-    AggregateRing.reset j q (scale z D) n = z * AggregateRing.reset j q D n := by
-  simp only [AggregateRing.reset,scale,Price.restart,Price.scale]
-  split <;> grind
-
-theorem linear_high (w : Kind) (j q : Nat) (D : Field) (z : Rat)
-    (d : Bool) (t : Tag) (n : Nat) :
-    highBack w j q (scale z D) d t n = (highBack w j q D d t n).scale z := by
-  unfold highBack
-  split
-  · exact (blank_scale z).symm
-  have swap (a b : Rat) : a * (z * b) = z * (a * b) := by
-    rw [← Rat.mul_assoc,Rat.mul_comm a z,Rat.mul_assoc]
-  simp only [linear_reset,swap,AggregateDual.sum_left]
-  funext k
-  cases k <;> simp only [prices,Price.scale,Rat.mul_zero]
-
-theorem linear_back (c : Catalog) (u q j : Nat) (D : Field) (z : Rat) :
-    back c u q j (scale z D) = scale z (back c u q j D) := by
-  funext d t n
-  unfold back
-  dsimp only [AggregateRing.plus]
-  exact (congrArg₂ Price.plus (linear_high ..) (linear_ordinary ..)).trans (scale_plus ..).symm
-
 noncomputable def Tracks (b : Band) (A : Nat → Field) (Z : Curve) : Prop :=
-  Good Z ∧ ∀ q ∈ b.indices, Above (max 5 q) (A (max 5 q))
-    (scale (multiplier b) (lift (max 5 q) (Z (b.atPoint q))))
+  Good Z ∧ ∀ q ∈ b.indices, Above (max 5 q) (A (max 5 q)) (lift (max 5 q) (Z (b.atPoint q)))
 
 structure Valid (b : Band) (c : RootFee) (e : Inputs) : Prop where
   terminal : ∀ u, Tracks b (fun q => untinted (width u) q c) (e.panel u)
@@ -642,8 +575,6 @@ theorem Tracks.step {b : Band} {c : RootFee} {e : Inputs}
       (ordinary_good h.1 b _ j (he.proper _ hj) debt t i)
   intro q hq debt t ht i hi
   refine (back_mono (h.2 q hq) Word.verified (width u) j debt t ht i hi).trans ?_
-  rw [linear_back]
-  apply Price.Above.scale _ (multiplier_nn b)
   unfold lift advance plus
   dsimp only
   rw [scale_plus]
@@ -665,12 +596,11 @@ theorem track {b : Band} {c : RootFee} {e : Inputs} (he : Valid b c e) (u : Owne
 
 theorem covers {ds : List Plan} {E : Band → Inputs} {c : RootFee}
     (he : ∀ d ∈ ds, Valid d.band c (E d.band)) :
-    Covers ds (singleOwner Word.verified c) (rated (model E)) := by
+    Covers ds (singleOwner Word.verified c) (model E) := by
   intro d hd u
   have h := track (he d hd) u
   have hp := h.1 false [0,0,0,0] 0
-  have hs := hp.scale (Positive.const _ (multiplier_nn d.band))
-  refine ⟨hs .fresh,hs .clean,?_⟩
+  refine ⟨hp .fresh,hp .clean,?_⟩
   intro q hq
   have hh := h.2 q hq false [0,0,0,0] (by decide +kernel) 0 (Nat.zero_le _)
   have hc : (combinations (max 5 q) 0:Rat) = 1 := by
@@ -678,14 +608,14 @@ theorem covers {ds : List Plan} {E : Band → Inputs} {c : RootFee}
     rfl
   intro k
   have hk := hh k
-  unfold scale lift Price.scale at hk
+  unfold lift Price.scale at hk
   rw [hc,Rat.one_mul] at hk
   exact hk
 
 theorem sufficient {ds : List Plan} {t : Tier} (ok : ∀ d ∈ ds, Plan.valid d t)
     (split : ds.flatMap (fun d => d.band.indices) = List.range 80)
     {E : Band → Inputs} {c : RootFee} (he : ∀ d ∈ ds, Valid d.band c (E d.band))
-    (bill : payment ds t (rated (model E)) ≤ t.alloc) :
+    (bill : payment ds t (model E) ≤ t.alloc) :
     estimate Word.verified c t ≤ t.alloc :=
   Rat.le_trans (paid ok split (covers he)) bill
 end AggregateOffers

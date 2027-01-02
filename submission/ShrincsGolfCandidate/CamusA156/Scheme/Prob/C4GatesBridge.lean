@@ -420,12 +420,12 @@ open A156.Close A156.Tail
 theorem tri_chain :
   ∀ i j : Fin 52,rank3 i 0 ≤ rank3 j 0→ rank3 i 1 ≤ rank3 j 1→
    rank3 i 2 ≤ rank3 j 2→ i=j:=by decide +kernel
-def endCode (i : Fin 78) :=
+def endCode (i : Fin 178) :=
  1000 * readWord i 0 + 100 * readWord i 1 + 10 * readWord i 2 + readWord i 3
-theorem ordered : ∀ i : Fin 77,endCode i.castSucc < endCode i.succ:=by decide +kernel
-theorem end_sum : ∀ i : Fin 78,
-  readWord i 0 + readWord i 1 + readWord i 2 + readWord i 3=14:=by decide +kernel
-theorem end_order (i j : Fin 78) (h : i.val < j.val) : endCode i < endCode j:=by
+theorem ordered : ∀ i : Fin 177,endCode i.castSucc < endCode i.succ:=by decide +kernel
+theorem end_sum : ∀ i : Fin 178,
+  readWord i 0 + readWord i 1 + readWord i 2 + readWord i 3=9:=by decide +kernel
+theorem end_order (i j : Fin 178) (h : i.val < j.val) : endCode i < endCode j:=by
  obtain ⟨j,hj⟩:=j
  change i.val < j at h
  induction j with
@@ -436,7 +436,7 @@ theorem end_order (i j : Fin 78) (h : i.val < j.val) : endCode i < endCode j:=by
    · rw [show i = ⟨j,by omega⟩ from Fin.ext a]
      exact e
    exact Nat.lt_trans (ih (by omega) (by omega)) e
-theorem end_chain (i j : Fin 78) (a : readWord i 0 ≤ readWord j 0)
+theorem end_chain (i j : Fin 178) (a : readWord i 0 ≤ readWord j 0)
    (b : readWord i 1 ≤ readWord j 1) (c : readWord i 2 ≤ readWord j 2)
    (d : readWord i 3 ≤ readWord j 3) : i=j:=by
  have si:=end_sum i
@@ -511,8 +511,8 @@ theorem same_cost (s : State) (n : Nat) :
  simp [tot_const,l,Nat.pow_two]
 def Ordinary (s : State) (c : Nat) (u : ThreeOf (Fin 52)) : Prop :=
  0 < c∧(52 ≤ c∨(12 ≤ c∧covered u)∨u.1=who s u)
-def Terminal (s : State) (c : Nat) (u : ThreeOf (Fin 78)) : Prop :=
- 0 < c∧(78 ≤ c∨u.1=who s u)
+def Terminal (s : State) (c : Nat) (u : ThreeOf (Fin 178)) : Prop :=
+ 0 < c∧(178 ≤ c∨u.1=who s u)
 theorem full_cost {n c : Nat} (p : ThreeOf (Fin n)→ Prop) (h : n ≤ c) :
     tot (box n) (fun u=>flag (p u)) ≤ c * n^2:=by
   refine Nat.le_trans (tot_le (box n) (fun u=>flag_le (p u))) ?_
@@ -541,19 +541,123 @@ theorem ordinary_bound (s : State) (c : Nat) :
    · exact Nat.le_trans coverage_count (Nat.mul_le_mul_right _ b)
  · exact same_bound _ s (by simp only [Ordinary,h,b,false_and,false_or]; exact fun _=>id)
 theorem terminal_bound (s : State) (c : Nat) :
-   tot (box 78) (fun u=>flag (Terminal s c u)) ≤ c * 78^2:=by
- by_cases h : 78 ≤ c
+   tot (box 178) (fun u=>flag (Terminal s c u)) ≤ c * 178^2:=by
+ by_cases h : 178 ≤ c
  · exact full_cost _ h
  · exact same_bound _ s (by simp only [Terminal,h,false_or]; exact fun _=>id)
 end
 end A156.Two.Envelope
 end
 section
+section
+set_option maxHeartbeats 3200000
+set_option maxRecDepth 24000
+namespace A156.Two.Envelope.Poplar
+noncomputable section
+open scoped Classical
+
+structure Plan where
+  wt : Nat
+  c0 : Nat
+  c1 : Nat
+  c2 : Nat
+  c3 : Nat
+  c4 : Nat
+  c5 : Nat
+
+def rJ : Plan := ⟨17,5,7,8,8,9,10⟩
+
+def oddParts (p : Plan) (n m : Nat) :=
+ (cart (parts2 n) (parts3 m)).filter fun x =>
+    decide (x.1.1 + x.2.1 ≤ p.c1 ∧ x.1.2 + x.2.2.1 ≤ p.c3)
+def evenParts (p : Plan) (n m : Nat) :=
+ (cart (parts3 n) (parts3 m)).filter fun x =>
+   decide (x.1.1 + x.2.1 ≤ p.c0 ∧ x.1.2.1 + x.2.2.1 ≤ p.c2 ∧ x.1.2.2 + x.2.2.2 ≤ p.c4)
+
+def paired (p : Plan) (g : Nat) : List Ticket :=
+ (List.range (p.c5+1)).flatMap fun z =>
+  (List.range (p.wt-z+1)).flatMap fun b =>
+   if (b+z)%2=g then
+    (List.range (z+1)).flatMap fun d =>
+     if d%2=0 then
+      (cart (oddParts p b (z-d)) (evenParts p (p.wt-z-b) d)).map fun o =>
+        (z,(o.1.1,o.2.1),o.2.2,o.1.2)
+     else []
+   else []
+
+def pairedCount (p : Plan) (g : Nat) : Nat :=
+ tot (List.range (p.c5+1)) fun z =>
+  tot (List.range (p.wt-z+1)) fun b =>
+   if (b+z)%2=g then
+    tot (List.range (z+1)) fun d =>
+     if d%2=0 then (oddParts p b (z-d)).length * (evenParts p (p.wt-z-b) d).length else 0
+   else 0
+
+theorem paired_len (p : Plan) (g : Nat) : (paired p g).length=pairedCount p g := by
+ rw [paired,len_flat,pairedCount]
+ apply tot_congr
+ intro z
+ rw [len_flat]
+ apply tot_congr
+ intro b
+ split
+ · rw [len_flat]
+   apply tot_congr
+   intro d
+   split <;> simp only [List.length_nil,List.length_map,cart_len]
+ · rfl
+
+structure Bound (p : Plan) (r : Nat→Nat) (g : Fin 2) : Prop where
+ total : r 0 + r 2 + r 4 + (r 1 + r 3 + r 5)=p.wt
+ color : (r 1 + r 3 + r 5)%2=g.val
+ bound : r 5 ≤ p.c5
+ early : r 0 ≤ p.c0 ∧ r 1 ≤ p.c1 ∧ r 2 ≤ p.c2 ∧ r 3 ≤ p.c3 ∧ r 4 ≤ p.c4
+
+def orderedRoot (r s : Nat→ Nat) : Prop :=
+ r 0 ≤ s 0∧r 1 ≤ s 1∧r 2 ≤ s 2∧r 3 ≤ s 3∧r 4 ≤ s 4
+def encode (r s : Nat→ Nat) : Ticket :=
+ (r 5,((r 1,r 3),(r 0,r 2,r 4)),(s 0-r 0,s 2-r 2,s 4-r 4),
+  (s 1-r 1,s 3-r 3,s 5))
+theorem cover_ticket {u : Plan} (r s : Nat→ Nat) (g : Fin 2) (a : Bound u r g) (b : Bound u s g)
+   (p : orderedRoot r s) : encode r s ∈ paired u g.val:=by
+ obtain ⟨h,c,d,_⟩:=a
+ obtain ⟨h',c',_,f⟩:=b
+ unfold orderedRoot at p
+ let v:=(s 0-r 0) + (s 2-r 2) + (s 4-r 4)
+ have hv : v % 2=0:=by unfold v; omega
+ have hy : v + ((s 1-r 1) + (s 3-r 3) + s 5)=r 5:=by unfold v; omega
+ unfold encode paired
+ refine List.mem_flatMap.mpr ⟨r 5,List.mem_range.mpr (by omega),?_⟩
+ refine List.mem_flatMap.mpr ⟨r 1+r 3,List.mem_range.mpr (by omega),?_⟩
+ rw [if_pos c]
+ refine List.mem_flatMap.mpr ⟨v,List.mem_range.mpr (by omega),?_⟩
+ rw [if_pos hv]
+ let o : Duo × TrioN := ((r 1,r 3),(s 1-r 1,s 3-r 3,s 5))
+ let e : TrioN × TrioN := ((r 0,r 2,r 4),(s 0-r 0,s 2-r 2,s 4-r 4))
+ refine List.mem_map.mpr ⟨(o,e),?_,rfl⟩
+ apply cart_in
+ · refine List.mem_filter.mpr ⟨cart_in (parts2_mem _ _ _ rfl)
+     (parts3_mem _ _ _ _ (by omega)),decide_eq_true ?_⟩
+   dsimp [o]
+   omega
+ · refine List.mem_filter.mpr ⟨cart_in (parts3_mem _ _ _ _ (by omega))
+     (parts3_mem _ _ _ _ rfl),decide_eq_true ?_⟩
+   dsimp [e]
+   omega
+
+set_option maxHeartbeats 20000000 in
+theorem withinJ (g : Fin 2) : (paired rJ g.val).length ≤ rootLimit := by
+ rw [paired_len]
+ have a : g.val=0∨g.val=1:=by omega
+ rcases a with h|h <;> rw [h] <;> decide +kernel
+end
+end A156.Two.Envelope.Poplar
+end
 namespace A156.Two.Envelope
 noncomputable section
 open scoped Classical
 open A156.Fts
-abbrev Root:=Fin 9306
+abbrev Root:=Fin 8112
 abbrev Roots:=ThreeOf Root
 def rk (g : Fin 2) (i : Root) (d : Nat):=A156.Close.books.roots g i d
 def six (r : Nat→ Nat):=[r 0,r 1,r 2,r 3,r 4,r 5]
@@ -566,9 +670,9 @@ theorem rk_six (g : Fin 2) (i : Root) : six (rk g i)=rootWord g.val i.val :=
 structure Shape (r : Nat→ Nat) (g : Fin 2) : Prop where
  total : r 0 + r 2 + r 4 + (r 1 + r 3 + r 5)=17
  color : (r 1 + r 3 + r 5)%2=g.val
- bound : r 5 ≤ 8
+ bound : r 5 ≤ 10
 theorem shape_six (g : Fin 2) (r : Nat→ Nat) (l : List Nat) (e : six r=l)
-  (s : l.sum=17) (c : guardWord l=g.val%2) (b : l.getD 5 0 ≤ 8) :
+  (s : l.sum=17) (c : guardWord l=g.val%2) (b : l.getD 5 0 ≤ 10) :
   Shape r g:=by
  subst l
  simp only [six,List.sum_cons,List.sum_nil] at s
@@ -577,6 +681,17 @@ theorem shape_six (g : Fin 2) (r : Nat→ Nat) (l : List Nat) (e : six r=l)
 theorem shape (g : Fin 2) (i : Root) : Shape (rk g i) g :=
  shape_six g (rk g i) _ (rk_six g i) (rootWord_spec g.val i).2.1
   (rootWord_spec g.val i).2.2.1 ((rootWord_spec g.val i).2.2.2 5 (by decide))
+
+theorem bounded_shape (g : Fin 2) (i : Root) : Poplar.Bound Poplar.rJ (rk g i) g := by
+ obtain ⟨t,c,d⟩ := shape g i
+ have mem := rootWord_mem g.val i
+ have h := mem_lexWords (List.mem_filter.mp mem).1
+ have bk (k : Nat) (hk : k < 6) : rk g i k ≤ rootMax k := by
+   change (rootWord g.val i.val).getD k 0 ≤ _
+   have hl : k < (rootWord g.val i.val).length := by rw [(rootWord_spec g.val i).1]; exact hk
+   rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hl]
+   exact h.2.2 k hl
+ exact ⟨t,c,d,bk 0 (by decide),bk 1 (by decide),bk 2 (by decide),bk 3 (by decide),bk 4 (by decide)⟩
 def orderedRoot (r s : Nat→ Nat) : Prop :=
  r 0 ≤ s 0∧r 1 ≤ s 1∧r 2 ≤ s 2∧r 3 ≤ s 3∧r 4 ≤ s 4
 def request (g : Fin 2) (i : Root × Root):=orderedRoot (rk g i.1) (rk g i.2)
@@ -584,24 +699,6 @@ def encode (r s : Nat→ Nat) : Ticket :=
  (r 5,((r 1,r 3),(r 0,r 2,r 4)),(s 0-r 0,s 2-r 2,s 4-r 4),
   (s 1-r 1,s 3-r 3,s 5))
 def tag (g : Fin 2) (i : Root × Root):=encode (rk g i.1) (rk g i.2)
-theorem cover_ticket (r s : Nat→ Nat) (g : Fin 2) (a : Shape r g) (b : Shape s g)
-   (p : orderedRoot r s) : encode r s ∈ tickets g.val:=by
- obtain ⟨h,c,d⟩:=a
- obtain ⟨h',c',_⟩:=b
- unfold orderedRoot at p
- let v:=(s 0-r 0) + (s 2-r 2) + (s 4-r 4)
- have hv : v % 2=0:=by unfold v; omega
- have hy : v + ((s 1-r 1) + (s 3-r 3) + s 5)=r 5:=by unfold v; omega
- unfold encode tickets
- refine List.mem_flatMap.mpr ⟨r 5,List.mem_range.mpr (by omega),?_⟩
- refine List.mem_map.mpr ⟨_,?_,rfl⟩
- apply cart_in
- · refine List.mem_flatMap.mpr ⟨r 1+r 3,List.mem_range.mpr (by omega),?_⟩
-   rw [if_pos c]
-   exact cart_in (parts2_mem _ _ _ rfl) (parts3_mem _ _ _ _ (by omega))
- · refine List.mem_flatMap.mpr ⟨v,List.mem_range.mpr (by omega),?_⟩
-   rw [if_pos hv]
-   exact cart_in (parts3_mem _ _ _ _ rfl) (parts3_mem _ _ _ _ (by omega))
 theorem recover (r s u v : Nat→ Nat) (h : orderedRoot r s) (k : orderedRoot u v)
   (e : encode r s=encode u v) : six r=six u∧six s=six v:=by
  simp only [encode,Prod.mk.injEq] at e
@@ -614,11 +711,11 @@ theorem tag_inj (g : Fin 2) (i j : Root × Root) (a : request g i) (b : request 
  rw [rk_six,rk_six] at u v
  exact Prod.ext (rootWord_injective g.val u) (rootWord_injective g.val v)
 theorem root_sum (g : Fin 2) :
-  tot (cart (List.finRange 9306) (List.finRange 9306)) (fun i=>flag (request g i)) ≤
+  tot (cart (List.finRange 8112) (List.finRange 8112)) (fun i=>flag (request g i)) ≤
    rootLimit:=by
  refine Nat.le_trans (count_le (cart_simple (simple_fin _) (simple_fin _))
-  (tickets g.val) (tag g) (request g) ?_ (tag_inj g)) (tickets_bound g)
- exact fun i p=>cover_ticket _ _ _ (shape g i.1) (shape g i.2) p
+  (Poplar.paired Poplar.rJ g.val) (tag g) (request g) ?_ (tag_inj g)) (Poplar.withinJ g)
+ exact fun i p=>Poplar.cover_ticket _ _ _ (bounded_shape g i.1) (bounded_shape g i.2) p
 end
 end A156.Two.Envelope
 end
@@ -658,15 +755,15 @@ theorem prodN_le (a : Nat) (f g : Nat→ Nat) (n : Nat)
   rw [Nat.pow_succ',Nat.mul_mul_mul_comm (g 0) a]
   exact Nat.le_refl _
 abbrev Body:=Fin 12→ ThreeOf (Fin 52)
-abbrev Ending:=ThreeOf (Fin 78)
+abbrev Ending:=ThreeOf (Fin 178)
 abbrev Words:=Body × Ending
-def wordList:=cart (arrays (box 52) 12) (box 78)
+def wordList:=cart (arrays (box 52) 12) (box 178)
 def WordOK (v : Nat→ State) (w : Words) : Prop :=
  (∀ i : Fin 12,Ordinary (v (3*i.val)) (chunk v i.val) (w.1 i)) ∧
   Terminal (v 36) (endFee v 12) w.2
 theorem word_in (w : Words) : w ∈ wordList :=
  cart_in (arrays_in box_in _ _) (box_in _)
-def factor:=(52^2)^12 * 78^2
+def factor:=(52^2)^12 * 178^2
 theorem word_bill (v : Nat→ State) :
    tot wordList (fun w=>flag (WordOK v w)) ≤ fees 38 v * factor:=by
  let f:=fun i=>Ordinary (v (3*i)) (chunk v i)
@@ -675,7 +772,7 @@ theorem word_bill (v : Nat→ State) :
      prodN 12 (chunk v) * (52^2)^12:=by
    rw [arrays_sum]
    exact prodN_le _ _ _ _ (fun _=>ordinary_bound _ _)
- have b : tot (box 78) (fun y=>flag (g y)) ≤ endFee v 12 * 78^2 :=
+ have b : tot (box 178) (fun y=>flag (g y)) ≤ endFee v 12 * 178^2 :=
    terminal_bound _ _
  simp only [wordList,tot_cart,WordOK,flag_and,tot_mul,tot_right]
  refine Nat.le_trans (Nat.mul_le_mul a b) ?_
@@ -756,16 +853,16 @@ theorem terminal (s t p : State) (u : Ending)
    Terminal s (weight 1 s t * weight 0 t p) u:=by
  unfold RankOK at a b
  refine ⟨Nat.mul_pos a.pos b.pos,?_⟩
- by_cases high : 78 ≤ weight 1 s t * weight 0 t p
+ by_cases high : 178 ≤ weight 1 s t * weight 0 t p
  · exact .inl high
  right
  have r:=Nat.le_mul_of_pos_left (weight 0 t p) a.pos
  have f:=Nat.le_mul_of_pos_right (weight 1 s t) b.pos
- have z : weight 1 s t < 78:=by omega
- have y : weight 0 t p < 78:=by omega
+ have z : weight 1 s t < 178:=by omega
+ have y : weight 0 t p < 178:=by omega
  have h : dist p ≠ 0:=by
    intro l
-   have fee : 78 ≤ weight 0 t p:=(b.test y).pair l
+   have fee : 178 ≤ weight 0 t p:=(b.test y).pair l
    omega
  obtain ⟨ht,st⟩:=(b.test y).back h
  obtain ⟨hs,ss⟩:=(a.test z).back ht
@@ -1011,7 +1108,7 @@ namespace A156.Two.Envelope
 noncomputable section
 open scoped Classical
 open A156.Close A156.Tail A156.Partition
-structure ReadOut (m : Mark) (x : Fin 12→ Fin 52) (z : Fin 78) : Prop where
+structure ReadOut (m : Mark) (x : Fin 12→ Fin 52) (z : Fin 178) : Prop where
  data : ∀ (i : Fin 12) (j : Fin 3),m.rank (3*i.val+j.val)=rank3 (x i) j
  last : ∀ j : Fin 2,m.rank (36+j.val)=readWord z ⟨j.val,by omega⟩
  tail : ∀ j : Fin 2,m.bottom j=readWord z ⟨2+j.val,by omega⟩
@@ -1177,16 +1274,16 @@ namespace A156.Two.Envelope
 noncomputable section
 open scoped Classical
 abbrev Case:=Starts × Roots × Suffix
-def sampleSpace:=cart (cube addresses) (cart (box 9306) suffixes)
+def sampleSpace:=cart (cube addresses) (cart (box 8112) suffixes)
 def parity (x : Address) : Fin 2:=⟨x.2.val%2,Nat.mod_lt _ (by decide)⟩
 def RootOK (g : Fin 2) (r : Roots) : Prop:=request g (r.1,r.2.1)
 def Selected (u : Case) : Prop :=
  StartsAt u.1∧RootOK (parity u.1.1) u.2.1∧Follows (launch u.1) u.2.2
-def orientedCount:=4096 * (rootLimit * 9306 * (amount * factor))
+def orientedCount:=4096 * (rootLimit * 8112 * (amount * factor))
 theorem case_in (u : Case) : u ∈ sampleSpace :=
  cart_in (cube_in _ address_in) (cart_in (box_in _) (suffix_in _))
 theorem root_bill (g : Fin 2) :
-  tot (box 9306) (fun r=>flag (RootOK g r)) ≤ rootLimit * 9306:=by
+  tot (box 8112) (fun r=>flag (RootOK g r)) ≤ rootLimit * 8112:=by
  rw [box,tot_cube]
  have h:=root_sum g
  rw [tot_cart] at h
@@ -1212,9 +1309,9 @@ theorem product_bound {A B C : Type} (l : List A) (m : List B) (n : List C)
   rw [tot_right]
   exact Nat.mul_le_mul_right _ u
 theorem total_bill : tot sampleSpace (fun u=>flag (Selected u)) ≤ orientedCount :=
- product_bound (cube addresses) (box 9306) suffixes StartsAt
+ product_bound (cube addresses) (box 8112) suffixes StartsAt
   (fun z=>RootOK (parity z.1)) (fun z=>Follows (launch z))
-  4096 (rootLimit * 9306) (amount * factor) starts_count
+  4096 (rootLimit * 8112) (amount * factor) starts_count
   (fun z=>root_bill (parity z.1)) (fun z h=>suffix_bill _ (initial_live z) (initial_dist z h))
 end
 end A156.Two.Envelope

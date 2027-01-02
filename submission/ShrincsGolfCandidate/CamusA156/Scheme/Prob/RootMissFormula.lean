@@ -756,13 +756,13 @@ theorem uniform_prob_eq_count {m : Nat} (hm : 0 < m) (P : Fin m→ Prop) :
         grind
       · simp [ind,hx,Rat.zero_add]
   simp only [Mean.prob,uniform,hsum,Rat.div_def,Rat.mul_comm]
-def strictBelow (β : Books) (g g' : Fin 2) (x y : Fin 9306) (mask : Nat) : Prop :=
+def strictBelow (β : Books) (g g' : Fin 2) (x y : Fin 8112) (mask : Nat) : Prop :=
  ∀ i : Fin 6, hasBit mask i.val = true → β.roots g' y i.val < β.roots g x i.val
-def countStrict (β : Books) (g g' : Fin 2) (x : Fin 9306) (mask : Nat) : Nat :=
- ((List.finRange 9306).filter fun y => decide (strictBelow β g g' x y mask)).length
-def countA (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) : Nat :=
+def countStrict (β : Books) (g g' : Fin 2) (x : Fin 8112) (mask : Nat) : Nat :=
+ ((List.finRange 8112).filter fun y => decide (strictBelow β g g' x y mask)).length
+def countA (β : Books) (g : Fin 2) (x : Fin 8112) (mask : Nat) : Nat :=
  countStrict β g g x mask
-def countB (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) : Nat :=
+def countB (β : Books) (g : Fin 2) (x : Fin 8112) (mask : Nat) : Nat :=
  ((List.finRange 6).map fun d =>
   if hasBit mask d.val then 0
   else
@@ -770,26 +770,26 @@ def countB (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) : Nat :=
    wOpp d.val * countStrict β g (oppositeColor g) x (maskBelow mask d.val)).sum
 def ieSum (β : Books) (n t : Nat) : Int :=
  ((List.finRange 2).map fun g =>
-  ((List.finRange 9306).map fun x =>
+  ((List.finRange 8112).map fun x =>
    ((List.finRange 64).map fun m =>
     ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum).sum).sum
 def ieDen (n t : Nat) : Nat :=
- 2 * 9306 ^ (n + 1) * (63 * 9306) ^ t
+ 2 * 8112 ^ (n + 1) * (63 * 8112) ^ t
 theorem ieDen_pos (n t : Nat) : 0 < ieDen n t:=by
  unfold ieDen
  exact Nat.mul_pos (Nat.mul_pos (by decide) (Nat.pow_pos (by decide))) (Nat.pow_pos (by decide))
-def exactMiss (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) (y : Fin 9306) : Prop :=
+def exactMiss (β : Books) (g : Fin 2) (x : Fin 8112) (mask : Nat) (y : Fin 8112) : Prop :=
  strictBelow β g g x y mask
-def otherMiss (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) (p : Fin 63 × Fin 9306) : Prop :=
+def otherMiss (β : Books) (g : Fin 2) (x : Fin 8112) (mask : Nat) (p : Fin 63 × Fin 8112) : Prop :=
  hasBit mask (bucketDiv p.1).val=false ∧
  strictBelow β g (bucketGuard g p.1) x p.2 (maskBelow mask (bucketDiv p.1).val)
-def digitHit (β : Books) (g : Fin 2) (x : Fin 9306) {n t : Nat}
-    (ys : Fin n→ Fin 9306) (zs : Fin t→ Fin 63 × Fin 9306) (d : Nat) : Prop :=
+def digitHit (β : Books) (g : Fin 2) (x : Fin 8112) {n t : Nat}
+    (ys : Fin n→ Fin 8112) (zs : Fin t→ Fin 63 × Fin 8112) (d : Nat) : Prop :=
   (∃ j : Fin t,(bucketDiv (zs j).1).val=d) ∨
   (∃ i : Fin n,β.roots g x d ≤ β.roots g (ys i) d) ∨
   (∃ j : Fin t,d < (bucketDiv (zs j).1).val ∧
     β.roots g x d ≤ β.roots (bucketGuard g (zs j).1) (zs j).2 d)
-theorem exactMiss_add_bit (β : Books) (g : Fin 2) (x y : Fin 9306) (mask d : Nat)
+theorem exactMiss_add_bit (β : Books) (g : Fin 2) (x y : Fin 8112) (mask d : Nat)
    (hm : mask < 64) (hmod : mask % 2 ^ (d + 1)=0) (hd : d < 6) :
    exactMiss β g x (mask + 2 ^ d) y ↔ exactMiss β g x mask y ∧ β.roots g y d < β.roots g x d:=by
  unfold exactMiss strictBelow
@@ -804,7 +804,7 @@ theorem exactMiss_add_bit (β : Books) (g : Fin 2) (x y : Fin 9306) (mask d : Na
    · have hid : i.val=d:=of_decide_eq_true heq
      rw [hid]; exact h2
    · exact h1 i hbit
-theorem otherMiss_add_bit (β : Books) (g : Fin 2) (x : Fin 9306) (p : Fin 63 × Fin 9306)
+theorem otherMiss_add_bit (β : Books) (g : Fin 2) (x : Fin 8112) (p : Fin 63 × Fin 8112)
    (mask d : Nat) (hm : mask < 64) (hmod : mask % 2 ^ (d + 1)=0) (hd : d < 6) :
    otherMiss β g x (mask + 2 ^ d) p ↔
      otherMiss β g x mask p ∧
@@ -843,8 +843,8 @@ theorem otherMiss_add_bit (β : Books) (g : Fin 2) (x : Fin 9306) (p : Fin 63 ×
        rw [hval]
        exact hlt (hval ▸ of_decide_eq_true hid)
      · exact hstr0 i (by rw [hasBit_maskBelow_fin hm (bucketDiv p.1) i,hid,hbit']; rfl)
-theorem both_miss_add_bit (β : Books) (g : Fin 2) (x : Fin 9306) {n t : Nat}
-    (ys : Fin n→ Fin 9306) (zs : Fin t→ Fin 63 × Fin 9306)
+theorem both_miss_add_bit (β : Books) (g : Fin 2) (x : Fin 8112) {n t : Nat}
+    (ys : Fin n→ Fin 8112) (zs : Fin t→ Fin 63 × Fin 8112)
     (mask d : Nat) (hm : mask < 64) (hmod : mask % 2 ^ (d + 1)=0) (hd : d < 6) :
     ((∀ i,exactMiss β g x (mask + 2 ^ d) (ys i)) ∧
      (∀ j,otherMiss β g x (mask + 2 ^ d) (zs j))) ↔
@@ -859,14 +859,14 @@ theorem both_miss_add_bit (β : Books) (g : Fin 2) (x : Fin 9306) {n t : Nat}
     refine ⟨⟨h1,h3⟩,h4,fun i=>Nat.not_le.mpr (h2 i),fun j hlt=>Nat.not_le.mpr (h5 j hlt)⟩
   · rintro ⟨⟨h1,h3⟩,h4,h2,h5⟩
     refine ⟨⟨h1,fun i=>Nat.lt_of_not_ge (h2 i)⟩,⟨h3,h4,fun j hlt=>Nat.lt_of_not_ge (h5 j hlt)⟩⟩
-theorem otherMiss_prob (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) :
+theorem otherMiss_prob (β : Books) (g : Fin 2) (x : Fin 8112) (mask : Nat) :
    (Tail.joint uniform63 roots).prob (otherMiss β g x mask) =
-     (countB β g x mask : Rat) / ((63 * 9306 : Nat) : Rat):=by
+     (countB β g x mask : Rat) / ((63 * 8112 : Nat) : Rat):=by
  simp only [Mean.prob,Tail.joint,Mean.bind,Mean.point]
  have hinner : ∀ b : Fin 63,
      roots.run (fun y=>ind (otherMiss β g x mask (b,y))) =
        if hasBit mask (bucketDiv b).val then 0
-       else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (9306 : Rat):=by
+       else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (8112 : Rat):=by
    intro b
    by_cases hb : hasBit mask (bucketDiv b).val=true
    · simp only [hb,ite_true]
@@ -960,17 +960,17 @@ theorem otherMiss_prob (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) :
    rw [bucket_same_count d,bucket_opp_count d]
  change (63 : Rat)⁻¹ * ratSum ((List.finRange 63).map fun b =>
      (fun d fl=>if hasBit mask d.val then (0 : Rat)
-       else (countStrict β g (if fl then oppositeColor g else g) x (maskBelow mask d.val) : Rat) / (9306 : Rat))
+       else (countStrict β g (if fl then oppositeColor g else g) x (maskBelow mask d.val) : Rat) / (8112 : Rat))
      (bucketDiv b) (bucketFlip b))=_
  rw [hgroup (fun d fl=>if hasBit mask d.val then (0 : Rat)
-       else (countStrict β g (if fl then oppositeColor g else g) x (maskBelow mask d.val) : Rat) / (9306 : Rat))]
+       else (countStrict β g (if fl then oppositeColor g else g) x (maskBelow mask d.val) : Rat) / (8112 : Rat))]
  simp only [Bool.false_eq_true,ite_false,ite_true]
  have hterm : ∀ d : Fin 6,
      (wSame d.val : Rat) * (if hasBit mask d.val=true then (0 : Rat)
-       else (countStrict β g g x (maskBelow mask d.val) : Rat) / (9306 : Rat)) +
+       else (countStrict β g g x (maskBelow mask d.val) : Rat) / (8112 : Rat)) +
      (wOpp d.val : Rat) * (if hasBit mask d.val=true then (0 : Rat)
-       else (countStrict β g (oppositeColor g) x (maskBelow mask d.val) : Rat) / (9306 : Rat)) =
-     (9306 : Rat)⁻¹ * ((if hasBit mask d.val=true then (0 : Nat)
+       else (countStrict β g (oppositeColor g) x (maskBelow mask d.val) : Rat) / (8112 : Rat)) =
+     (8112 : Rat)⁻¹ * ((if hasBit mask d.val=true then (0 : Nat)
        else wSame d.val * countStrict β g g x (maskBelow mask d.val) +
             wOpp d.val * countStrict β g (oppositeColor g) x (maskBelow mask d.val) : Nat) : Rat):=by
    intro d
@@ -995,25 +995,25 @@ theorem otherMiss_prob (β : Books) (g : Fin 2) (x : Fin 9306) (mask : Nat) :
             wOpp d.val * countStrict β g (oppositeColor g) x (maskBelow mask d.val)).map fun (k : Nat)=>(k : Rat)):=by
    rw [List.map_map]; rfl
  rw [hmap,hsumNat]
- change (63 : Rat)⁻¹ * ((9306 : Rat)⁻¹ * (countB β g x mask : Rat)) =
-   (countB β g x mask : Rat) / ((63 * 9306 : Nat) : Rat)
- have hdiv : ((63 * 9306 : Nat) : Rat)=(63 : Rat) * (9306 : Rat):=by
+ change (63 : Rat)⁻¹ * ((8112 : Rat)⁻¹ * (countB β g x mask : Rat)) =
+   (countB β g x mask : Rat) / ((63 * 8112 : Nat) : Rat)
+ have hdiv : ((63 * 8112 : Nat) : Rat)=(63 : Rat) * (8112 : Rat):=by
    rw [Rat.natCast_mul]; rfl
  rw [hdiv,Rat.div_def,rat_inv_mul (by decide) (by decide)]
  grind
-theorem mask_miss_prob (β : Books) (g : Fin 2) (x : Fin 9306) (n t mask : Nat) :
+theorem mask_miss_prob (β : Books) (g : Fin 2) (x : Fin 8112) (n t mask : Nat) :
   (Tail.joint (roots.iid n) ((Tail.joint uniform63 roots).iid t)).prob
    (fun p=>(∀ i,exactMiss β g x mask (p.1 i))∧(∀ j,otherMiss β g x mask (p.2 j))) =
   ((countA β g x mask : Rat) ^ n * (countB β g x mask : Rat) ^ t) /
-   (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat)):=by
+   (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat)):=by
  rw [joint_prob_and (roots.iid n) ((Tail.joint uniform63 roots).iid t)
     (fun ys => ∀ i,exactMiss β g x mask (ys i))
     (fun zs => ∀ j,otherMiss β g x mask (zs j)),
    independent_rows,independent_rows,times_const,times_const]
- have hA : roots.prob (exactMiss β g x mask)=(countA β g x mask : Rat) / (9306 : Rat) :=
+ have hA : roots.prob (exactMiss β g x mask)=(countA β g x mask : Rat) / (8112 : Rat) :=
   uniform_prob_eq_count (by decide) _
  have hB : (Tail.joint uniform63 roots).prob (otherMiss β g x mask) =
-   (countB β g x mask : Rat) / ((63 * 9306 : Nat) : Rat) :=
+   (countB β g x mask : Rat) / ((63 * 8112 : Nat) : Rat) :=
   otherMiss_prob β g x mask
  rw [hA,hB]
  have hcast : ∀ (a k : Nat),((a ^ k : Nat) : Rat)=(a : Rat) ^ k:=by
@@ -1043,22 +1043,22 @@ theorem mask_miss_prob (β : Books) (g : Fin 2) (x : Fin 9306) (n t mask : Nat) 
      rat_inv_mul hbk hb]
    grind
  rw [hpowDiv _ _ (by decide),hpowDiv _ _ (by decide)]
- have hc8112 : ((9306 ^ n : Nat) : Rat)=(9306 : Rat) ^ n:=hcast 9306 n
- have hn1 : (9306 : Rat) ^ n ≠ 0:=by rw [← hc8112]; exact rat_nat_ne_zero (Nat.pow_pos (by decide))
- have hn2 : ((63 * 9306 : Nat) : Rat) ^ t ≠ 0:=by rw [← hcast]; exact rat_nat_ne_zero (Nat.pow_pos (by decide))
- have hden : ((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat) =
-   (9306 : Rat) ^ n * ((63 * 9306 : Nat) : Rat) ^ t:=by
+ have hc8112 : ((8112 ^ n : Nat) : Rat)=(8112 : Rat) ^ n:=hcast 8112 n
+ have hn1 : (8112 : Rat) ^ n ≠ 0:=by rw [← hc8112]; exact rat_nat_ne_zero (Nat.pow_pos (by decide))
+ have hn2 : ((63 * 8112 : Nat) : Rat) ^ t ≠ 0:=by rw [← hcast]; exact rat_nat_ne_zero (Nat.pow_pos (by decide))
+ have hden : ((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat) =
+   (8112 : Rat) ^ n * ((63 * 8112 : Nat) : Rat) ^ t:=by
   rw [Rat.natCast_mul,hc8112,hcast]
  rw [hden,Rat.div_def,Rat.div_def,Rat.div_def,rat_inv_mul hn1 hn2]
  grind
 def ieTree (f : Nat→ Rat) : Nat→ Nat→ Rat
  | 0,mask=>f mask
  | k + 1,mask=>ieTree f k mask - ieTree f k (mask + 2 ^ k)
-def ieRec (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) (k mask : Nat) : Rat :=
+def ieRec (β : Books) (g : Fin 2) (x : Fin 8112) (n t : Nat) (k mask : Nat) : Rat :=
  ieTree (fun m =>
   ((countA β g x m : Rat) ^ n * (countB β g x m : Rat) ^ t) /
-   (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat))) k mask
-theorem ieRec_eq_prob (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) :
+   (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat))) k mask
+theorem ieRec_eq_prob (β : Books) (g : Fin 2) (x : Fin 8112) (n t : Nat) :
    ∀ (k : Nat),k ≤ 6→ ∀ (mask : Nat),mask < 64→ mask % 2 ^ k=0→
      (Tail.joint (roots.iid n) ((Tail.joint uniform63 roots).iid t)).prob
        (fun p =>
@@ -1066,7 +1066,7 @@ theorem ieRec_eq_prob (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) :
          (∀ d,d < k→ digitHit β g x p.1 p.2 d)) =
      ieRec β g x n t k mask
  | 0,_,mask,_,_=>by
-   have htriv : ∀ p : (Fin n→ Fin 9306) × (Fin t→ Fin 63 × Fin 9306),
+   have htriv : ∀ p : (Fin n→ Fin 8112) × (Fin t→ Fin 63 × Fin 8112),
        (((∀ i,exactMiss β g x mask (p.1 i))∧(∀ j,otherMiss β g x mask (p.2 j))) ∧
          (∀ d,d < 0→ digitHit β g x p.1 p.2 d)) ↔
        ((∀ i,exactMiss β g x mask (p.1 i))∧(∀ j,otherMiss β g x mask (p.2 j))):=by
@@ -1092,7 +1092,7 @@ theorem ieRec_eq_prob (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) :
    have hmod2 : (mask + 2 ^ k) % 2 ^ k=0:=by
      rw [Nat.add_mod,hmod1,Nat.mod_self]; simp
    have hm2 : mask + 2 ^ k < 64:=mask_add_pow_lt64 mask k hm64 hmod hk6
-   have hsplit : ∀ p : (Fin n→ Fin 9306) × (Fin t→ Fin 63 × Fin 9306),
+   have hsplit : ∀ p : (Fin n→ Fin 8112) × (Fin t→ Fin 63 × Fin 8112),
        (((∀ i,exactMiss β g x mask (p.1 i))∧(∀ j,otherMiss β g x mask (p.2 j))) ∧
          (∀ d,d < k + 1→ digitHit β g x p.1 p.2 d)) ↔
        ((((∀ i,exactMiss β g x mask (p.1 i))∧(∀ j,otherMiss β g x mask (p.2 j))) ∧
@@ -1118,7 +1118,7 @@ theorem ieRec_eq_prob (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) :
            digitHit β g x p.1 p.2 k) :=
      (Tail.joint (roots.iid n) ((Tail.joint uniform63 roots).iid t)).cong (fun p=>by simp only [hsplit p])
    rw [heq1,FoldWord.split]
-   have hneg : ∀ p : (Fin n→ Fin 9306) × (Fin t→ Fin 63 × Fin 9306),
+   have hneg : ∀ p : (Fin n→ Fin 8112) × (Fin t→ Fin 63 × Fin 8112),
        ((((∀ i,exactMiss β g x mask (p.1 i))∧(∀ j,otherMiss β g x mask (p.2 j))) ∧
          (∀ d,d < k→ digitHit β g x p.1 p.2 d)) ∧
          ¬ digitHit β g x p.1 p.2 k) ↔
@@ -1189,15 +1189,15 @@ theorem rat_intCast_pow (a : Int) (k : Nat) : ((a ^ k : Int) : Rat)=(a : Rat) ^ 
  | zero=>rfl
  | succ k ih =>
   simp only [Int.pow_succ,Rat.intCast_mul,Rat.pow_succ,ih]
-theorem ieRec_eq_flat (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) :
+theorem ieRec_eq_flat (β : Books) (g : Fin 2) (x : Fin 8112) (n t : Nat) :
   ieRec β g x n t 6 0 =
    ((((List.finRange 64).map fun m =>
     ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum : Int) : Rat) /
-   (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat)):=by
+   (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat)):=by
  unfold ieRec
  have ht:=ieTree_eq_range (fun m =>
    ((countA β g x m : Rat) ^ n * (countB β g x m : Rat) ^ t) /
-    (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat)))
+    (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat)))
   6 (Nat.le_refl 6) 0 (by decide) (by decide)
  have hs0 : (ieSign 0 : Rat)=1:=rfl
  rw [hs0,Rat.one_mul] at ht
@@ -1211,15 +1211,15 @@ theorem ieRec_eq_flat (β : Books) (g : Fin 2) (x : Fin 9306) (n t : Nat) :
  rw [hfin]
  have hterm : ∀ m : Fin 64,
    (ieSign (0 + m.val) : Rat) * (((countA β g x (0 + m.val) : Rat) ^ n * (countB β g x (0 + m.val) : Rat) ^ t) /
-    (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat))) =
-   ((((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat))⁻¹) *
+    (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat))) =
+   ((((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat))⁻¹) *
     ((ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t) : Int) : Rat):=by
   intro m
   simp only [Nat.zero_add,Rat.intCast_mul,rat_intCast_pow,Rat.intCast_natCast,Rat.div_def]
   grind
  rw [congrArg ratSum (List.map_congr_left fun m _=>hterm m),ratSum_scale_left,ratSum_int_cast,Rat.div_def,Rat.mul_comm]
-theorem directRoot_good_iff_digitHit (β : Books) (n t : Nat) (g : Fin 2) (x : Fin 9306)
-   (ys : Fin n→ Fin 9306) (bs : Fin t→ Fin 63) (zs : Fin t→ Fin 9306) :
+theorem directRoot_good_iff_digitHit (β : Books) (n t : Nat) (g : Fin 2) (x : Fin 8112)
+   (ys : Fin n→ Fin 8112) (bs : Fin t→ Fin 63) (zs : Fin t→ Fin 8112) :
    DirectRoot.good β (mkProfile n t bs) (mkPalette n t g bs)
      (Fin.cases x (vecAppend ys zs)) ↔
    ∀ d,d < 6→ digitHit β g x ys (fun j=>(bs j,zs j)) d:=by
@@ -1300,7 +1300,7 @@ theorem directRoot_balanced_avg_eq_ie (β : Books) (n t : Nat) :
      roots.run (fun x =>
        ((((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum : Int) : Rat) /
-       (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat))):=by
+       (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat))):=by
    intro g
    have hcharge : ∀ bs : Fin t→ Fin 63,
        DirectRoot.charge β (mkProfile n t bs) (mkPalette n t g bs) =
@@ -1324,7 +1324,7 @@ theorem directRoot_balanced_avg_eq_ie (β : Books) (n t : Nat) :
    apply roots.cong
    intro x
    rw [iid_fubini uniform63 roots (fun f=>uniform_swap (by decide) (by decide) f) t n]
-   have hzip : ∀ ys : Fin n→ Fin 9306,
+   have hzip : ∀ ys : Fin n→ Fin 8112,
        (uniform63.iid t).run (fun bs =>
          (roots.iid t).run (fun zs =>
            ind (∀ d,d < 6→ digitHit β g x ys (fun j=>(bs j,zs j)) d))) =
@@ -1358,58 +1358,58 @@ theorem directRoot_balanced_avg_eq_ie (β : Books) (n t : Nat) :
      roots.run (fun x =>
        ((((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum : Int) : Rat) /
-       (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat))) =
-     (((((List.finRange 9306).map fun x =>
+       (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat))) =
+     (((((List.finRange 8112).map fun x =>
        ((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum).sum : Int) : Rat)) /
-     (((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat)):=by
+     (((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat)):=by
    intro g
-   change (9306 : Rat)⁻¹ * ratSum ((List.finRange 9306).map fun x =>
+   change (8112 : Rat)⁻¹ * ratSum ((List.finRange 8112).map fun x =>
        ((((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum : Int) : Rat) /
-       (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat)))=_
-   have hscale : ∀ x : Fin 9306,
+       (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat)))=_
+   have hscale : ∀ x : Fin 8112,
        ((((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum : Int) : Rat) /
-       (((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat)) =
-       ((((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat))⁻¹) *
+       (((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat)) =
+       ((((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat))⁻¹) *
        ((((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum : Int) : Rat):=by
      intro x; rw [Rat.div_def,Rat.mul_comm]
    rw [congrArg ratSum (List.map_congr_left fun x _=>hscale x),ratSum_scale_left,ratSum_int_cast]
-   have hpow : ((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat) =
-       (9306 : Rat) * ((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat):=by
-     have hnat : 9306 ^ (n + 1) * (63 * 9306) ^ t=9306 * (9306 ^ n * (63 * 9306) ^ t):=by
-       rw [Nat.pow_succ,Nat.mul_comm (9306 ^ n) 9306,Nat.mul_assoc]
+   have hpow : ((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat) =
+       (8112 : Rat) * ((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat):=by
+     have hnat : 8112 ^ (n + 1) * (63 * 8112) ^ t=8112 * (8112 ^ n * (63 * 8112) ^ t):=by
+       rw [Nat.pow_succ,Nat.mul_comm (8112 ^ n) 8112,Nat.mul_assoc]
      rw [hnat,Rat.natCast_mul]
      rfl
-   have hne : ((9306 ^ n * (63 * 9306) ^ t : Nat) : Rat) ≠ 0 :=
+   have hne : ((8112 ^ n * (63 * 8112) ^ t : Nat) : Rat) ≠ 0 :=
      rat_nat_ne_zero (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)))
    rw [hpow,Rat.div_def,rat_inv_mul (by decide) hne]
    grind
  rw [uniform2.cong hinner]
  change (2 : Rat)⁻¹ * ratSum ((List.finRange 2).map fun g =>
-     (((((List.finRange 9306).map fun x =>
+     (((((List.finRange 8112).map fun x =>
        ((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum).sum : Int) : Rat)) /
-     (((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat)))=(ieSum β n t : Rat) / (ieDen n t : Rat)
+     (((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat)))=(ieSum β n t : Rat) / (ieDen n t : Rat)
  have hscale2 : ∀ g : Fin 2,
-     (((((List.finRange 9306).map fun x =>
+     (((((List.finRange 8112).map fun x =>
        ((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum).sum : Int) : Rat)) /
-     (((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat)) =
-     ((((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat))⁻¹) *
-     (((((List.finRange 9306).map fun x =>
+     (((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat)) =
+     ((((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat))⁻¹) *
+     (((((List.finRange 8112).map fun x =>
        ((List.finRange 64).map fun m =>
          ieSign m.val * ((countA β g x m.val : Int) ^ n) * ((countB β g x m.val : Int) ^ t)).sum).sum : Int) : Rat)):=by
    intro g; rw [Rat.div_def,Rat.mul_comm]
  rw [congrArg ratSum (List.map_congr_left fun g _=>hscale2 g),ratSum_scale_left,ratSum_int_cast]
  unfold ieSum ieDen
- have hden : ((2 * 9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat) =
-     (2 : Rat) * ((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat):=by
+ have hden : ((2 * 8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat) =
+     (2 : Rat) * ((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat):=by
    rw [Nat.mul_assoc,Rat.natCast_mul]
    rfl
- have hne2 : ((9306 ^ (n + 1) * (63 * 9306) ^ t : Nat) : Rat) ≠ 0 :=
+ have hne2 : ((8112 ^ (n + 1) * (63 * 8112) ^ t : Nat) : Rat) ≠ 0 :=
    rat_nat_ne_zero (Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide)))
  rw [hden,Rat.div_def,rat_inv_mul (by decide) hne2]
  grind
@@ -1450,9 +1450,9 @@ section
 namespace A156.RootProj
 open A156.GuardedRoots A156.Fts A156.Accepted
 def countGeBooks (g : Fin 2) (d : Nat) (u : Nat→ Nat) : Nat :=
- ((List.finRange 9306).filter fun r =>
+ ((List.finRange 8112).filter fun r =>
   (List.range d).all fun i=>decide (u i ≤ A156.Close.books.roots g r i)).length
-private theorem books_roots_eq_rootWord (g : Fin 2) (r : Fin 9306) (i : Nat) :
+private theorem books_roots_eq_rootWord (g : Fin 2) (r : Fin 8112) (i : Nat) :
   A156.Close.books.roots g r i=(rootWord g.val r.val).getD i 0:=rfl
 private theorem allLe_iff_forall {a b : List Nat} (hlen : a.length=b.length) :
     allLe a b=true ↔ ∀ i < a.length,a.getD i 0 ≤ b.getD i 0:=by
@@ -1633,13 +1633,13 @@ private theorem list_eq_five {a b c d e a' b' c' d' e' : Nat}
 private theorem guard_bound_of_trees (g0 g1 : Fin 2) (h4_0 h4_1 : DTree 3)
    (hh0 : Sem h4_0 (histOf ((bookList g0).map (proj [0,1,2,3]))))
    (hh1 : Sem h4_1 (histOf ((bookList g1).map (proj [0,1,2,3]))))
-   (heval : evalGuardFrom4 h4_0 h4_1=[0,30,30,30,30])
+   (heval : evalGuardFrom4 h4_0 h4_1=[0,17,22,32,32])
    (d : Fin 5) (u : Nat→ Nat) :
    Int.natAbs ((countGeBooks g0 d.val u : Int) - (countGeBooks g1 d.val u : Int)) ≤
      guardBound d.val:=by
  rw [← natAbsDiff_eq_int]
  by_cases h0 : d.val=0
- · have hzero : ∀ g : Fin 2,countGeBooks g 0 u=9306:=by
+ · have hzero : ∀ g : Fin 2,countGeBooks g 0 u=8112:=by
      intro g
      unfold countGeBooks
      simp only [List.range_zero,List.all_nil]
@@ -1738,7 +1738,7 @@ private theorem guard_bound_of_trees (g0 g1 : Fin 2) (h4_0 h4_1 : DTree 3)
          · exact hubd 3 (by decide)
        exact Nat.le_trans (sem_maxDiffTree 3 hs0 hs1 _ huV) (by rw [hb4]; decide)
 private theorem guard_bound_gen (g0 g1 : Fin 2)
-  (heval : evalGuardFrom4 (hist4 g0) (hist4 g1)=[0,30,30,30,30])
+  (heval : evalGuardFrom4 (hist4 g0) (hist4 g1)=[0,17,22,32,32])
   (d : Fin 5) (u : Nat→ Nat) :
   Int.natAbs ((countGeBooks g0 d.val u : Int) - (countGeBooks g1 d.val u : Int)) ≤
    guardBound d.val :=
@@ -1749,7 +1749,7 @@ theorem guard_bound_ge (d : Fin 5) (u : Nat→ Nat) :
  guard_bound_gen 0 1 evalGuardBounds_eq d u
 theorem countGeBooks_eq_forall (g : Fin 2) (d : Nat) (u : Nat→ Nat) :
   countGeBooks g d u =
-   ((List.finRange 9306).filter fun r =>
+   ((List.finRange 8112).filter fun r =>
     decide (∀ i,i < d→ u i ≤ A156.Close.books.roots g r i)).length:=by
  unfold countGeBooks
  congr 1
@@ -1766,10 +1766,10 @@ open A156.Partition A156.Tail A156.C4 A156.Accepted A156.Sampling A156.Three
 open A156.Two A156.Geometry A156.U16Q17 A156.Episodes A156.Episodes.Window A156.Episodes.DirectRoot
 open A156.RootProj A156.GuardedRoots A156.Fts A156.Bill17 A156.Root17.Hist1D
 open scoped Classical
-theorem cdf_nonneg (β : Books) (d : Nat) (g : Fin 2) (x : Fin 9306) :
+theorem cdf_nonneg (β : Books) (d : Nat) (g : Fin 2) (x : Fin 8112) :
   0 ≤ Window.cdf β d g x :=
  Mean.nonneg roots _
-theorem cdf_le_one (β : Books) (d : Nat) (g : Fin 2) (x : Fin 9306) :
+theorem cdf_le_one (β : Books) (d : Nat) (g : Fin 2) (x : Fin 8112) :
   Window.cdf β d g x ≤ 1:=by
  unfold Window.cdf Mean.prob
  apply Mean.upper
@@ -1893,7 +1893,7 @@ def hist1DCount (g : Fin 2) (d v : Nat) : Nat :=
 theorem hist1DCount_eq_filter (g : Fin 2) (d : Nat) (hd : d=3∨d=4∨d=5)
   (v : Nat) (hv : v ≤ 10) :
   hist1DCount g d v =
-   ((List.finRange 9306).filter fun r=>decide (Row17.books.roots g r d=v)).length:=by
+   ((List.finRange 8112).filter fun r=>decide (Row17.books.roots g r d=v)).length:=by
  unfold hist1DCount
  rw [← hist1DPack_bookList_eq g d hd]
  have hbd : ∀ w ∈ bookList g,w.getD d 0 ≤ 10:=by
@@ -1908,9 +1908,9 @@ theorem hist1DCount_eq_filter (g : Fin 2) (d : Nat) (hd : d=3∨d=4∨d=5)
   unfold B; omega
  rw [unpack_pack _ hlt hv,bookList_eq g,list_filter_map,List.length_map]
  rfl
-theorem cdf_row17_eq (g : Fin 2) (d : Nat) (hd : d=3∨d=4∨d=5) (x : Fin 9306) :
+theorem cdf_row17_eq (g : Fin 2) (d : Nat) (hd : d=3∨d=4∨d=5) (x : Fin 8112) :
    Window.cdf Row17.books d g x =
-     (pref11 (hist1DCount g d) (Row17.books.roots g x d) : Rat) / (9306 : Rat):=by
+     (pref11 (hist1DCount g d) (Row17.books.roots g x d) : Rat) / (8112 : Rat):=by
  unfold Window.cdf roots
  rw [uniform_prob_eq_count (by decide)]
  congr 1
@@ -1920,11 +1920,11 @@ theorem cdf_row17_eq (g : Fin 2) (d : Nat) (hd : d=3∨d=4∨d=5) (x : Fin 9306)
      exact List.mem_map.mpr ⟨x,List.mem_finRange x,rfl⟩
    exact (bookList_mem_spec hmem).2.2 d (by omega)
  have hfilter_eq :
-     ((List.finRange 9306).filter fun y =>
+     ((List.finRange 8112).filter fun y =>
        decide (Row17.books.roots g y d < Row17.books.roots g x d)).length =
      pref11 (hist1DCount g d) (Row17.books.roots g x d):=by
    rw [pref11_eq_sum (hist1DCount g d) hx_le]
-   have hpart : ∀ (xs : List (Fin 9306)),
+   have hpart : ∀ (xs : List (Fin 8112)),
        (∀ y ∈ xs,Row17.books.roots g y d ≤ 10)→
        (xs.filter fun y=>decide (Row17.books.roots g y d < Row17.books.roots g x d)).length =
        ((List.range 11).map fun v =>
@@ -1991,12 +1991,12 @@ theorem cdf_row17_eq (g : Fin 2) (d : Nat) (hd : d=3∨d=4∨d=5) (x : Fin 9306)
        rw [hpick 11 (Row17.books.roots g y d) (Row17.books.roots g x d) (by omega)]
        by_cases hlt : Row17.books.roots g y d < Row17.books.roots g x d <;>
          simp [hlt,Nat.add_comm]
-   have hall : ∀ y ∈ List.finRange 9306,Row17.books.roots g y d ≤ 10:=by
+   have hall : ∀ y ∈ List.finRange 8112,Row17.books.roots g y d ≤ 10:=by
      intro y _
      have hmem : rootWord g.val y.val ∈ bookList g:=by
        rw [bookList_eq g]; exact List.mem_map.mpr ⟨y,List.mem_finRange y,rfl⟩
      exact (bookList_mem_spec hmem).2.2 d (by omega)
-   rw [hpart (List.finRange 9306) hall]
+   rw [hpart (List.finRange 8112) hall]
    congr 1; apply List.map_congr_left; intro v hv
    have hv10 : v ≤ 10:=by have:=List.mem_range.mp hv; omega
    by_cases hlt : v < Row17.books.roots g x d
@@ -2018,12 +2018,12 @@ private theorem ratSum_map_natCast {α : Type} (xs : List α) (f : α → Nat) :
   | cons x xs ih=>simp only [List.map_cons,ratSum,List.sum_cons,ih,Rat.natCast_add]
 theorem rate_row17_eq_exact (g : Fin 2) (d n : Nat) (hd : d=3∨d=4∨d=5) :
    Window.rate Row17.books d n g =
-     (exactRateNum g d n : Rat) / ((9306 ^ (n + 1) : Nat) : Rat):=by
+     (exactRateNum g d n : Rat) / ((8112 ^ (n + 1) : Nat) : Rat):=by
  unfold Window.rate
- have hcong : ∀ x : Fin 9306,
+ have hcong : ∀ x : Fin 8112,
      Window.cdf Row17.books d g x ^ n =
      ((pref11 (hist1DCount g d) (Row17.books.roots g x d) ^ n : Nat) : Rat) /
-       ((9306 ^ n : Nat) : Rat):=by
+       ((8112 ^ n : Nat) : Rat):=by
    intro x
    rw [cdf_row17_eq g d hd x]
    have hpow_div : ∀ (a b : Nat) (k : Nat),((a : Rat) / (b : Rat)) ^ k =
@@ -2039,27 +2039,27 @@ theorem rate_row17_eq_exact (g : Fin 2) (d n : Nat) (hd : d=3∨d=4∨d=5) :
        · by_cases hbk : ((b ^ k : Nat) : Rat)=0
          · simp [hbk]
          · rw [rat_inv_mul hbk hb]; grind
-   exact hpow_div _ 9306 n
+   exact hpow_div _ 8112 n
  rw [roots.cong hcong]
- change (9306 : Rat)⁻¹ * ratSum ((List.finRange 9306).map fun x =>
+ change (8112 : Rat)⁻¹ * ratSum ((List.finRange 8112).map fun x =>
      ((pref11 (hist1DCount g d) (Row17.books.roots g x d) ^ n : Nat) : Rat) *
-       ((9306 ^ n : Nat) : Rat)⁻¹)=_
- have hpull : ratSum ((List.finRange 9306).map fun x =>
+       ((8112 ^ n : Nat) : Rat)⁻¹)=_
+ have hpull : ratSum ((List.finRange 8112).map fun x =>
      ((pref11 (hist1DCount g d) (Row17.books.roots g x d) ^ n : Nat) : Rat) *
-       ((9306 ^ n : Nat) : Rat)⁻¹) =
-     ratSum ((List.finRange 9306).map fun x =>
+       ((8112 ^ n : Nat) : Rat)⁻¹) =
+     ratSum ((List.finRange 8112).map fun x =>
        ((pref11 (hist1DCount g d) (Row17.books.roots g x d) ^ n : Nat) : Rat)) *
-       ((9306 ^ n : Nat) : Rat)⁻¹ := by
-   have aux : ∀ (xs : List (Fin 9306)) (f : Fin 9306→ Rat) (c : Rat),
+       ((8112 ^ n : Nat) : Rat)⁻¹ := by
+   have aux : ∀ (xs : List (Fin 8112)) (f : Fin 8112→ Rat) (c : Rat),
        ratSum (xs.map fun x=>f x * c)=ratSum (xs.map f) * c:=by
      intro xs f c; induction xs with | nil=>simp [ratSum] | cons x xs ih=>simp [ratSum,ih,Rat.add_mul]
    exact aux _ _ _
  rw [hpull,ratSum_map_natCast]
- have hgroup : ((List.finRange 9306).map fun x =>
+ have hgroup : ((List.finRange 8112).map fun x =>
      pref11 (hist1DCount g d) (Row17.books.roots g x d) ^ n).sum=exactRateNum g d n:=by
    unfold exactRateNum
    rw [sum11_eq_range]
-   have haux : ∀ (xs : List (Fin 9306)) (F : Nat→ Nat),
+   have haux : ∀ (xs : List (Fin 8112)) (F : Nat→ Nat),
        (∀ y ∈ xs,Row17.books.roots g y d ≤ 10)→
        (xs.map fun y=>F (Row17.books.roots g y d)).sum =
        ((List.range 11).map fun v =>
@@ -2113,24 +2113,24 @@ theorem rate_row17_eq_exact (g : Fin 2) (d n : Nat) (hd : d=3∨d=4∨d=5) :
                exact aux a (Nat.le_refl a)
              rw [hz,Nat.zero_add,if_pos rfl]
        rw [hpick 11 (Row17.books.roots g y d) (by omega)]
-   have hall : ∀ y ∈ List.finRange 9306,Row17.books.roots g y d ≤ 10:=by
+   have hall : ∀ y ∈ List.finRange 8112,Row17.books.roots g y d ≤ 10:=by
      intro y _
      have hmem : rootWord g.val y.val ∈ bookList g:=by
        rw [bookList_eq g]; exact List.mem_map.mpr ⟨y,List.mem_finRange y,rfl⟩
      exact (bookList_mem_spec hmem).2.2 d (by omega)
-   rw [haux (List.finRange 9306) (fun v=>pref11 (hist1DCount g d) v ^ n) hall]
+   rw [haux (List.finRange 8112) (fun v=>pref11 (hist1DCount g d) v ^ n) hall]
    congr 1; apply List.map_congr_left; intro v hv
    have hv10 : v ≤ 10:=by have:=List.mem_range.mp hv; omega
    rw [hist1DCount_eq_filter g d hd v hv10]
  rw [hgroup]
  rw [Nat.pow_succ,Rat.natCast_mul,Rat.div_def]
- have h1 : ((9306 ^ n : Nat) : Rat) ≠ 0:=rat_nat_ne_zero (Nat.pow_pos (by decide))
- have h2 : ((9306 : Nat) : Rat) ≠ 0:=by decide
+ have h1 : ((8112 ^ n : Nat) : Rat) ≠ 0:=rat_nat_ne_zero (Nat.pow_pos (by decide))
+ have h2 : ((8112 : Nat) : Rat) ≠ 0:=by decide
  rw [rat_inv_mul h1 h2]
  grind
 theorem cap_row17_le_of_nat (d n num den : Nat) (hd : d=3∨d=4∨d=5) (hden : 0 < den)
-   (h0 : exactRateNum 0 d n * den ≤ num * 9306 ^ (n + 1))
-   (h1 : exactRateNum 1 d n * den ≤ num * 9306 ^ (n + 1)) :
+   (h0 : exactRateNum 0 d n * den ≤ num * 8112 ^ (n + 1))
+   (h1 : exactRateNum 1 d n * den ≤ num * 8112 ^ (n + 1)) :
    Window.cap Row17.books d n ≤ (num : Rat) / (den : Rat):=by
  unfold Window.cap
  have hr0 : Window.rate Row17.books d n 0 ≤ (num : Rat) / (den : Rat):=by
@@ -2193,22 +2193,22 @@ def uniformNonWin (d : Nat) (hd : d=3∨d=4∨d=5) : Mean (Fin 63) where
        have hx:=h x
        grind
    exact hle (nonWinBuckets d)
-def countBMiss (β : Books) (g : Fin 2) (x : Fin 9306) (d mask : Nat) : Nat :=
+def countBMiss (β : Books) (g : Fin 2) (x : Fin 8112) (d mask : Nat) : Nat :=
  ((List.finRange 6).map fun i =>
   if i.val=d∨hasBit mask i.val=true then 0
   else
    wSame i.val * countStrict β g g x (maskBelow mask i.val) +
    wOpp i.val * countStrict β g (oppositeColor g) x (maskBelow mask i.val)).sum
 def missIeDen (d n t : Nat) : Nat :=
- 2 * 9306 ^ (n + 1) * (nonWinCount d * 9306) ^ t
+ 2 * 8112 ^ (n + 1) * (nonWinCount d * 8112) ^ t
 theorem missIeDen_pos (d n t : Nat) (hd : d=3∨d=4∨d=5) :
   0 < missIeDen d n t:=by
  unfold missIeDen
  exact Nat.mul_pos
   (Nat.mul_pos (by decide) (Nat.pow_pos (by decide)))
   (Nat.pow_pos (Nat.mul_pos (nonWinCount_pos d hd) (by decide)))
-def missGoodAt (β : Books) (g : Fin 2) (x : Fin 9306) (d : Nat) {n t : Nat}
-    (ys : Fin n→ Fin 9306) (zs : Fin t→ Fin 63 × Fin 9306) : Prop :=
+def missGoodAt (β : Books) (g : Fin 2) (x : Fin 8112) (d : Nat) {n t : Nat}
+    (ys : Fin n→ Fin 8112) (zs : Fin t→ Fin 63 × Fin 8112) : Prop :=
   (∀ i < d,digitHit β g x ys zs i) ∧
   (∀ k : Fin n,β.roots g (ys k) d < β.roots g x d)
 def balancedMissProb (β : Books) (d n t : Nat) (hd : d=3∨d=4∨d=5) : Rat :=
@@ -2233,15 +2233,15 @@ private theorem nonWin_opp_count (d : Nat) (hd : d=3∨d=4∨d=5) (i : Fin 6) :
   ((nonWinBuckets d).filter fun b=>bucketDiv b == i && bucketFlip b).length =
    if i.val=d then 0 else wOpp i.val:=by
  rcases hd with rfl | rfl | rfl <;> (revert i; decide +kernel)
-theorem otherMiss_nonWin_prob (β : Books) (g : Fin 2) (x : Fin 9306) (d : Nat)
+theorem otherMiss_nonWin_prob (β : Books) (g : Fin 2) (x : Fin 8112) (d : Nat)
    (hd : d=3∨d=4∨d=5) (mask : Nat) :
    (Tail.joint (uniformNonWin d hd) roots).prob (otherMiss β g x mask) =
-     (countBMiss β g x d mask : Rat) / ((nonWinCount d * 9306 : Nat) : Rat):=by
+     (countBMiss β g x d mask : Rat) / ((nonWinCount d * 8112 : Nat) : Rat):=by
  simp only [Mean.prob,Tail.joint,Mean.bind,Mean.point]
  have hinner : ∀ b : Fin 63,
      roots.run (fun y=>ind (otherMiss β g x mask (b,y))) =
        if hasBit mask (bucketDiv b).val then 0
-       else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (9306 : Rat):=by
+       else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (8112 : Rat):=by
    intro b
    by_cases hb : hasBit mask (bucketDiv b).val=true
    · simp only [hb,ite_true]
@@ -2259,10 +2259,10 @@ theorem otherMiss_nonWin_prob (β : Books) (g : Fin 2) (x : Fin 9306) (d : Nat)
  rw [(uniformNonWin d hd).cong hinner]
  change (nonWinCount d : Rat)⁻¹ * ratSum ((nonWinBuckets d).map fun b =>
    if hasBit mask (bucketDiv b).val then 0
-   else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (9306 : Rat))=_
+   else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (8112 : Rat))=_
  let F : Fin 6 → Bool → Rat := fun i fl =>
    if hasBit mask i.val then 0
-   else (countStrict β g (if fl then oppositeColor g else g) x (maskBelow mask i.val) : Rat) / (9306 : Rat)
+   else (countStrict β g (if fl then oppositeColor g else g) x (maskBelow mask i.val) : Rat) / (8112 : Rat)
  have hgroup : ∀ (xs : List (Fin 63)),
      ratSum (xs.map fun b=>F (bucketDiv b) (bucketFlip b)) =
      ratSum ((List.finRange 6).map fun i =>
@@ -2323,23 +2323,23 @@ theorem otherMiss_nonWin_prob (β : Books) (g : Fin 2) (x : Fin 9306) (d : Nat)
      rw [hpick]
  have hF_eq : ratSum ((nonWinBuckets d).map fun b =>
      if hasBit mask (bucketDiv b).val then 0
-     else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (9306 : Rat)) =
+     else (countStrict β g (bucketGuard g b) x (maskBelow mask (bucketDiv b).val) : Rat) / (8112 : Rat)) =
      ratSum ((nonWinBuckets d).map fun b=>F (bucketDiv b) (bucketFlip b)):=rfl
  rw [hF_eq,hgroup (nonWinBuckets d)]
  have hsum_eq : ratSum ((List.finRange 6).map fun i =>
      (((nonWinBuckets d).filter fun b=>bucketDiv b == i && !bucketFlip b).length : Rat) * F i false +
      (((nonWinBuckets d).filter fun b=>bucketDiv b == i && bucketFlip b).length : Rat) * F i true) =
-     (countBMiss β g x d mask : Rat) * (9306 : Rat)⁻¹ := by
+     (countBMiss β g x d mask : Rat) * (8112 : Rat)⁻¹ := by
    unfold countBMiss
    rw [← ratSum_map_natCast]
    have hpull : ratSum ((List.finRange 6).map fun i =>
        ((if i.val=d∨hasBit mask i.val=true then 0
          else wSame i.val * countStrict β g g x (maskBelow mask i.val) +
-              wOpp i.val * countStrict β g (oppositeColor g) x (maskBelow mask i.val) : Nat) : Rat)) * (9306 : Rat)⁻¹ =
+              wOpp i.val * countStrict β g (oppositeColor g) x (maskBelow mask i.val) : Nat) : Rat)) * (8112 : Rat)⁻¹ =
      ratSum ((List.finRange 6).map fun i =>
        ((if i.val=d∨hasBit mask i.val=true then 0
          else wSame i.val * countStrict β g g x (maskBelow mask i.val) +
-              wOpp i.val * countStrict β g (oppositeColor g) x (maskBelow mask i.val) : Nat) : Rat) * (9306 : Rat)⁻¹):=by
+              wOpp i.val * countStrict β g (oppositeColor g) x (maskBelow mask i.val) : Nat) : Rat) * (8112 : Rat)⁻¹):=by
      have aux : ∀ (xs : List (Fin 6)) (f : Fin 6→ Rat) (c : Rat),
          ratSum (xs.map f) * c=ratSum (xs.map fun i=>f i * c):=by
        intro xs f c; induction xs with | nil=>simp [ratSum] | cons i xs ih=>simp [ratSum,ih,Rat.add_mul]
@@ -2358,7 +2358,7 @@ theorem otherMiss_nonWin_prob (β : Books) (g : Fin 2) (x : Fin 9306) (d : Nat)
        grind
  rw [hsum_eq,Rat.natCast_mul,Rat.div_def]
  have h1 : (nonWinCount d : Rat) ≠ 0:=rat_nat_ne_zero (nonWinCount_pos d hd)
- have h2 : ((9306 : Nat) : Rat) ≠ 0:=by decide
+ have h2 : ((8112 : Nat) : Rat) ≠ 0:=by decide
  rw [rat_inv_mul h1 h2]
  grind
 private def missZipAdd (den a : Nat) : List Nat→ List Nat→ List Nat
@@ -2386,7 +2386,7 @@ def rootMissFormula (missTab : Nat→ Nat→ Nat→ Nat) (d n : Nat) : Rat :=
    let v : Rat:=(vNum : Rat) / (vDen : Rat)
    let corr : Rat :=
      ((Nat.mul (Nat.mul len 2134) A156.Bill17.guardEps : Nat) : Rat) /
-     ((1024000 * 2 * 9306 : Nat) : Rat)
+     ((1024000 * 2 * 8112 : Nat) : Rat)
    min (Window.cap Row17.books d n) (v + corr)
 theorem rootMissFormula_nonneg (missTab : Nat→ Nat→ Nat→ Nat) (d n : Nat) :
    0 ≤ rootMissFormula missTab d n:=by

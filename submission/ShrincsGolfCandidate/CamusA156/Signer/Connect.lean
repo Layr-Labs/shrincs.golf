@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Signer.Engine
-import ShrincsGolfCandidate.CamusA156.Scheme.Security.SecurityTransport
-import ShrincsGolfCandidate.CamusA156.Scheme.Security.SignBasics
+import ShrincsGolfCandidate.CamusA156.Signer.Cut
+import ShrincsGolfCandidate.CamusA156.Scheme.Security.Assembly
 import ShrincsGolfCandidate.CamusA156.Signer.Shapes
 import ShrincsGolfCandidate.CamusText.MathBlocks
 
@@ -15,7 +15,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv (execute_ordinary execute_hash)
 open A156.Yukon (log log_map log_query log_pure log_bind)
 
-open A156.Images A156.Assembly A156.Early.CoinsLift
+open A156.Images A156.Assembly A156.Early.CoinsLift A156.Bounded
 open A156.Frozen (signFull)
 open A156.Trace (play)
 open A156.OracleCost (signBlocks)
@@ -31,7 +31,7 @@ theorem first_pc (im : Image) (sk : SecretKey) (m : Message) :
     MachineState.pc_writeBytesAsWords]
   rfl
 
-def result (s : MachineState) := if done s = .success then some (readBuffer s 80 2741) else none
+def result (s : MachineState) := if done s = .success then some (readBuffer s 80 2745) else none
 
 def Actual (im : Image) (sk : SecretKey) (m : Message) (h : Hash) :=
   view im h (first im sk m) CYCLE_LIMIT
@@ -40,7 +40,7 @@ theorem observed (im : Image) (sk : SecretKey) (m : Message) (h : Hash) :
     let v := Actual im sk m h
     let r := evalWithAnswerFn h ((candidate im).run .sign (sk,m))
     r.cycles = v.cycles ∧ r.compressions = v.blocks ∧
-    r.output = (if v.exit = .success then some (readBuffer v.state 80 2741) else none) ∧
+    r.output = (if v.exit = .success then some (readBuffer v.state 80 2745) else none) ∧
     calls h (machinePrograms (candidate im) .sign (sk,m)) = v.calls := by
   dsimp only [Actual,first,view,machinePrograms]
   rw [calls_eq_log_length, log_map]
@@ -59,7 +59,7 @@ def Implements (im : Image) (body : Code) : Prop :=
     result t = (play h (signFull A156.Frozen.Wire.pack sk m)).2
 
 theorem read_eq {s t : MachineState} (hm : s.mem = t.mem) :
-    readBuffer s 80 2741 = readBuffer t 80 2741 := by
+    readBuffer s 80 2745 = readBuffer t 80 2745 := by
   simp only [readBuffer,MachineState.getByte,MachineState.getMem,hm]
 
 end A156.Sign

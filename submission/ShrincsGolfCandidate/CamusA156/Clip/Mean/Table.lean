@@ -1,5 +1,114 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Scheme.ClipBridge.Weights
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 b3475f36ee48c0c068945bbe3082b91280e4d59e0e71e57fd0fddd573542a137
-camus_math 5841 "MD36wEDI3,vRnd)m)FEXQza6co$)SLTDT;Nh@e;ELE$x[:27T0SIL*ou,lt#9At&dapJ26W2W8[K=CEw@t6ciVwM*ty;$l*wl&(9>K7:ty;mne8+WH$=GNNBq4=mzxWzl3n;wh5MkoIteos:9Kjy8psp0[btAzM888G,uH^ovS%OGiuW##j)Fa?f$s2Dbcw?!|Va|cK&8_wO7bXxK0wy5rgu^nukcA8aqnt<hn7JHgRZwe%Pd(1=xp7BoYJu$izy0F8Zy9fk=Uf!*7hRa)dy+b8V7Q%2sT5,PM7qAdsV,]WbK@*]*<)@l.qIpHo7RwrMAI|qZn[<@mbJc!+AdFQj6hN&5#d3S;55Wa1GC7WS=@Bp%hL$56k.2k_uFPW:KC>mzV(gRq<C49f79TwY]ze:6duKtBW)yde7P_Q,Zv#^fu$W!+g4g|7B(9vLrzi1jkI!yA@mZpa[:Z:Z(dNWqEb%,R<xjOIo8:hNX+K0(aIT!!<v#pK@jhI4P#h&7hSXb&v|:EA]Zs6&5;+])A0bPN8ym]v6(XLAM(yNoKj%+Ad4cFyYyxGpHutoTQ%)i6)UaRtZ^zFhRTo>Lr>SJ8UZ:WzEYU%fkhTEOu>58&,.q]#QVG9364<:97.)ss66q.%iOo4YGy_8+_0_!CKOpq?2YOKU_zQVPo00Ek;q*VEXe0knh:MxP!X6%2@gzU&xW^QABtp|Zs5TUPf7!Vvg!Lp.%E7O[oLAwBGIO<DFu8C9F$[?d;CbVPB_;gp3hf3H+kVS*%lkT5JXD(Ar&+OWFQ5JNi(]GqFx5m#c*FAcGY+)t4OjFkPa0O|.*O#>K6]^:R3F!NU33M)xGpDv%@Y?v^6:NL7?%MxrTxyuw|EPC60wHd4)BVGrAT,79ty]!wPQSZRsTeca5>ki,1OmT:cu;+3)zSt+r5>c].NK>:;LeyCS+Cx>C(k;oL:&ZId,(J^1vKYvU5cbAy<soZ]Q7EfmdH9krn$m$?2[Fu&3LheiXm+C^0uU4uiy=s_rSykCmT+$]*!@=_3]T*(6.HbFdtOaLQ%!9<O[?4RT6a=,87bWAeFzkX1Q<ZW^M(M:$!lj@1vqi2rxp_|on|LfJ[$VM!4lSy[,6wc[<w@x63ja2tw#oc@Hz]h^?4IF_?hN$V01[K+XKhg^lGk,_o3ScLQhWJuiXbMR7j6qB5K&pF4zL?2&q%zwPTrB;ngU>jyP7g!TAsw(_e7ms^mkM7#BO((JaWzr1tb^b#r]18&3GNJY4<aW|J^8S1Kx=1S<&M8Kf#zQN7Wv?C|bqi78uaSmrBYwXGaD(0t3|)fIoYl3++NhN(+=Q3,aw[JpY<G=yrtRkoZD2|X>)e.j:asc9dZ_9bLf8,H@K;Mn@@l8!K*AJu>>t(tk;FWbXw?gIBw=+h;pF>um9(|e5O1o#t=B5Rp=5Yp#XP.AWBUYZDkYK<C5zj)2.mJ2=x#1pE$,Ao4fVri_Y,3):[f5MQ)AE+0j5A|Z(u,SBTvr.OHfE=ftC0F.9o|&?c4)P.4z8Chl,U%TscUq.o):f_d3+7qZpR?Eje*rWEH$zc%b2TuJsbBC?7C264L1L,iL4YA(Lt;#v!vrZ0!<eO(<I70:4hF>4=@lv6kd?Lt517g$UY1gi3=RaOb7Srv0L|7?UBD$Wc&Q4odsH&[BuY2][;>LifyTM4bRN+CCF$2^pro$l=y]CvwWqwij6.,9bQ8!jMCIFMnUd_:0,%wv_hL@C9X,OFukDTjj]|u522sMA=Bb$3_I>G6[$Vgd!jUo,Mf&Byh_0s=@Kf:Tv?UPosdB7!&rI:[:$z#RR_jqnJbCbQb?h@zf4uRy%!@I9(e(Dj<q:]XjfT#I8b_r]T:&5+u[IGU&AD)_7BP=;i,08v4LkfBLQ=JG<eT<5SWG8cn0tgu)WB1C?Vn1o#uKe>IbYJo;30Ze,#0$YCO<+1zX9]E23x0Z&tE[B;YgDdC,=>z(=7:8DEp!yJr$*5s)?D3,*BO1I*OR&U,tW;?A[p%5)u+Rq:cM&*G.$j_Frf9$)ef|Kk9rSAml_d9o=OShpt#VUI]1UWDFTsuFZMV9^BBhZ2yPs[yy?9zH^Bnlz4VqejjPX=QFduG81b612i)X9[aXWWes3(!o+!#*>mBGB0$l?g^OlQ.b:2ywQ*EG8Fz$A:Un.qWIPs?]cgy5!%V_d4bpW6umCZJJ5AmmCFWj[7dTfvpxJXQDT7cRhn=FIWKimo?(=HDO8;*FBA315xG=>coR=Sdo8$DiH0nP09W>4Qh[_nt&^LVXn]6jUkC+XWBc9>a)%%exoAt]zh^ui7|]NBl7*GD8u1]$w):<<uJwrpS%jx%u7rcCs_+ZfV?7b_uOENI9C?8w@#iMp*Y9Y$?we^tSKC6jTE]|6VhoGYJ7ThX$=42xk0*JE6BB[qkOMt^z*L.E8vzS(jj&:9^VBt^;0$]MZ_U1>aDiIK&T?,f#?jChN]xw_(SB#d9R+LZbYT9HOyO8K1uM7PA@j6[rfr3hg>2R+whQneV:@H8RPPp!*?o8>ZlHw_F3E4,6+%[.KJ_([u.U=00&n9isc+v1+$*vs,=)C[8;D[:obA[n+_zGPlLQZ1u2K#Ke_$z].N[Q0)HFhs+]r[#S)?5%HIg]u4Wo+y&3#^vnw,n;)y8^5duN3e_63o<9sxuMf7C[*scDi!h4(4o.G#t2I;X7YN<#ZSd<d%ftJ3lI@KQ6*|1<Z6WeYC1Y+[FVQQI*(?Va:FrFY|C*XAP6I1NlOtpsoA&YB$_8%SeBg[daaGDkwm(j6OCgIjxEpz8+,.]!pax$S8E9L1j#WusQP?dyV<bAvQ;D!?KN1QNheFL>J:MYD^4_(U+&2<t9H5Z^s3mRebdcG1fKrJi*LLn4_&$nh@E;zzQ#!2%OT=dI;7)o78vzR+KwWJ<sxf45MYk)Tqc$$>[t3%t>p3YZ))W<)NkaG<Uw037>IyI?w?L8B8Jh|:9GtERzlL@YQQ)RgoQu3efk^V%z7=a$jB@ArvR>?F<>c*I%e#Is%%Dp=.kM^Ao&?RpRE$KCr(:pfF>T0tuDATBB#53G!3N?*!tdFct,+BqJLU;zh?d(=)b2JT_DSB!M!NO1_Rd9WgFTbq,R9Fl#MPSz@A@(WCeX,>zq=meMH0rB^D4!qghGpOXC=]A05OnM*P(82>5H<2Pb[VsF;L]1oYwYTOoUKUz96Dt;uL9mwKoHj6MNt@pFC_f3?mlY0mp2uOOAllu]kP0r.#(GKJ<5JhTahu|%>tZvSZ:rqallRY1;8m1Tx0pfO7*DY^e&p$SIEd!W#(tY^Utg[I98B1cXWw$171,H9<6Mr:=?H(O(cQI7=_d93US:1JZ)pJ,&)3pqO9B!7.qK7e$WKJj|JBT&Nu7$myxeF<+&tl=wCD!e0.GT#!mi]l^yUsEEk0D+Z<0(=!QZ+e@SD!113k=O[Bjiaq:tOgE3as;+6m7!jsff^H,Lma6(4v%v)2TtJK=Au9Lt2TYiC?Vp(zv*taJJ(7piQDAp|_Rj:1^aN?dGHE<]4S@MD$>_@*g7_?WX^6l3WM:fqMTTv[!R$Ry_tS|Mx>7cl.4yDljpMgn|1awNA7v(b)$njI4noiYr15Z1z(7a%.jqJ0^x[:ti2K(5R]ORE!4yH#+N;kSse:x[N80FHhLvd5)c5Qp(wfkYjf!LvUvjqnh%sqcUc+kQd$Ba%#iDb&SokdEqtP,G;o$(w[,#?m8wNd9?RGA6[o&w!hAi@CBv,N9$oRLx$_bvMG8A1>Nio9KFN*F)c$oF#YvAm,6imX3ei[Dp]JQ_w,^BHJq$@FKL&O9h*O#i_,+;q.nCq:)0tX*ai*ZT55t(K%|i_l@hjLUWLmijs=cV4^Qvo|TRr57n,dbiB|M]5ka.=.EUx?0pPoF.dvH$6bcy5r[xurl)V*SxopLh:u$_6AC*CVKjr"
+
+set_option autoImplicit false
+set_option exponentiation.threshold 1024
+set_option maxHeartbeats 3200000
+
+namespace A156.ClipClosed
+
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop
+
+def meanCap_u16 : Nat → Nat
+  | 2 => 0x12a16e1b284e439faf0b360bfe75c7a62c7a06814e742c4cbb
+  | 3 => 0x76e2a50c55a7f274968ed16eafe52adce1eeaba512f75c434a
+  | 4 => 0x1aca065f138c9b980c4fe57c1e421d3f9593c925cdb61a12cc1
+  | 5 => 0x4615cb6edcab11f4ff5ddf93d9ece0031e21843d3254e2c896b
+  | 6 => 0xa45688598492babc6e227ad554d34c541e8001d8beb81e1acfd
+  | 7 => 0x15c2eb93422051121cda6da5def97e3253022c5d92c330bd95d6
+  | 8 => 0x2b22ffa5d2070a96f1dfabb652164436c65ccb56c05ddb6d1404
+  | 9 => 0x5181d0faa766dc784e7b1c17906014aba036f4b5e25422b7c393
+  | 10 => 0x9466f5a6f93d8c146cce46a46730dd968675570db7cb7cec2f87
+  | 11 => 0x10593943356fabbe8249ed7d6b2fdf22673e96a29f6cf6b67da36
+  | 12 => 0x1be81b6e50a7d2ad8cb0c1e47c2bf696e473729da5b9b8b0c79a3
+  | 13 => 0x2e51b7a4729148ac2d4ae96555d97866d6e0246d024fc87a1d54c
+  | 14 => 0x4b0990cdf7ed4579f98a49568dafab49ad9c5d0bc027d4beb034b
+  | 15 => 0x76e90db88a125fe65af1173e9e8c20c769ce7623e831bb1c51238
+  | 16 => 0xb8e0aab245d41b0b4add805e0b25bf8a17f87844f548be5141ad9
+  | 17 => 0x11a6cb7a93472b18cf584e5f85695dbe6da539bf7799b67b2d9f74
+  | 18 => 0x1a8cc76ff791b24533331b129d06e6daf2b815832f4553da85446f
+  | 19 => 0x275fb43f4b8582ec63613fd1bc7855aaa64a860386c93a881f1717
+  | 20 => 0x399e429f457d09a365e9687a17914bbb7ca155e7a2310e6ce9ee9a
+  | 21 => 0x534ae2528909e49e1e8b6ebe590db2c04b17556d8cd2bc1c4b0b1d
+  | 22 => 0x7714d25f96d3e6c4c657a750e6e63629975c290ff98927fa9d699b
+  | 23 => 0xa88af2fa76b9b81bfc1897b7f732bb8171a86a5d00fd930fcd2223
+  | 24 => 0xec2de4e49779047a7c2295468560393c073f81be4b1bf93584ce74
+  | 25 => 0x1481be3e4c47e52b9bf42f504f61cd4069bc3b18063a21ecc6e380b
+  | 26 => 0x1c3c2ef7c0eaf97ba0c25ced20eebe55bdb1133dd145bcbdc77968f
+  | 27 => 0x269766784315b3387ef6fe9820261decc2ea88dc62f29150cc2b2d5
+  | 28 => 0x3456fb050c88831adf9106b0abe026bd1783a46489eb3832002d5db
+  | _ => 0
+
+def meanCap_u32 : Nat → Nat
+  | 2 => 0x4e506e9a9fa2259d6d93366c3784349b55b7942f48c24b55a
+  | 3 => 0x1d60cbcab0a7b0c914fe3065fc1faa1ffdce6bcc91a68fa6bd
+  | 4 => 0x65e4f8588fd8c3eea8e82de07b2c91e8d97d59bf4516b960a2
+  | 5 => 0x10cda9710442a0d3bb965537fb70efe1dc2e741afa963f37d12
+  | 6 => 0x26b55a0d7de059bd1972f5f74681fe47a9ce9cd0e7a839ebec1
+  | 7 => 0x50ab3315bfc409395e6753ead36958f74de8d5dd184eb9bc0bc
+  | 8 => 0x9d7c5ebe7818431836f87deb3d950b80b488959bd84d34da0e0
+  | 9 => 0x126514b32b40e8928e8f35a0c60d76c983a5f664df8c4f9bb06d
+  | 10 => 0x2132e22d1e02ec69e4e204ba27eb64ccf450fe829d0458686f48
+  | 11 => 0x39f6b4e32c75ffde2f264d6b2b3994ee7edd2f7f16510515124b
+  | 12 => 0x62505c152179f83a3a3c1a3929598ca61acb1f09652a8d187ccd
+  | 13 => 0xa251dbc74d3bd53b4ac2572a3d87381e1c76918637a3200dfae1
+  | 14 => 0x1055eeb8bc1f708891cc58b324116a748602d883fe90e98a7bf00
+  | 15 => 0x19cb5b8718e2b4f1a1e65dadbd45cdb14adddc455c4acb0999366
+  | 16 => 0x27f85564255f28a13e512e4d99eb64043c2f690a9b3148927ba45
+  | 17 => 0x3ceb1756686fbe25e6ac6eb491155509edadedcd9fed5144ad6c0
+  | 18 => 0x5b6d2269b9d8b90624fae535d5a23adadd65b4f7ac65cfd63bc36
+  | 19 => 0x875b22cbd01d37a015f27ce745df4fe7164e7bffcdb8899f12b1b
+  | 20 => 0xc5983e1041dd38c2f045120b64568dae5c9e419c751d08774300a
+  | 21 => 0x11d7e43b853fbcead02214a19d1aa6bf5de6360cf4003d29b3f920
+  | 22 => 0x197e769cb3788f6072216449ccc925ef79df4562a85250501167c9
+  | 23 => 0x2412ba6c97b2c89096a9ce7deb80211450d038135b3798779d24ca
+  | 24 => 0x328b72251bef359d7693417578a2fc1fac62dd6d532d2a26fd2fc6
+  | 25 => 0x463a1f6cd32802c2c03967ec8f217ec7fbbf1321fda21332410e4c
+  | 26 => 0x60bb99b8bd51c9477f634a5976d8475e544bbe4a048a351a80c58a
+  | 27 => 0x84479fc978220ee2b0b6f094fa9693e2ba697909b7acc6e4882d2c
+  | 28 => 0xb377c70c6d210d6e175a8e09b82e76b6a37da1e82cde2100782d5f
+  | _ => 0
+
+def meanCap_u64 : Nat → Nat
+  | 2 => 0x1619c9ba437ea3f80fe1928b3a11a3f1815aebdf9d621dda0
+  | 3 => 0x7c08333349aacf966f40ea9c5a17f4bab4045ad8f09792a22
+  | 4 => 0x1a1a5a475cf2252206ed86e6d0d4c1cf23c319b24412de5188
+  | 5 => 0x44820ec9f2b70f790b36561e15ca6803a29ba8cee306c0529b
+  | 6 => 0x9c004ecb9c004a5c4f6e026bd2ccea8fa6ee27d8dc323a679b
+  | 7 => 0x142df8cdf72d7f346f97d12d64746bb012d7c67d98bbd47e425
+  | 8 => 0x271ba642d65483180d578a9f842224f305953f4ee6bb83f9f0a
+  | 9 => 0x489731b6f42346577e214a474128be83a0a0481cd22fcb8e77a
+  | 10 => 0x822d19d1a9d9248e7b95b7f5f0a62e885d7ab736a004e189f2f
+  | 11 => 0xe238dcacab2db1610250eae6394b14a3f63fa97e71f926edd35
+  | 12 => 0x17d6cd06b296cbd1bba7b6b688fb06bccb5959945f66ee363a01
+  | 13 => 0x272254557c407db6480c41955486d9c7304c598f7b175d5acf18
+  | 14 => 0x3ec3e14b7a82638e6edbcbb92fc4250922c12188cff4361a4b25
+  | 15 => 0x62a28897c227a40d9e1318739d7524e201875820e9068e70d179
+  | 16 => 0x98312bc18a41c7d9561f1c561de58ad7a4d08b8bd595b2e76a9c
+  | 17 => 0xe70d2d3aba9a5cbd7f6d8924a18f858acff2437a1047fd8fa92c
+  | 18 => 0x159873acb6a0a91049a04b8ec9a1f83ae05b3758eba195aab2d0c
+  | 19 => 0x1fde286387b53341344b7550eaec5388eff2b63ab763c4f5cbac2
+  | 20 => 0x2e6ff0bfc3279c7dbe799e9ee83a67ffc6560b1e4eca150657755
+  | 21 => 0x42c3850c858a905723281b19c35abe4d74c601d1556255f67b036
+  | 22 => 0x5f29c84acaffa616b7393ba0e4c081d87d415ab86242f9e81bf5d
+  | 23 => 0x865924c9befd8d8ed1bbef5ab8c64215d9b3c5b2dd057a2947ae2
+  | 24 => 0xbbde400b2b0add30f64f40b9e8473c7a77fcdec06d0d3409f881a
+  | 25 => 0x1048e91f41caf6a9176c7d5f0e4ce1ae9afee03fa3b4951de05902
+  | 26 => 0x1665523933a25cea2f3cd1bb9a8f51e1a0c7aad7a19b9fac808453
+  | 27 => 0x1e941f666dd53d40ddad0bd40ddf04d0c99be2c3cacad9964a538f
+  | 28 => 0x296ec039f5a17fbed14f96b0e08665b5e64967ed6a405b16fbd97d
+  | _ => 0
+
+def meanTable : Weights.Table
+  | .u16 => meanCap_u16
+  | .u32 => meanCap_u32
+  | .u64 => meanCap_u64
+
+theorem meanTotal_le :
+    Weights.meanTotal (First.supply First.raw meanTable) ≤ Weights.meanAllowance := by
+  decide +kernel
+
+end A156.ClipClosed
+

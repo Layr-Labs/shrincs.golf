@@ -2,5 +2,1174 @@
 import ShrincsGolfCandidate.CamusA156.Scheme.Prob.SamplingFiber
 import Std
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 56d0d0bf58c1894594104efabcd7fb5e22b4cf883dd4226fbae72b82250012d2
-camus_math 69755 "sA!4D0OKx+,JFHJD7e<DDVdIzA$7OA[nqo%AyP5Dhu^VcA=?$1>qcdNQ$xV!hc^Fp+@bL>6Vaz(hJ8JEGhSil_zNiy.6OY9KI:yd!;_]?@E|#|hctK^vgbLn0PVq)3]K*$4qd$?BTwyAW9)=TR3in6VTav.80dV8>_BG,>_@v>sAB6]*(6u0KgY.n5$pg1N:Dq[8E8.:8Dt,vcU<Nsv_s(c=WY?m3D+]lAA3,Sx&oV>1:scIvoWd:=R_C|DL_|!p76$]Sg1fpS<qigVbYm>jT)gN0dFpAVjphiJt2U70d*8j!?>8eF%lJMT+YJMK>bT(;T&xu$ktV>wo#$c%I|R4.al%yv==^5gQ|B6U1=y7d$bkEFKzR|R4nmP3nB!%@N*dz?1iSli1dpe^$r0&dt>E^F3.xO6:#sO=(mH8u<]Q!UUHH8&,q]MH5hVJeeq1|6P5e;TByf=Ltn%xDQ.XW4=]q?;6Kwn7mnWUGG,LLuCuO5WCvBo2d9>=HydKAa>1<8#L:Tt=,!v_p|G+.(_z0c*%(BWh!w*w[xEK2cF@8@&zXr!RI<?XgJ],J0|I;D=iK^K[PK_<=P]ScCCnSaJB?zvZEY?fBnPw6prpAaxmGYOA04[AslDY+lkQ#Tsj)rak0&t<x&JIW.*$#T8|M]XjtIOhDs2jp5jmxDaa_|YXtm?k:?m7tSep(HfrBk?>%H.bVk4^(F_dFTI*rFX[u|lJVDafebO7YYQQ[G>TUdlG^K1w4x0+2Klpd;TfbChRWz=_&xDg+_4d[IuBgn]b,9a[ZE%A8o3@*|%U8mjX*zB2fl@@^DUV,jUld$cYRQ.gJcv;)wWF6!:+>eGsK,r<6T[A.R5GUlt;o.tht86yh[#+SSnY+f<f^GV#F;Opl%t6m.e]w:@(+#$y<AaP+b=9m65b&D+J3ITJ>IVr=Ki0<IApuk5SdqMpMex+6b347yiml|b1NVhEv)0R,YnrTJVg^vyjl=2a!8IGf&jA@PG+oLmEtjc#Z<,!SW=6Sd<vD3,@80cEF:Lp8Ma1h)GP1j0Gej4wDhoYh:sSZYE+li*qvqbb1?c.OV43cja6COamGb#bij,o5abj)DeexJe<)K=o+^Z^QDR|3xH^uPv[hK[unM_!kV6O4kBUTWi+hs68_M:tbhEaJ+dEW;jxXtcwx59jX[AmuFxfWQv2&y+db+4M5(ko%Vf3hds[OONFl.>5=!LrBLSj3ZgcIT3P_+uN:)mxa#Xj><7<v&@Z>%Hm5Qkz6f@;8fGXhz09pHLHAEjB$B*JIfW32j!GQu$TX#;^8X29:)Q3Fr:pN1mnx#SF]JlW?.80[Ua(OG2fYpqOkvR,b.KUK7@^%BQp<B_V%wERx9LhbZ>R14)*cZbvHY9Cmvcm;97!3!aV5$pBhxZ>BF!gcNteiX@;IDf|T7Wp2im>]t[|7nlQy,o4o.ui$KfrT+,i]gyNJ@08k1(C:4_js1OrUI7%TrbYP=[;_c_:csb@lv8O3ZdBGM!f&OL5QPQ?6Rm|(d&]j?NC4a.y!,Y),AL!g^zOFW%<6(PxqO[TQ,P>#6X84@no_qxvDM!7(JkTgV&4iPTa[0;35:+=>Hd(e++FdgUYg#+@0*MB<b:72s%x4,S=.(xiO&uHE0.l*D3[4uoV[ultxcXY_zza]==vX4EEm5x#6KO.>uzkchx|,#V88bw$K+rKadbyG#cuWQ0&,;yXwz0bU0*oe7J82>*4sX%EUPs1.*_v+*f%eg@9AARMFiw.ii@sR7xrQMDw,rsjI,8x<[cds[dv^.=MLuypk&G>XvIDBGm=de+@o.g^3Uo?o#z#tX[C_<j>02^ADyL.H7uF5G|)wlh*]=;7.UwKY%YvZ@]Nj<3S6zu5x^Uo,Pt]+UbtmEWd0N[Wt]xpO#F:Z%q??I8!TiZ3.uP(B!b6PcK2wP*CnL%aigzv+EQ<f_L7UCrl$ieZ:W83v(Yys;FH=.GJ1kbWmP^@BNyNMugU+r3Vi|a:5O+CvW7*%w;<sAulJLP7Q?@=WA=CI!W$iD#Xy^p9d7ZSiuFk+!67m%4Q+j(xyGUOU*$>B4QfKb,9]zq3=HdFk_jJKW(Iq8OWZ>Xr%g]7WL@FPE=d76^e(DGs]Iy%].hzM?O3M6]ihMNZ3!RLR)DdGKSs:8l|=^9VsYH|XsDPBvv;=FlTZ:K#Hfr4FQIT72r|ya?hQM,$JhWxm([BUU5RS1GN,oBfDG&kSIxM?%Me3#>=YHj@;itWg?=)dpjf7X_z!*3Pc=yuND%=eaCt_F&f=xBP%@&>9r4t4R1H!.7YHPFCtzHj#%H.B!sY[LK.@E+Bn!;wiGy@$v$hK22pavfhJD#gQ^pnLKobVVS92MB(+:spZ6Vh_WTh!uhA.gQWFW|)5frMZ?*r2Y)8<zsK]m%=(S0qyaFHH?b?kqS3P[mSHl_t?AV:a4:T7joJ2%TrSuA90>X+B%g<$3THK.ZQGLeAVwd*PlbKs>bi(,pyfGz,^*qkUu_B#|#7Kxqnj$6r0&M(|q4*7Ebvntw]C0uRmi9L!rjNh%RadnDttEld7AA_UhY&:4AqTUyP$u!u,X@8>?Y_oMeKZ+Bw7_QP=7qM#uYt*rsPERu@JI+vetm??d,]]1Ed:m=y$!(,>V$0uYpLz4jQ69t+>q*pG:(MBUxW,wwl[Pvvj;pY4o;FZsI:D.]R4$kc<NLsJ*5pz8v#K^]3tX6VYNue%4qHJGrddqr<QX;o53Aqm8NZ<PSy*7HtHPv2wwp9ur%I(ktVSaioG?b7]*H<_+4!roIw7shCXy^fI$ZVhjIS|x45iSIjXVBfSEFeaYol?]ReDkw(7&Wnj|w)u!KdTrMmDvPkVNDK0Xf<<KfzbKhBN$EYlRc|K0n8h5wOvcRPlG0C71_&+X5D?+i65pa;_Pi2;y4zlxLEB<hB9ahNoYV*)&rm$%6a+UT%9.AWw5|GX8G=^#o68_|a,,U1n%?K1(!4J,59[fdwlG@.ZV<+IYr$FHKzR#VtaSuwS)(M99O3HEIB*bSi_QbiHYGWy;U+),TxYp7vb0E|%,p*#8HkC:M*$Vlw0sHJgHbTv%Fo8kwyID>hE2VG4VZPcHwjq1Dbl;OGWBCc00J587.xpGS4ZAduUYkv4!VB|s]zUC__$K_,$eFp%2xjb5BuP7_!jNCKlf5YZ$b;_)6(EYi(Zvbf^!qo1ejhfPdP?m3[+bqYf!j,1FQ7d3wJ4VqXXKu!Xh*gUjaUb=!b?h[[(b@8R5rkABM7PBM_3f<@n[cE#<lA:E@JTp?(+|9dY#SMHW=[,7?0mF#eLor+k=XAO=0;n1hS]DI.Y^X^aXh^N7+3!+i)_);qUUyjJXy_94ezw):lnb?=[($[O;TBu!A6BqRGpqdR?fvX_#^1e3+K@HrGP!lttI758_+=)_%g4GWNBD^v>n[r%pH>!soO!z7Xh%Q?uBfj4q]D]oviT0PVba=@FYTlx2p+Cm(R2aH5.0m5=G#@.&fYxQ,j9FVcCz.7k%5nPRICd)Iq,GRu_)@DkqAElqTx(MEC5C+!+E)gCiMe:W0|!<lA$FA$?Lej4zj2&9pYguu2)0(5!XhGQoLB|=f<yrgz@Ls&+yP17*yw25(Q[ZWq(P^j28$Ee1Ky;XL0nI!#c88g#g?;ukK4Z^fOlh5BrnRIev42e<0N%23vso%7:mh3O=wc=&GL:4[ubK(?>I%$9:ZYiIBnW%KUI:>[(#?Hh2ZvwNJc#$QEcJm:JJTRag]WMWc9(=apWtoEI1xDQ.f=b9,;Jc+5xS4=o9(f4OKag|,x=B!R2OPI<]:oeck5:rsS;)y0yT%5a3m%zf9(DFp1MZINc6bQs:3xTkO_u|uA@;t,8[_BSRYx_>#=KC;hGo33,],bQKHhPbkh;)@]abjroT0uGw7@TNKR_k22d00CEo6D_kr(V$iE0fKK)Q!h7[]en##Wk@#t3j@$InK#dJ#pR#]BJE>xtFfA#SzvVwtqhFUoDx[p)gvk^=vCBiW1r2Nm(yG%W#2#Da:wiD5zs7](@)aHJMou5#F;9h][J5oj?CB_Z43:]FD;to]cH5HE2Y5,1ZcBIpU>b(Zf9oW[9zhVSqT|_:!CwY%v#jcSk,(Y$xyVA0JO=V#4zkel.u8)WM2yDf*0b<PBkNX;*]t%XqlPT4>elB&XbJ2wrVS?0ej%SVec*eM(8i[I*3pN+V;<7eEM|Zg2pBX<1zn%7UaFBIsi0+WTWN5)=8X77rx5$hvX&G)Ab2YSVzTyc95l%GTiaOvUvz_qoGL#3CFdac.2F43A^yE3Ox?vP&ZVXv5vP5nh&Sx@l_OQ7WGY%k0!.pv5uD8uPA,M6AZI[qA&>qHZ$^B#nMeQN20YCJ5lecSQ=3WfV_9BjJCdB+jaWiQ0c7jTYod?TtVP$oNEDp^g4M9[aNfidpGkNbP$F^J5O0d0gXX]oQ0oppB&wAR(#gF2J@X=5=z3<II[am[W<d!cZJ,1:Id]4IHj.f<Mmj4C$_?NLK*0,g1Hf0q=+qB#qjsnlHX045lgv&Zb;ue&iLEU!1bjirv%5$>nD;_$pvG^7qP1t4*igXXL=I?BIynYpXg<r69pUPlHYP$leiDe&T|@@_gJW=DE6@S$UAla.4U^Mic*1H64xV3Ew07D4w=8eo_qEPfjEVjNszv5E,Esj%Yt0n.IBiebW@T$Rq4x?UPO|Ch>N.)#[#>HB#P_iB%>E[^0tVo7gbPIQ[QN!X59,MWsHy.]441]_:S%pW8!$L[l+r+tl*v6p#):=Fb8H&?A(xY4VAq>dhX_,q7b>7Ge.4tLiZNEIXQAQqns*2L0A<bC@=Ts?4q@t,K)hhTZpso^eH[CB7R_Wf<Bw0nv!ax](reXUkxLS1RoLg+rjZ)#_^vehB=UL<OPN?QkD*IA:#fqS8A#?mT5z3LBiN7GF;#kD6@Q<TA!K&<l|x(cfqSkt9nXQ<EaG(4@|9GFwx!v<6<tU&HFnvwpjnRVoYWg1P0]T.9g#0L>aXw,(X%7_*@@WQ*vn?u>;Y;,|D&|<8FNqwx@4ogQ>d4c.>n(eZcNefUH(OmI_Mx+O@<eN_ExV&U1>=b59CKQnN,%AFZKxQV8pq_xR:7E[f!(jc#j@]KW!!*109b>.H4r[_tD.;J#qv_^N!*ud]j<A|3T+2IHw=GQE?#X8y.V1ezWx6DO|3$1gh+GzBBE)esSdG%?LL9Em>7g&wivu^gS%xYdR*!h=.pT:t6yx$3E3eV81Og7xkQJEEPQHdGQ.B;xKthE_)0aUcybQHjdUllFNoaZ.0G[W%QSEh7x?BgLIi.e>i0*hgW??F*j6X2OcZIXsawkqKl6V37o9x?d4objG$<a7n7nQ^%3?VF|^XCb7h!p2(;[o*(8reP.t<+aNhESp*P>OjH+nP.;E0!e>eVRq@%_*b?q;EMHKBLHc^njm[a2durUSp9%WIS?(T+aZQ1#U.>E=dG5dgOySOb)eiSMi_A2n6[E_[(@Y4pIc2@SFkmdlbLGPe3O@W>*Oly);_:WEdd2L%aAu9iTV>GA6ze&qO>%=>3?7.D=ie^tQEDhC_GrK+N7<y&+,E4lfV:,J6g*W>LjKd]O<KDe_MCbB5pAJw(wj=a1j:|KuLdJ$+FiUL.qt(@;hUS.vIeC[xb*4$Z(pLgA[BP%^SAh;El+<=YG).fAe)&|7*=H_g.pnY@#^=WAUdY;jqT!Ats>A6Bve(IWK*G<ec^uQAR$7AWPX!<%(F@I>T9EL,BOgvQ20c3a0EGm1tHUH*Cx_oq%s3&6(|ioLCkwgH#%3=vv,=jR3t7R;fDeI^62Uqk3Z1[N2>KN&7O!BD.N]d>.ZtD$^2o2@c6&6aZuVY[y|!>ld4L.CfeYSZi1%D*y3emShyhH00P[C;cjWUO)!.]mmn43U:iI<4RIc@6AN27TF9nCUCZQ[vQGb@v(bEkJVE%k(U#lM$&WpZewZe]h=Gqq_<]GL;HeryKwue!S$C.k7.XT_DIxd^;rla9^@%B6ASQ#Lp%.p<R.Yv:DU9<Rd!0Uu1f_VPgP8X|HOEUN)7*[?VR5!+f!uS?e<4[GR9$K0HX]49IlmHohW()rcU=Ah1K&plvLqS9S3G&y(vZ9w^3bEU0L;2[@ppN4JD_K|K8h<B[J1,8Kew5q][u)92IKU+O!GWNMX!N#gxWD)3s8G*tUgDeFr<#P8LC|M7).msJw$9xhR<F])hncchA2a9J,hsU_?gLa;,1AM$!:Y#;IMVU.M5bC83>m+tAzDFBJKJl(jheo3quRkT.BjZ%T%>p,X(cPCqR0Ydl#%?pcoUJh:yAHUTA^.BZI^ucNAz.N^?ce1O]]4+iG|;?]yuv3wCdBR6%o)Y2=ZJse5!VLlO&DGONUhHd;03GbeCaLf92=U+I(=s.v$=3#BfrM)GO0A#<sQg]Lu#eFxL|Z2D.:$%+O!&AXcjb#d06[c$Vv>jZa6JpOJXj6=#2W8,S[3$<+$X5DuRcK1E+;e*$F6AUZd@kl(FfTt:1d3Z?Mg?CTtD@QK+]Fg=Q.@5@#4pLG!9iviN!WooD,oK12:Dsjj92!YRO.P&C0TQPs]Cw1Kxif%!6e74yWk8XjXv<dwcvqO=3%5vgl7NUBb.=j++!86=%@OOKh?p&Of=T^<5I:&VJKw2,B$ooE_<#|P7<2U*q$liRrkv%lOo>Ly5[WiTvmd7LuBzmcJ_)HG@]Udv+V?GNvL8%M^CU,?0<vDGTDbx(f1kDp5HYt_((ea8.ceZi7hvdcnk6sa+s_!m,3.)$Vk7p2v,FA|=m7#IjM|n<]^n^^jIG6QULA.Wh?^ZWZUvzc&g[7A<i8+_Qt[V383m)%(FNf5v@!*r_Kbqdm!.jZp,*iFt^FOj!<@f|e3)67acX&!f+(cS%0mTUu(,C7E@]%ps:|%N.LGn&F>xc*7UruB#z9+JaXM%wC_F>Ob)Lu*KB*x6JWFb(0U&3KZ&ej(YW82t3^bI)Ld1LCcI::q2*16E?xFFEXv8JC)wGX[d6645)Jj+Y%^p6S>M>#LUA.X2kEBl%.?FZl@Fw=(8,s,,5G(32t|R3xSV=gPAwf$93kjVxnm|o#2<TnW&@kUeO):[wAxSfoka2KK,6|;i+3NfU)yWA18prz&lLBa6q3L?&qD].;TV0CnYwRTRhETau43b8l?.l]!PiB1TRhK4LP|tT$]wtN^_Y(S,#1l#wCgxXV=.%|81[GUihC+qIj^s5Y?lt[J8:.WNlM,UAVp;Cdl57PBV9F?BXw)8w=as1TOWPVTVoC2_N<E6JmI!ccBQ]ltx+]zZrfSAd[SA#k8tZoHMe!;c>W#8rxqsRqu:w)C%R$)TmVlj6?#EMl%D5!ZOw?J6)RU42a#FK@%oO<,7=Qb3:tZU!2o7Tx.tkf;FFEZSumH^5(xpGM4J|,wJ&1K%GMl]pqBIy!1MOkk&VgeA@<_B$Q2czGH(rO>)F=8f8hSKr_SD[Uf@laP9wWff.2J:?Y*m@<(q|OPX@Np_IPoB@:8lJaHHuhQ2MzEsRG$fe.y6s4bBynb?64Eq;nVEIHso:fYL3HMF;iZa<#4V$lcyL8c_zv>bD42zk^7vF(l]s?meaD?5nT<N<OqW.vI;8<Ym.)eh8l9V=IqOvJsJViQcvJp!P3;6)66Bc&M4+<*SkmUZ=|g!;g_o4Zr:Rxb^UYQ__?@%>J||+Mm#O|WrP<tf4$0e[JCL;TWO*D?xc4RD@jRslg>_8WfuAq_S27v;83u0NyevL&#kL&5fpVlO!luctgxNN.)ok_%%>%8Kxq|<*AU#c,D[7cm[iBqd:*LKdj@lVFzApoY9J|ZTqsZ8WSe;yTaK|W2Au<rh.h<&x;].4w)0xVmU(!eFDcQvGRJz8I_76LQ<=xNeY)6o0zS4AIy[<6em_MwM*=>sRECHv6rv]jA()j;95xIclm=S.4r6Ssv1y.=TP)6TR5At5)vtldbX76UV00P>1b=?0:YzVLcE*IP]m1jSIV7L*1G5v0Z[0j.Lg$^>fF7.IZ5fv57a&h4vZoF[^cFMSM1Js0!>VD+0.].|h<;Q!()Pqgf?7VU@s2qZH^cPe^Lul;)O3E#0FIOSq$c*)d@:m;SG;r=.PT]o&>$:bpsDtOLaI7POioG]AK80SN+(P,,^rsNg%]7G_^O41_SP$hMmrDxME**q!DgcVEyB[8Vs(M+p%,E2N0Ia$%eF3Doftul7w_fk8D2,clo,!2>VDKP++LmWxx[!KC7<LKO]_o0)SB0QeboGf1mF4ggfQt8b,8HdS:[ShICBy$$[[xnArtC$L]CF]q@Ee^5MJJXbj|C#hpo&B>v:HYbO>Co51tq%;(H?Wf)XBB&+d=a8*8lKU|ja7JseR]^10AEMRI88u%HQ4&|^A>20y.(4g+i^?NP*o#!sk#kxIGfo>Pupa?4Y,4]X_V8*S+T2m0yb>UZyoHGBm3AE@gLMvJqIM5wK5uPSVYbD3y>uHt$tjAH0Z$fTawBF9a0&le>lCyJwGUlhB+4n&Q;Pd9ncRDoE8#hzE%5(kuzXC4J7.>8a,K:<8lkbb]z&0%e5Y,,MU9>Q[VJ;8tsll8FE+>H&Km|&JmaoX3M[XEcG^T;JUx004AqL5yg=k7=cUo8wu_i;*HXd!Ld4qsU&]4tK3ardcEiy#);=SM+J,g<5%J0m9ReG|[S@[RlP1KB238W@Hii7Z(Y,u2OVM@Ui@U;X+EYQueKL4CkgU1BQ>l$jqGSc_WX2MUVjYxVD^uar%^wiRm]J%eV4q]$S)[r(XAE[32ZN@WS>(7vTH>?mZ9o0iFM+86ig;*8leH@K@^hlK+ugo^+0[ToN)HcAA5jIIuM>67RA2i*0LhqktKOvDeTjZPaQ6G;.MEb8JyW!zdRW,tqol&Nlpwvyuj82K!EkzyZ)i)E]cm?9bhb*WP#K>mJjSw$Xum=@J.osa;tO<|G8WXJ6u5+2!c8(v$C>V4]^f^#6vk<?JF>6moB2cF#|v[_%Bkb3Aro#Tf,VUK:R[vZMLu3U[KXB&.[@fNz_w9BdLIO6IG$ij5AoUG3wMe.$u28ovbIbeypWLfPl@gYw&xJ1:B9zUWs%yN3g(#;B2pm81SPka<qJq+Ql?%j]ZtU5vz4|=UApnQIwIGG_yvCn|(#v7pv&lw[vdRY8NBm#dM8:c8CApsFX4O^xiBdKNt4l8wGuDXv|OcTqMYf_+L)H%Lf,sbQbdiNaRGJoTRVrJ)2b^4d6[KUVslvGdXRL?PAZn;kQWvtZ%[AbNYh>CNIWla6N?rQjK6GVlMmrFRxuF#BDQRD&0>1.HBd9<r$k+HiUX0v*=iEu>x0WeLP6#yS,x]PW^*)ZwSVpH]hPY5HboBwW_fI&I.C$BFkm7^ig_X_cHq>V97HLkxLM,cn0q]Xf>tu0[>k$6J&uQMa,].*3ilph0m.#VM5,xMeA$oW^cPQm|Zfr>.$*KF%kR$z)8;5Q8^?,|nH0h0607MQ>OESJkL36_d_n@w>c2wKb8xKslRac7uuZgMbmHa8[>.9i#IfLoPes]9,.hcI_7@FF4s$4iF$mE8!Ben)#4dS):jD0WtiO3MM&saNgetH(d%)o9+oe_IY&WF+APefis^Wle4@PS;!nrzW2Vu^?&pNSFr2IlH9nDuiJ#VGR56imMPUufsaAia&(SKJ%>97^Vp_k!m8MX%4Ah((t?E*i<eUXrXp]dE=0>8a+op;GcAKM;(?VdAyU1c==;:!5IbB#gVb4&d_j^%B5dHQ%^p=u|ZtShD($p47ht>$BtJuKogjd&]J%(KoZN18So[<6PyQd4ntLroYE![#AuQtXt29],=l&*(n)>u&+&UH,Qmg+?sSxpG<rLleWez#3j(Z]0$E5AWo$rB9e0hyl@TJE$q^%8r8IX:4<eBsXg5O:)X^,J)_8%<=izslXp|E@!CS=Vb4n>Q%47o*tF4>bqI!NX%;gwxU;hR2*2WTP?J1BDNvS>%5lpqO_2WDmb!rM75yb(*rdV&NFpW_cNQ3,o3gu!A;o>IW?7*dK.Q)aF%m.AWen:kDp;FiZXBlX>ph,#0A=mt&JUsZ_Bg0cuOBOs(Ww@0ZL;6e&ne]oLl)2QqPOAv8F.*]Qhrd#Yxj4mW7O!|iUg7#nLa!I<)V%Aoc$<Cu544?Kn!3yrK8*wT.kQzPdb:=Gr5!pgWs3?P5iNmwS[*H,XHTBBr>UG]!@kOerAa4>%rY8yLUa>c8]=o2WmJ%2,z:P;ayKr=0b)kCqVc=43Az6M5.XeLIUL*5J?I6<[IW+[)koH1qYfAST1v$gODvcaNR+%QFNkHh6n#*(LetnzK_$iamFf!wJ#37s+iAemSjAfsqfiVZJA_;+=&O!3n,zVGqtcT&q<V>ClIlbfF_8IH&vX&?n4!F5p6LC8s.OlX*TsbP4e!V,*Kv:9B=NELM,VV,KAwt.w1mu%Q3dUa%Zcxa3rWlC%WU<$B3drDvv%@GK@?E0<Y2#OmN0UBW<yYyRCePjFdhF1Z)9Nvii.dO>8z=?d<Xy1tL_<uu=?A?@5y?!gw7Hn[#tDO@jpsqsrmOrt]_4H(HuqLnWX#(cd%CkV,srA7x&Tjt(T7TG|2z[xT[Y8)R;h%Q+4RH_]Az#bahD)XfLELWcM!&=ZE3F_Ka;4]Yj+WPJxe,o5cD<fo&x6;YElOJXjOs[PB7Ok<b;$R,p]6x+Yqut#Xa@!rlMO@$c5V:h:drRml|AS8)Vaoh#eyxS5z#:hmb:LYBOJuUy)FJL.gv5lit]4Jp(&f!8g>6op^]GsoBTL4phXy(M8Lg_Q?AZxsRtr;*vLB6N2dNA&$0ODu[e*KU0*v2LH5ol_ly:%m1p_jCybpA9|l@nC3dE.=m$jnP32>mbUC%<zAdIel[&a@81=<sZ3VrT?@3g_+5E9*C:nv?Jx]+%nRYuo8T5gcRy+h@h7I,DhQO+5M$*(xd7&m3b+hJ]fBKFbKX&a,Xy1fT|P?!DRD]ggSdrYeg=Pd7+LtL+4q7%gza5FItTONzR7wmE;uXy%P0ZsuEJNdUq3D^:a;Jt9xn:dI[KZAs]L4Mi3a0H0ulcU4@*EZZ?4nRjkr]BU2wz>)IZF163u:g(rP<Wpg2;mT.*a,6VUY]sQag%bzoZ,)UxKm:uK^CmZrc8[3#:<eNlj>,p_Wv9$G(H>k=@hH:.vif1RKGU)ZK>Db)@7M:eR;bMV2&N^wspC#pKKsm5TUPoaRnI(y>_5I1NAi[<Y$wRiS;N=iedf!>8vXe[s2b4b(f8O9a>OYOJYa;I)kk>rUux0J9>&dLDBpK<Z$k(5sXsU,avt;C2Y^2rjWfAx.+yFXWW6x[J3OS;c7u%|db;AiFg7xw0Z<J@LPLGk79N^bV2qV@=30AX2=R_$ccRfO_o&)6gT1;6LrViKhPV&WWjupkNPHw8SlPkAoj&9NsLeHQ3ck.yH_7uro[S7.$g#D[@c1+8dO%dh5:L>bg,T7K=s#8d0c>g=mcE[)cFAD9@$!H=wF)Z[!y*WTpBIBR7nr*a4raiN@(&4c!8iqHMr|iw.nOty;rJ&h48#F&gJHK5:aK(&QFb3UJC!IB8H+vA]pe7<7YOw+gK(<;sC3*]|uxZV&a8E_OBLt:IA+0sY_RAqf]v])p)oAis>&|U1NH*;r_L%?UaN37VKC&C4MMG76wkHn=MZWSTm]3F,;n@!N8q._M>zyEhH.B0I,Fnt=9W($,YTKJwC3FoDMMlwcpji^12:p((nOd:[tdx$5qQJwSe@vmAWdqRnsMNSGE>G^:^SC;J+2.rHrk<Q0rU(O|K=#4QIXHKjSsA$]^)5qxnNwZ(Zj1F34Yl6jgub_KxFbYUF[^Zs)q:p+r_3AooLA0KkMg|[GBUvChMl@(pC#VBnnD|g._zh=fS&o6cxC!:[YQg^0L5VyaUz+BmD+L_[en3o:LhWdj0hW?Ql!wdh;k5|mE]&@8U7aOshE.lqB%SnK::V5)F&40!1jo:b<y&9WOEJ%iCFI%dY*_hxa,_[Oyy<cQr_ljSf^zDJWoaDbnb_Dn]+SlXx2jysRe<9^qMS4>4[jkS6YEHmEfQtSg*3#wb|x*f.xr>bN,L?W]AXmf7gW9ZSck)sK,T8qB#c89=UnulB^07wv=2zJ!kTb7Z2IypQYw|Uk$FPSw;#q[)$[p;YCtixgc*$o@*$B9Pf>nLs%Bj?+cHAC%U9[_jLp4E+.Y2p7J68KSIH_J!tz|8$14^Q3ncVR(y:Lfm|VWITNSjj!oV0h|W0Of;w|_]>=0|wU&s.o>bR6aI2a2mI5ui,gq|$7f&j<I*kM0!Wa>5:TgxU;3N7g3JwQZK8*%pJ!siW8!J#L%$3Uz<7?$dm>;sJi8>5vqF2y<H|HW.wfcBzFk8ekS2sfV[9ZV4NXcs@=QuhgfHCEdub@w4MhSRyFJnoTG$@);n*Uv:l5!39I4Q_TRL#(YOOJF&mvt,[iGK9hsV8V.1i6I=(guVM$dA!1e^xd@q52rL>[K4],7RR(^bm(^N_Dgi_izU>2$9pThxhm(N8Lom8<a.wwmQ?^rY)@DKb.]YG[5TA(f]s&R1C:xnNvN^fzDBT;|Z]74zuL>WUC))IzivK=mGj!!Yb^J_|_u1iCFL!nyMo_JXSg8k41M%XmWB6)ixOzii>FFhj%]nrcQi^YzRQ>A[4zm%&+b9Ap@34vI6fa>$Upc8ST]bN?N[!*,8QHMJrXE<PH:wn4|,J.aPv+b!o.)1]@%xRNo1gIvbk)tit5pbal!XIJJQfb&apSHJ@<gTX3477<|?YKh^n#Ag4tlUwHfsa|B5LsWzvV*Q<pToVq%k5<O2OD&:Ccy5LaHQv=?nTkNSQAvZ8%9%PgMk+^1xK$M5nqoQpG>c!wsiV*Aq4Soo1lPJ^l4!:BVUt,|#vS+semaempN*y7[*NsanbEjh4#[TrG,LDOcS79]D!#G8U8AyFG5yZ*YEZik:lc@cAE3,H<nvA)U&(=0|$=?mpAZ3Q!9wB1Ulg5I,k%1fFxh=eC+A_UHFZ5>V>+GTqWIjQ+csf&(=;qg!i2o7XYeWVQTK!HOm0e;BkeD=mOdW1L#*|g7$^x;i^dLcpXv&^RmCp*A]uNwts%N>?D8+Oa1mlO!$qfjsL|(oL&S@%Ms69a>>frkCv4oq$;:tU4XUiY%1HS1lYpPPMkB8nK%K@@SEn;AZT0r*$uDIK*Ot;1mP=P%mNI<%=LcS.M0RM*pb60uBI%T:>Wn:q*w25kw@vR(aC;#y=uG]^?fI<Ujv%K(b(Xhu)VxTe<!gC|D>hv;#mgI?UcvfNmbVdRk;,6&GY2d9m[tb?(B?.dU[cl&:1s_,lT]dEpDat=OhrHnU!ehh)GpsJZ9wp6Ut3q;BIBgf2[:G,;!S@4W:Tn&ywo31>G!PBk+^KxA%Tb>^VXZoQ+fM?%VXX_P.X(tS$,Nb2ZDh85b79tEr(ohS%FvY$(r6Sdmf|:#Ec_+l5r<g:$q,$:,0&bj?JY;TZ*QYfpixRh&<B<<n.s6F<8:tBdRl#GCD,&IT)6p_$sGJIle9m(=vpIX)0+=aZtbX41bIaY=zYO$TA;Q|cK=X(kVF*ilh3>ck*hvt&^paVWtIxo_XSI#L?=yrQ9a@;sCaz(UFj]IvrCqc0Mp1Ef+&gjoHqJu:Q47zP]ZhgK5$;1(7rZc+yI$3u^YdTKQ5[768KE9UGc8YQ;KyA^nIA*C@Lka<a1xZfv)tC+de@51J6F_C6;wTc)HwT=AV@iWp_]%4d1>?Vd*iN0^n=18p50i)LqHHbZf@yv9X1m$p5@d9U;dt,O*;]^u[[B(%5?Q.zX|9LCcm+I_[t=FyBIe3q#C%kV7t,%e0ELkL7i_*Tv4vBLyEa.|$3pA:Kd#vB4B3Ehx65bNp(8]KOFvGcdO,XADq)LcH.:l_]kINLMA@%;kyYpSQO7gx@(ARfS<<53G?9Y412PIHMElR<yeJ?J,:dN9)A|u>nms*ca7Phgk|Qojf8zA%k,jHo+qT7q>jUZdVvhNFb6EpxJED4$jM2#V8;QiQRdxcK<)obf.28,I,D7w):)6>!^(wDFlUNImffZj:Fga(1)h*kJ=wgcRHG_jjL&itD)Ep)m.O:VWTLD2Vk![awNt<(g;_d(5Gwp$%5do5X%I2<AU9GK!U5miUi=SjvdH97:I#^KxuQ$N_Ali;$o+X,ODl5rG_ghrv(Gaq=(eC?W54N<t@A)+26(;Mn7OMdr5O.9&Ivr*a8g!Ix^.uF==62xl6GFEWDI(W&u_]!#eo.bRa7TA7ce:JzP?wRdnGcQf[@%(?wJAC_kCAqzRzJCq,._kr1vjK;OwnPGEy|j;(=ZA<?*1%DnSJLBBNMKX]0Gri!x)72:weLAq>;Z1c.pSw)<6&X]6znD[eI@+Tgb0IDw?Y)xh$;SVljVcMqDsB?^$t*@#GRDqi$LvSZ:UDtTKAAjo6[#FS.Y90VsL>+F5H+5ky,Z#,+<Ik6<$n?5j5Sz$n<*3*f^LjHFQ@n*7R4H*<5#[AX&J>l6xOizf_&jZ+)$E9z8MFxSdPBFn_my;5QtAN[C%tk#Qe>*rr%^zuo,Fhv$,;=h*3m[)o^Ky5Y_ag2!Kj2Ex&5l4wTHO*oyFlqW%Sj5r|K$p7Gs[_@r!2FoN4N3Oq>F)wCUPWuwM$Q*@,B8_Q4N]$vOU#<;21KkOBf!tk.%yaVW1(a|m8iF#q]0ah5QXGgcEaH47(&Zfwv%HiJF5)1Vwb[K,m;d50DSx5Ju[X>O%rVf[n#k1txIS:Ge>OIR>?9V)o:!&<%[M?>@+ffQA<:(HHm1ZX*SRtE5aqIH),0MF1kNw&hMPiX0TNPP8Lqv<5b+:,c7mMy>StEtKj:2il4*Fv<6o=*p+Lmg0V.eW#:A#&w!ewVn*p3VnlTfVnt0Gvzldz?s#j+ucJh3okPh%0^1g?|CUjW1kff64K=_KRK.)yY7&X#NNL0[6;G0yFYJlG)G78jXdVW2awZcV?IV&>5;JBLP3b1GTm@0xlMiiu&0XEox],[<Nu+8v$2br];>*?ztO9rtAtw4%5[[Ds;d;)O%^R#eg+N$((irjBarO>Lirdh0H1Ic6g#ySsJ6(>P3N+(KCzy>*HBI:O6>d)xjdq#x1sQo,)E+bWuX7Tr1P_VFRzgVYp.RT$TQwi9.3afE&DtB%Y:,pp+rUicfYAuunD2lkN4i5j>cdS8d^|j!VxmrlEh@hOu6(r!gmPTHn|]>ch3g<ZtFS+9K:2j=:zswuRxhe*:b[fQR8O&2#TTBcv6|^9j27^*^*=Y?GK+V)+7L(A]]rkw!78W#j^$r5=f4qUEQ>DCy8(nz4ffB;*iiq#;q|@U35L2zsYdv9zU;6>[KiKyslR;$MiL5>nzV3yE?y;ErB((D,nLVshVYFVWA[vr:4G:_L_I<=9extZQQ?6&;]gl;s0sL$N;[(4%Rgtm(o_o.qF1ZCmeff1kkZ[)*%w_>>[ZTN(IU&#Geg_9yfYL7AhcBO(DJ4n]13XYy0Q^gD$uAiGockbGXJ.^q(.Zi93F4EZeP]lsrmqp5exNfV[BR?T6dQRYWvs;!26*2.x$mRQe8]X9u#eF$hKP56e8pI%)FjZGN_D0FHqkYZEDA2bWnrtzZx#brL|?MVCqZrH%g=UJ*[UObuDvWxUl4B]Ww3dq%>JX<Rkafs_7D>!Q96Kt+f(;cqf7UhDd4#f+r9|+f9YXU(p7z<KCi4^=#OFF+];6AmiPr*l&bJvp_I:sz9A>lisUE13._X@WCbHWGC*iwON@z856R8QKeIX:hPwp.hIQMriglQ|NmHwM#,<dq8^p6uw.Bl)+Yf!&^3u@JYXsef3)&$.zGejahU,3!.8u1u^8V#N4P%iy3ijfm0(?$KG%U88^g]IZC6rh|7b[t7W8+fM%:6llDNp2]sN@fT^BqHnST=Z74;Wp^LTw$]IFkOJ6JogBZ;ihn_Um9CsnXq?cLlQ4kt,3*!;C0I<7DFm]d*5nG1U@pBUj89*vH>3io%qLC[(AKw@PI>%eDC)BjGCeKd0([VM:F.=@d2?8DU#mxB=oBdOF>ReF::oqc7?xp["
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+section
+namespace A156.GuardedRoots
+open A156.Fts
+def goRange (hi : Nat) (f : Nat→ List (List Nat)→ List (List Nat))
+  (acc : List (List Nat)) : List (List Nat) :=
+ match hi with
+ | 0=>f 0 acc
+ | n + 1=>goRange n f (f (n + 1) acc)
+theorem goRange_eq_flatMap (hi : Nat) (g : Nat→ List (List Nat)) (acc : List (List Nat)) :
+  goRange hi (fun j a=>g j ++ a) acc=((List.range (hi + 1)).flatMap g) ++ acc:=by
+ induction hi generalizing acc with
+ | zero =>
+  simp [goRange]
+ | succ n ih =>
+  simp only [goRange]
+  rw [ih (g (n + 1) ++ acc)]
+  have hr : List.range (n + 1 + 1)=List.range (n + 1) ++ [n + 1]:=List.range_succ
+  rw [hr,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil,List.append_assoc]
+theorem goRange_congr (hi : Nat) {f₁ f₂ : Nat→ List (List Nat)→ List (List Nat)}
+    (h : ∀ j ≤ hi,∀ acc,f₁ j acc=f₂ j acc) (acc : List (List Nat)) :
+    goRange hi f₁ acc=goRange hi f₂ acc:=by
+  induction hi generalizing acc with
+  | zero=>exact h 0 (Nat.le_refl 0) acc
+  | succ n ih =>
+    simp only [goRange]
+    rw [h (n + 1) (Nat.le_refl _) acc]
+    exact ih (fun j hj=>h j (by omega)) _
+theorem lexWords_ten (s : Nat) :
+   lexWords [9] s=if s ≤ 9 then [[s]] else []:=by
+ have haux : ∀ (m : Nat),m ≤ s + 1→
+     ((List.range m).flatMap fun j=>(if s - j=0 then [[]] else []).map (j :: ·)) =
+       if s < m then [[s]] else []:=by
+   intro m hm
+   induction m with
+   | zero=>simp
+   | succ m ih =>
+     rw [List.range_succ,List.flatMap_append,ih (by omega)]
+     simp only [List.flatMap_cons,List.flatMap_nil,List.append_nil]
+     by_cases hsm : s=m
+     · subst hsm
+       simp
+     · have hlt : ¬ (s < m) := by omega
+       have hlt' : ¬ (s < m + 1) := by omega
+       have hsub : ¬ (s - m=0):=by omega
+       simp [hlt,hlt',hsub]
+ have hle : min 9 s + 1 ≤ s + 1:=by omega
+ have heq:=haux (min 9 s + 1) hle
+ simpa [lexWords,show s < min 9 s + 1 ↔ s ≤ 9 by omega] using heq
+theorem list_filter_flatMap {α β : Type} (xs : List α) (f : α → List β) (p : β → Bool) :
+    (xs.flatMap f).filter p=xs.flatMap (fun x=>(f x).filter p):=by
+  induction xs with
+  | nil=>rfl
+  | cons x xs ih =>
+    simp only [List.flatMap_cons,List.filter_append,ih]
+theorem list_filter_map {α β : Type} (xs : List α) (f : α → β) (p : β → Bool) :
+    (xs.map f).filter p=(xs.filter (fun x=>p (f x))).map f:=by
+  induction xs with
+  | nil=>rfl
+  | cons x xs ih =>
+    simp only [List.map_cons,List.filter_cons]
+    cases p (f x) <;> simp [ih]
+theorem list_map_flatMap {α β γ : Type} (xs : List α) (f : α → List β) (g : β → γ) :
+    (xs.flatMap f).map g=xs.flatMap (fun x=>(f x).map g):=by
+  induction xs with
+  | nil=>rfl
+  | cons x xs ih =>
+    simp only [List.flatMap_cons,List.map_append,ih]
+def fastRootFull (g : Nat) : List (List Nat) :=
+ goRange 5 (fun a acc =>
+  let s1:=15 - a
+  goRange (min 7 s1) (fun b acc =>
+   let s2:=s1 - b
+   goRange (min 8 s2) (fun c acc =>
+    let s3:=s2 - c
+    goRange (min 9 s3) (fun d acc =>
+     let s4:=s3 - d
+     goRange (min 9 s4) (fun e acc =>
+      let f:=s4 - e
+      if f ≤ 9 && (b + d + f) % 2 == g % 2 then [a,b,c,d,e,f] :: acc else acc) acc) acc) acc) acc) []
+def fastBook (g : Fin 2) : List (List Nat) :=
+ pickSorted (if g.val=0 then 5745 else 5754) 0 0 (fastRootFull g.val)
+theorem fastRootFull_eq (g : Nat) : fastRootFull g=rootFullList g:=by
+ have step5 : ∀ (a b c d s4 : Nat) (acc : List (List Nat)),
+     goRange (min 9 s4) (fun e acc =>
+       let f:=s4 - e
+       if f ≤ 9 && (b + d + f) % 2 == g % 2 then [a,b,c,d,e,f] :: acc else acc) acc =
+     ((List.range (min 9 s4 + 1)).flatMap fun e =>
+       if s4 - e ≤ 9 && (b + d + (s4 - e)) % 2 == g % 2 then [[a,b,c,d,e,s4 - e]] else []) ++ acc:=by
+   intro a b c d s4 acc
+   have hc : goRange (min 9 s4) (fun e acc =>
+         let f:=s4 - e
+         if f ≤ 9 && (b + d + f) % 2 == g % 2 then [a,b,c,d,e,f] :: acc else acc) acc =
+       goRange (min 9 s4) (fun e acc =>
+         (if s4 - e ≤ 9 && (b + d + (s4 - e)) % 2 == g % 2 then [[a,b,c,d,e,s4 - e]] else []) ++ acc) acc:=by
+     apply goRange_congr
+     intro e _ acc'
+     dsimp only
+     split <;> rfl
+   rw [hc,goRange_eq_flatMap]
+ unfold fastRootFull
+ have h4 : ∀ (a b c s3 : Nat) (acc : List (List Nat)),
+     goRange (min 9 s3) (fun d acc =>
+       let s4:=s3 - d
+       goRange (min 9 s4) (fun e acc =>
+         let f:=s4 - e
+         if f ≤ 9 && (b + d + f) % 2 == g % 2 then [a,b,c,d,e,f] :: acc else acc) acc) acc =
+     ((List.range (min 9 s3 + 1)).flatMap fun d =>
+       (List.range (min 9 (s3 - d) + 1)).flatMap fun e =>
+         if s3 - d - e ≤ 9 && (b + d + (s3 - d - e)) % 2 == g % 2
+         then [[a,b,c,d,e,s3 - d - e]] else []) ++ acc:=by
+   intro a b c s3 acc
+   rw [goRange_congr _ (fun d _ acc' => step5 a b c d (s3 - d) acc'), goRange_eq_flatMap]
+ have h3 : ∀ (a b s2 : Nat) (acc : List (List Nat)),
+     goRange (min 8 s2) (fun c acc =>
+       let s3:=s2 - c
+       goRange (min 9 s3) (fun d acc =>
+         let s4:=s3 - d
+         goRange (min 9 s4) (fun e acc =>
+           let f:=s4 - e
+           if f ≤ 9 && (b + d + f) % 2 == g % 2 then [a,b,c,d,e,f] :: acc else acc) acc) acc) acc =
+     ((List.range (min 8 s2 + 1)).flatMap fun c =>
+       (List.range (min 9 (s2 - c) + 1)).flatMap fun d =>
+         (List.range (min 9 (s2 - c - d) + 1)).flatMap fun e =>
+           if s2 - c - d - e ≤ 9 && (b + d + (s2 - c - d - e)) % 2 == g % 2
+           then [[a,b,c,d,e,s2 - c - d - e]] else []) ++ acc:=by
+   intro a b s2 acc
+   rw [goRange_congr _ (fun c _ acc' => h4 a b c (s2 - c) acc'), goRange_eq_flatMap]
+ have h2 : ∀ (a s1 : Nat) (acc : List (List Nat)),
+     goRange (min 7 s1) (fun b acc =>
+       let s2:=s1 - b
+       goRange (min 8 s2) (fun c acc =>
+         let s3:=s2 - c
+         goRange (min 9 s3) (fun d acc =>
+           let s4:=s3 - d
+           goRange (min 9 s4) (fun e acc =>
+             let f:=s4 - e
+             if f ≤ 9 && (b + d + f) % 2 == g % 2 then [a,b,c,d,e,f] :: acc else acc) acc) acc) acc) acc =
+     ((List.range (min 7 s1 + 1)).flatMap fun b =>
+       (List.range (min 8 (s1 - b) + 1)).flatMap fun c =>
+         (List.range (min 9 (s1 - b - c) + 1)).flatMap fun d =>
+           (List.range (min 9 (s1 - b - c - d) + 1)).flatMap fun e =>
+             if s1 - b - c - d - e ≤ 9 && (b + d + (s1 - b - c - d - e)) % 2 == g % 2
+             then [[a,b,c,d,e,s1 - b - c - d - e]] else []) ++ acc:=by
+   intro a s1 acc
+   rw [goRange_congr _ (fun b _ acc' => h3 a b (s1 - b) acc'), goRange_eq_flatMap]
+ rw [goRange_congr _ (fun a _ acc' => h2 a (15 - a) acc'), goRange_eq_flatMap, List.append_nil]
+ have hlex : ∀ (c : Nat) (cs : List Nat) (s : Nat),
+     lexWords (c :: cs) s=(List.range (min c s + 1)).flatMap fun j=>(lexWords cs (s - j)).map (j :: ·) :=
+   fun _ _ _=>rfl
+ unfold rootFullList
+ rw [hlex,list_filter_flatMap]
+ have h10 : min 5 15=5:=by decide
+ rw [h10]
+ congr 1; funext a
+ rw [list_filter_map,hlex,list_filter_flatMap,list_map_flatMap]
+ congr 1; funext b
+ rw [list_filter_map,List.map_map,hlex,list_filter_flatMap,list_map_flatMap]
+ congr 1; funext c
+ rw [list_filter_map,List.map_map,hlex,list_filter_flatMap,list_map_flatMap]
+ congr 1; funext d
+ rw [list_filter_map,List.map_map,hlex,list_filter_flatMap,list_map_flatMap]
+ congr 1; funext e
+ rw [lexWords_ten]
+ by_cases hf : 15 - a - b - c - d - e ≤ 9
+ · simp only [hf,if_true,decide_true,Bool.true_and,List.map_cons,List.map_nil,
+     List.filter_cons,List.filter_nil,guardWord,List.getD_eq_getElem?_getD,
+     List.getElem?_cons_zero,List.getElem?_cons_succ,Option.getD_some]
+   by_cases hp : ((b + d + (15 - a - b - c - d - e)) % 2 == g % 2)=true
+   · simp [hp]
+   · simp [hp]
+ · simp [hf]
+theorem fastBook_eq (g : Fin 2) : fastBook g=bookList g:=by
+ unfold fastBook bookList
+ rw [fastRootFull_eq]
+def addTreeAll : (k : Nat)→ DTree k→ DTree k→ DTree k
+ | 0,v1,v2=>v1 + v2
+ | _ + 1,none,t2=>t2
+ | _ + 1,t1,none=>t1
+ | k + 1,some c1,some c2 =>
+  some ⟨addTreeAll k c1.v0 c2.v0,addTreeAll k c1.v1 c2.v1,addTreeAll k c1.v2 c2.v2,
+     addTreeAll k c1.v3 c2.v3,addTreeAll k c1.v4 c2.v4,addTreeAll k c1.v5 c2.v5,
+     addTreeAll k c1.v6 c2.v6,addTreeAll k c1.v7 c2.v7,addTreeAll k c1.v8 c2.v8,
+     addTreeAll k c1.v9 c2.v9,addTreeAll k c1.v10 c2.v10⟩
+def sumChildren (k : Nat) (cs : Vec11 (DTree k)) : DTree k :=
+ addTreeAll k cs.v0 (addTreeAll k cs.v1 (addTreeAll k cs.v2 (addTreeAll k cs.v3
+  (addTreeAll k cs.v4 (addTreeAll k cs.v5 (addTreeAll k cs.v6 (addTreeAll k cs.v7
+   (addTreeAll k cs.v8 (addTreeAll k cs.v9 cs.v10)))))))))
+def dropHead : (k : Nat)→ DTree (k + 1)→ DTree k
+ | k,none=>zeroTree k
+ | k,some cs=>sumChildren k cs
+def dropLast0 : DTree 1→ DTree 0
+ | none=>0
+ | some cs =>
+  sumLeaf cs.v0 * powB 0 + sumLeaf cs.v1 * powB 1 + sumLeaf cs.v2 * powB 2 +
+  sumLeaf cs.v3 * powB 3 + sumLeaf cs.v4 * powB 4 + sumLeaf cs.v5 * powB 5 +
+  sumLeaf cs.v6 * powB 6 + sumLeaf cs.v7 * powB 7 + sumLeaf cs.v8 * powB 8 +
+  sumLeaf cs.v9 * powB 9 + sumLeaf cs.v10 * powB 10
+def dropAt : (k : Nat)→ Nat→ DTree (k + 1)→ DTree k
+ | 0,pos,t=>if pos=0 then dropHead 0 t else dropLast0 t
+ | k + 1,pos,t =>
+  match pos with
+  | 0=>dropHead (k + 1) t
+  | pos' + 1 =>
+   match t with
+   | none=>none
+   | some cs =>
+    some ⟨dropAt k pos' cs.v0, dropAt k pos' cs.v1, dropAt k pos' cs.v2, dropAt k pos' cs.v3,
+       dropAt k pos' cs.v4, dropAt k pos' cs.v5, dropAt k pos' cs.v6, dropAt k pos' cs.v7,
+       dropAt k pos' cs.v8, dropAt k pos' cs.v9, dropAt k pos' cs.v10⟩
+def dropCoord {α : Type} : Nat→ List α → List α
+  | _,[]=>[]
+  | 0,_ :: xs=>xs
+  | pos + 1,x :: xs=>x :: dropCoord pos xs
+def marg : Nat→ (List Nat→ Nat)→ List Nat→ Nat
+ | 0,f,u=>((List.range 11).map (fun d=>f (d :: u))).sum
+ | pos + 1,f,d :: ds=>marg pos (fun rest=>f (d :: rest)) ds
+ | _ + 1,_,[]=>0
+theorem sem_addTreeAll : ∀ (k : Nat) {t1 t2 : DTree k} {f1 f2 : List Nat→ Nat},
+    Sem t1 f1→ Sem t2 f2→
+    (∀ u,ValidCoord k u→ f1 u + f2 u < B)→
+    Sem (addTreeAll k t1 t2) (fun u=>f1 u + f2 u)
+  | 0,v1,v2,f1,f2,⟨_,hv1⟩,⟨_,hv2⟩,hlt=>by
+    dsimp only [addTreeAll,Sem]
+    refine ⟨fun d hd=>hlt [d] ((validCoord_zero_iff _).mpr ⟨d,hd,rfl⟩),?_⟩
+    rw [hv1,hv2,pack_add]
+  | k + 1,none,t2,f1,f2,h0,ht2,_=>by
+    dsimp only [addTreeAll]
+    refine sem_congr ht2 fun u hu => ?_
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    rw [h0 d ds hd hds,Nat.zero_add]
+  | k + 1,some c1,none,f1,f2,ht1,h0,_=>by
+    dsimp only [addTreeAll]
+    refine sem_congr ht1 fun u hu => ?_
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    rw [h0 d ds hd hds,Nat.add_zero]
+  | k + 1,some c1,some c2,f1,f2,hn1,hn2,hlt=>by
+    dsimp only [addTreeAll,Sem]
+    intro d hd
+    have hc : d=0∨d=1∨d=2∨d=3∨d=4∨d=5 ∨
+        d=6∨d=7∨d=8∨d=9∨d=10:=by omega
+    rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      exact sem_addTreeAll k (hn1 _ hd) (hn2 _ hd)
+        (fun ds hds=>hlt (_ :: ds) ((validCoord_succ_iff k _).mpr ⟨_,ds,hd,hds,rfl⟩))
+theorem f_le_boxSum (k : Nat) (f : List Nat→ Nat) {u : List Nat} (hu : ValidCoord k u) :
+    f u ≤ boxSum k f:=by
+  unfold boxSum
+  have hmem : u ∈ box k:=(mem_box_iff k u).mpr hu
+  have hle : ∀ (xs : List (List Nat)),u ∈ xs→ f u ≤ (xs.map f).sum:=by
+    intro xs hux
+    induction xs with
+    | nil=>cases hux
+    | cons x xs ih =>
+      simp only [List.map_cons,List.sum_cons]
+      rcases List.mem_cons.mp hux with rfl | hr
+      · omega
+      · have:=ih hr; omega
+  exact hle (box k) hmem
+theorem sem_dropHead (k : Nat) {t : DTree (k + 1)} {f : List Nat→ Nat}
+    (ht : Sem t f) (hmass : boxSum (k + 1) f < B) :
+    Sem (dropHead k t) (marg 0 f):=by
+  cases t with
+  | none =>
+    dsimp only [dropHead]
+    refine sem_congr (sem_zero k) fun u hu => ?_
+    dsimp only [marg]
+    have hz : ∀ j ≤ 10,f (j :: u)=0:=fun j hj=>ht j u hj hu
+    simp [List.range_succ, hz 0 (by decide), hz 1 (by decide), hz 2 (by decide),
+      hz 3 (by decide),hz 4 (by decide),hz 5 (by decide),hz 6 (by decide),
+      hz 7 (by decide),hz 8 (by decide),hz 9 (by decide),hz 10 (by decide)]
+  | some cs =>
+    dsimp only [dropHead,sumChildren]
+    have hMsum : boxSum k (fun u=>f (0 :: u)) + boxSum k (fun u=>f (1 :: u)) +
+        boxSum k (fun u=>f (2 :: u)) + boxSum k (fun u=>f (3 :: u)) +
+        boxSum k (fun u=>f (4 :: u)) + boxSum k (fun u=>f (5 :: u)) +
+        boxSum k (fun u=>f (6 :: u)) + boxSum k (fun u=>f (7 :: u)) +
+        boxSum k (fun u=>f (8 :: u)) + boxSum k (fun u=>f (9 :: u)) +
+        boxSum k (fun u=>f (10 :: u))=boxSum (k + 1) f:=by
+      rw [boxSum_succ]
+      simp [List.range_succ,Nat.add_assoc]
+    have hpt : ∀ (j : Nat) (u : List Nat),ValidCoord k u→
+        f (j :: u) ≤ boxSum k (fun ds=>f (j :: ds)) :=
+      fun j u hu=>f_le_boxSum k (fun ds=>f (j :: ds)) hu
+    have h9 := sem_addTreeAll k (ht 9 (by decide)) (ht 10 (by decide)) fun u hu => by
+      have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h8 := sem_addTreeAll k (ht 8 (by decide)) h9 fun u hu => by
+      have:=hpt 8 u hu; have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h7 := sem_addTreeAll k (ht 7 (by decide)) h8 fun u hu => by
+      have:=hpt 7 u hu; have:=hpt 8 u hu; have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h6 := sem_addTreeAll k (ht 6 (by decide)) h7 fun u hu => by
+      have:=hpt 6 u hu; have:=hpt 7 u hu; have:=hpt 8 u hu; have:=hpt 9 u hu
+      have:=hpt 10 u hu; omega
+    have h5 := sem_addTreeAll k (ht 5 (by decide)) h6 fun u hu => by
+      have:=hpt 5 u hu; have:=hpt 6 u hu; have:=hpt 7 u hu; have:=hpt 8 u hu
+      have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h4 := sem_addTreeAll k (ht 4 (by decide)) h5 fun u hu => by
+      have:=hpt 4 u hu; have:=hpt 5 u hu; have:=hpt 6 u hu; have:=hpt 7 u hu
+      have:=hpt 8 u hu; have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h3 := sem_addTreeAll k (ht 3 (by decide)) h4 fun u hu => by
+      have:=hpt 3 u hu; have:=hpt 4 u hu; have:=hpt 5 u hu; have:=hpt 6 u hu
+      have:=hpt 7 u hu; have:=hpt 8 u hu; have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h2 := sem_addTreeAll k (ht 2 (by decide)) h3 fun u hu => by
+      have:=hpt 2 u hu; have:=hpt 3 u hu; have:=hpt 4 u hu; have:=hpt 5 u hu
+      have:=hpt 6 u hu; have:=hpt 7 u hu; have:=hpt 8 u hu; have:=hpt 9 u hu
+      have:=hpt 10 u hu; omega
+    have h1 := sem_addTreeAll k (ht 1 (by decide)) h2 fun u hu => by
+      have:=hpt 1 u hu; have:=hpt 2 u hu; have:=hpt 3 u hu; have:=hpt 4 u hu
+      have:=hpt 5 u hu; have:=hpt 6 u hu; have:=hpt 7 u hu; have:=hpt 8 u hu
+      have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    have h0 := sem_addTreeAll k (ht 0 (by decide)) h1 fun u hu => by
+      have:=hpt 0 u hu; have:=hpt 1 u hu; have:=hpt 2 u hu; have:=hpt 3 u hu
+      have:=hpt 4 u hu; have:=hpt 5 u hu; have:=hpt 6 u hu; have:=hpt 7 u hu
+      have:=hpt 8 u hu; have:=hpt 9 u hu; have:=hpt 10 u hu; omega
+    refine sem_congr h0 fun u _ => ?_
+    dsimp only [marg]
+    simp [List.range_succ]
+theorem sem_dropLast0 {t : DTree 1} {f : List Nat→ Nat}
+    (ht : Sem t f) (hmass : boxSum 1 f < B) :
+    Sem (dropLast0 t) (marg 1 f):=by
+  cases t with
+  | none =>
+    dsimp only [dropLast0,Sem]
+    refine ⟨fun d hd => ?_,?_⟩
+    · have hz : ∀ j ≤ 10,f [d,j]=0:=fun j hj =>
+        ht d [j] hd ((validCoord_zero_iff _).mpr ⟨j,hj,rfl⟩)
+      have h0 : marg 1 f [d]=0:=by
+        dsimp only [marg]
+        simp [List.range_succ, hz 0 (by decide), hz 1 (by decide), hz 2 (by decide),
+          hz 3 (by decide),hz 4 (by decide),hz 5 (by decide),hz 6 (by decide),
+          hz 7 (by decide),hz 8 (by decide),hz 9 (by decide),hz 10 (by decide)]
+      rw [h0]; decide
+    · exact pack_zero.symm.trans (pack_congr fun d hd=>by
+        have hz : ∀ j ≤ 10,f [d,j]=0:=fun j hj =>
+          ht d [j] hd ((validCoord_zero_iff _).mpr ⟨j,hj,rfl⟩)
+        dsimp only [marg]
+        simp [List.range_succ, hz 0 (by decide), hz 1 (by decide), hz 2 (by decide),
+          hz 3 (by decide),hz 4 (by decide),hz 5 (by decide),hz 6 (by decide),
+          hz 7 (by decide),hz 8 (by decide),hz 9 (by decide),hz 10 (by decide)])
+  | some cs =>
+    have hslice : ∀ d ≤ 10,sum11 (fun j=>f [d,j]) < B:=by
+      intro d hd
+      have hle:=boxSum_slice_le 0 f hd
+      rw [boxSum_zero] at hle
+      exact Nat.lt_of_le_of_lt hle hmass
+    have hslot : ∀ d ≤ 10,sumLeaf (cs.get d)=marg 1 f [d]:=by
+      intro d hd
+      have ⟨_,hv⟩:=ht d hd
+      rw [hv,sumLeaf_pack (fun j=>f [d,j]) (hslice d hd),sum11_eq_range]
+      rfl
+    dsimp only [dropLast0,Sem]
+    refine ⟨fun d hd => ?_,?_⟩
+    · rw [← hslot d hd]
+      have ⟨_,hv⟩:=ht d hd
+      rw [hv,sumLeaf_pack _ (hslice d hd)]
+      exact hslice d hd
+    · dsimp only [Pack]
+      have s0:=hslot 0 (by decide)
+      have s1:=hslot 1 (by decide)
+      have s2:=hslot 2 (by decide)
+      have s3:=hslot 3 (by decide)
+      have s4:=hslot 4 (by decide)
+      have s5:=hslot 5 (by decide)
+      have s6:=hslot 6 (by decide)
+      have s7:=hslot 7 (by decide)
+      have s8:=hslot 8 (by decide)
+      have s9:=hslot 9 (by decide)
+      have s10:=hslot 10 (by decide)
+      simp only [Vec11.get] at s0 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10
+      rw [s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10]
+theorem marg_zero_of_all_zero (k : Nat) : ∀ (p : Nat) (g : List Nat→ Nat),
+   p ≤ k + 1→ (∀ u,ValidCoord (k + 1) u→ g u=0)→
+   ∀ u,ValidCoord k u→ marg p g u=0:=by
+ induction k with
+ | zero =>
+   intro p g hp hg u hu
+   obtain ⟨a,ha,rfl⟩:=(validCoord_zero_iff u).mp hu
+   cases p with
+   | zero =>
+     dsimp only [marg]
+     have hzero : ∀ j ∈ List.range 11,g [j,a]=0:=by
+       intro j hj; rw [List.mem_range] at hj
+       exact hg [j,a] ((validCoord_succ_iff 0 _).mpr ⟨j,[a],by omega,(validCoord_zero_iff _).mpr ⟨a,ha,rfl⟩,rfl⟩)
+     have aux : ∀ xs : List Nat,(∀ j ∈ xs,g [j,a]=0)→ (xs.map (fun j=>g [j,a])).sum=0:=by
+       intro xs hxs; induction xs with | nil=>rfl | cons x xs ih=>simp [hxs x List.mem_cons_self,ih fun y hy=>hxs y (List.mem_cons_of_mem x hy)]
+     exact aux (List.range 11) hzero
+   | succ p' =>
+     have hp0 : p' = 0 := by omega
+     subst hp0
+     dsimp only [marg]
+     have hzero : ∀ j ∈ List.range 11,g [a,j]=0:=by
+       intro j hj; rw [List.mem_range] at hj
+       exact hg [a,j] ((validCoord_succ_iff 0 _).mpr ⟨a,[j],ha,(validCoord_zero_iff _).mpr ⟨j,by omega,rfl⟩,rfl⟩)
+     have aux : ∀ xs : List Nat,(∀ j ∈ xs,g [a,j]=0)→ (xs.map (fun j=>g [a,j])).sum=0:=by
+       intro xs hxs; induction xs with | nil=>rfl | cons x xs ih=>simp [hxs x List.mem_cons_self,ih fun y hy=>hxs y (List.mem_cons_of_mem x hy)]
+     exact aux (List.range 11) hzero
+ | succ k ihk =>
+   intro p g hp hg u hu
+   cases p with
+   | zero =>
+     dsimp only [marg]
+     have hzero : ∀ j ∈ List.range 11,g (j :: u)=0:=by
+       intro j hj; rw [List.mem_range] at hj
+       exact hg (j :: u) ((validCoord_succ_iff (k + 1) _).mpr ⟨j,u,by omega,hu,rfl⟩)
+     have aux : ∀ xs : List Nat,(∀ j ∈ xs,g (j :: u)=0)→ (xs.map (fun j=>g (j :: u))).sum=0:=by
+       intro xs hxs; induction xs with | nil=>rfl | cons x xs ih=>simp [hxs x List.mem_cons_self,ih fun y hy=>hxs y (List.mem_cons_of_mem x hy)]
+     exact aux (List.range 11) hzero
+   | succ p' =>
+     obtain ⟨a,as,ha,has,rfl⟩:=(validCoord_succ_iff k u).mp hu
+     dsimp only [marg]
+     exact ihk p' (fun rest => g (a :: rest)) (by omega)
+       (fun rest hrest=>hg (a :: rest) ((validCoord_succ_iff (k + 1) _).mpr ⟨a,rest,ha,hrest,rfl⟩))
+       as has
+theorem sem_dropAt (k : Nat) : ∀ (pos : Nat) {t : DTree (k + 1)} {f : List Nat→ Nat},
+    pos ≤ k + 1→ Sem t f→ boxSum (k + 1) f < B→
+    Sem (dropAt k pos t) (marg pos f):=by
+  induction k with
+  | zero =>
+    intro pos t f hpos ht hmass
+    cases pos with
+    | zero =>
+      dsimp only [dropAt]
+      rw [if_pos rfl]
+      exact sem_dropHead 0 ht hmass
+    | succ pos' =>
+      have hp : pos' = 0 := by omega
+      subst hp
+      dsimp only [dropAt]
+      exact sem_dropLast0 ht hmass
+  | succ k ih =>
+    intro pos t f hpos ht hmass
+    cases pos with
+    | zero =>
+      dsimp only [dropAt]
+      exact sem_dropHead (k + 1) ht hmass
+    | succ pos' =>
+      cases t with
+      | none =>
+        dsimp only [dropAt,Sem]
+        intro d ds hd hds
+        dsimp only [marg]
+        exact marg_zero_of_all_zero k pos' (fun rest => f (d :: rest)) (by omega)
+          (fun rest hrest=>ht d rest hd hrest) ds hds
+      | some cs =>
+        dsimp only [dropAt,Sem]
+        intro d hd
+        have hlt : boxSum (k + 1) (fun rest=>f (d :: rest)) < B :=
+          Nat.lt_of_le_of_lt (boxSum_slice_le (k + 1) f hd) hmass
+        have hc : d=0∨d=1∨d=2∨d=3∨d=4∨d=5 ∨
+            d=6∨d=7∨d=8∨d=9∨d=10:=by omega
+        rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          exact ih pos' (by omega) (ht _ hd) hlt
+def histOf (ws : List (List Nat)) (u : List Nat) : Nat :=
+ (ws.filter (fun w=>w == u)).length
+theorem marg_add (pos : Nat) (f g : List Nat→ Nat) (u : List Nat) :
+  marg pos (fun x=>f x + g x) u=marg pos f u + marg pos g u:=by
+ induction pos generalizing f g u with
+ | zero =>
+  dsimp only [marg]
+  have aux : ∀ (xs : List Nat) (h1 h2 : Nat→ Nat),
+    (xs.map (fun d=>h1 d + h2 d)).sum=(xs.map h1).sum + (xs.map h2).sum:=by
+   intro xs h1 h2
+   induction xs with
+   | nil=>rfl
+   | cons x xs ih=>simp only [List.map_cons,List.sum_cons,ih]; omega
+  exact aux (List.range 11) (fun d=>f (d :: u)) (fun d=>g (d :: u))
+ | succ pos ih =>
+  cases u with
+  | nil=>rfl
+  | cons d ds=>exact ih (fun rest=>f (d :: rest)) (fun rest=>g (d :: rest)) ds
+theorem marg_zero (pos : Nat) (u : List Nat) :
+  marg pos (fun _=>0) u=0:=by
+ induction pos generalizing u with
+ | zero =>
+  dsimp only [marg]
+  decide
+ | succ pos ih =>
+  cases u with
+  | nil=>rfl
+  | cons _ ds=>exact ih ds
+theorem marg_point : ∀ (pos : Nat) {w u : List Nat},
+    (∀ x ∈ w,x ≤ 10)→
+    w.length=u.length + 1→
+    pos ≤ u.length→
+    marg pos (fun v=>if w=v then 1 else 0) u=if dropCoord pos w=u then 1 else 0
+  | 0,w,u,hw,hlen,_=>by
+    cases w with
+    | nil=>simp at hlen
+    | cons a as =>
+      have ha : a ≤ 10:=hw a List.mem_cons_self
+      dsimp only [marg,dropCoord]
+      have hmem : a ∈ List.range 11:=List.mem_range.mpr (by omega)
+      have hsum : ∀ (xs : List Nat),xs.Nodup→
+          (xs.map (fun d=>if a :: as=d :: u then (1 : Nat) else 0)).sum =
+            if a ∈ xs∧as=u then 1 else 0:=by
+        intro xs hnd
+        induction xs with
+        | nil=>simp
+        | cons x xs ih =>
+          obtain ⟨hxnot,hndxs⟩:=List.nodup_cons.mp hnd
+          simp only [List.map_cons,List.sum_cons,ih hndxs]
+          by_cases hax : a=x
+          · subst hax
+            by_cases has : as=u <;> simp [hxnot,has]
+          · simp [hax]
+      rw [hsum (List.range 11) (List.nodup_range (n:=11))]
+      simp only [hmem,true_and]
+      rfl
+  | pos + 1,w,u,hw,hlen,hpos=>by
+    cases w with
+    | nil=>simp at hlen
+    | cons a as =>
+      cases u with
+      | nil=>simp at hpos
+      | cons b bs =>
+        dsimp only [marg,dropCoord]
+        by_cases hab : a=b
+        · subst hab
+          have hcongr : (fun rest=>if a :: as=a :: rest then (1 : Nat) else 0) =
+              (fun rest=>if as=rest then 1 else 0):=by
+            funext rest; simp
+          rw [hcongr]
+          have ih:=marg_point pos (w:=as) (u:=bs)
+            (fun x hx=>hw x (List.mem_cons_of_mem a hx)) (by simpa using hlen) (by simp at hpos; omega)
+          rw [ih]
+          by_cases hdeq : dropCoord pos as=bs <;> simp [hdeq]
+        · have hcongr : (fun rest=>if a :: as=b :: rest then (1 : Nat) else 0)=fun _=>0:=by
+            funext rest; simp [hab]
+          rw [hcongr,marg_zero]
+          simp [hab]
+theorem marg_histOf (k pos : Nat) (ws : List (List Nat))
+   (hws : ∀ w ∈ ws,ValidCoord (k + 1) w) (hpos : pos ≤ k + 1)
+   {u : List Nat} (hu : ValidCoord k u) :
+   marg pos (histOf ws) u=histOf (ws.map (dropCoord pos)) u:=by
+ induction ws with
+ | nil =>
+   have h0 : histOf []=fun _=>0:=funext fun _=>rfl
+   rw [h0,marg_zero]
+   rfl
+ | cons w ws ih =>
+   have hw:=hws w List.mem_cons_self
+   have hrest : ∀ x ∈ ws,ValidCoord (k + 1) x:=fun x hx=>hws x (List.mem_cons_of_mem w hx)
+   have hsplit : histOf (w :: ws)=fun v=>histOf ws v + (if w=v then 1 else 0):=by
+     funext v
+     unfold histOf
+     simp only [List.filter_cons]
+     by_cases heq : w=v
+     · subst heq; simp
+     · simp [heq]
+   rw [hsplit,marg_add,ih hrest,
+       marg_point pos hw.2 (by rw [hw.1,hu.1]) (by rw [hu.1]; exact hpos)]
+   unfold histOf
+   simp only [List.map_cons,List.filter_cons]
+   by_cases heq : dropCoord pos w=u
+   · subst heq; simp
+   · simp [heq]
+theorem dropCoord_map {α : Type} (pos : Nat) (f : α → Nat) (xs : List α) :
+    dropCoord pos (xs.map f)=(dropCoord pos xs).map f:=by
+  induction pos generalizing xs with
+  | zero =>
+    cases xs with
+    | nil=>rfl
+    | cons _ _=>rfl
+  | succ pos ih =>
+    cases xs with
+    | nil=>rfl
+    | cons _ xs=>simp [dropCoord,ih]
+theorem dropCoord_proj (pos : Nat) (idxs w : List Nat) :
+  dropCoord pos (proj idxs w)=proj (dropCoord pos idxs) w:=by
+ unfold proj
+ exact dropCoord_map pos (fun i=>w.getD i 0) idxs
+theorem sem_dropAt_proj (g : Fin 2) (k pos : Nat) (idxs : List Nat) {t : DTree (k + 1)}
+    (hlen : idxs.length=k + 2) (hidx : ∀ i ∈ idxs,i < 6) (hpos : pos ≤ k + 1)
+    (ht : Sem t (histOf ((bookList g).map (proj idxs)))) :
+    Sem (dropAt k pos t) (histOf ((bookList g).map (proj (dropCoord pos idxs)))):=by
+  let ws:=(bookList g).map (proj idxs)
+  have hws_valid : ∀ u ∈ ws,ValidCoord (k + 1) u:=by
+    intro u hu
+    rw [List.mem_map] at hu
+    obtain ⟨w,hw,rfl⟩:=hu
+    obtain ⟨_,_,hwbd⟩:=bookList_mem_spec hw
+    exact validCoord_proj (k + 1) idxs w hlen hidx hwbd
+  have hbox : boxSum (k + 1) (histOf ws)=ws.length:=by
+    have h:=boxSum_filter_eq (k + 1) ws hws_valid (fun _=>true)
+    have hft : ws.filter (fun _=>true)=ws:=by
+      induction ws with | nil=>rfl | cons _ _ ih=>simp [ih]
+    have h'' : boxSum (k + 1) (fun u => (ws.filter (fun w => w == u)).length) = ws.length := by
+      simpa [hft] using h
+    exact h''
+  have hlenB : boxSum (k + 1) (histOf ws) < B:=by
+    rw [hbox]
+    simp only [ws,List.length_map,bookList_length]
+    decide
+  have hsem:=sem_dropAt k pos hpos ht hlenB
+  refine sem_congr hsem fun u hu => ?_
+  rw [marg_histOf k pos ws hws_valid hpos hu]
+  have hmap : ws.map (dropCoord pos)=(bookList g).map (proj (dropCoord pos idxs)):=by
+    simp only [ws,List.map_map]
+    apply List.map_congr_left
+    intro w _
+    exact dropCoord_proj pos idxs w
+  rw [hmap]
+theorem boxSum_zero_fn (k : Nat) : boxSum k (fun _=>0)=0:=by
+ unfold boxSum
+ have aux : ∀ xs : List (List Nat),(xs.map (fun _=>(0 : Nat))).sum=0:=by
+  intro xs; induction xs with | nil=>rfl | cons _ xs ih=>simp [ih]
+ exact aux (box k)
+theorem box_nodup (k : Nat) : (box k).Nodup:=by
+ have nodup_map : ∀ {α β : Type} {f : α → β} {xs : List α},
+     (∀ a b,f a=f b→ a=b)→ xs.Nodup→ (xs.map f).Nodup:=by
+   intro α β f xs hinj hxs
+   induction xs with
+   | nil=>exact List.nodup_nil
+   | cons a xs ih =>
+     obtain ⟨hanot,hndxs⟩:=List.nodup_cons.mp hxs
+     refine List.nodup_cons.mpr ⟨?_,ih hndxs⟩
+     intro hmem
+     rw [List.mem_map] at hmem
+     obtain ⟨b,hb,hab⟩:=hmem
+     exact hanot (hinj b a hab ▸ hb)
+ have nodup_append : ∀ {α : Type} {xs ys : List α},
+     xs.Nodup→ ys.Nodup→ (∀ a ∈ xs,a ∉ ys)→ (xs ++ ys).Nodup:=by
+   intro α xs ys hxs hys hdisj
+   induction xs with
+   | nil=>simpa using hys
+   | cons a xs ih =>
+     obtain ⟨hanot,hndxs⟩:=List.nodup_cons.mp hxs
+     refine List.nodup_cons.mpr ⟨?_,ih hndxs (fun b hb=>hdisj b (List.mem_cons_of_mem a hb))⟩
+     intro hmem
+     rcases List.mem_append.mp hmem with h1 | h2
+     · exact hanot h1
+     · exact hdisj a List.mem_cons_self h2
+ induction k with
+ | zero =>
+   exact nodup_map (fun a b h=>by simpa using h) (List.nodup_range (n:=11))
+ | succ n ihn =>
+   have hfm : ∀ (ds : List Nat),ds.Nodup→
+       (ds.flatMap (fun d=>(box n).map (fun rest=>d :: rest))).Nodup:=by
+     intro ds hds
+     induction ds with
+     | nil=>exact List.nodup_nil
+     | cons d ds ihd =>
+       obtain ⟨hdnot,hndds⟩:=List.nodup_cons.mp hds
+       rw [List.flatMap_cons]
+       refine nodup_append (nodup_map (fun a b h=>by simpa using h) ihn) (ihd hndds) ?_
+       intro u hu1 hu2
+       rw [List.mem_map] at hu1
+       rw [List.mem_flatMap] at hu2
+       obtain ⟨_,_,rfl⟩:=hu1
+       obtain ⟨d',hd',hu2'⟩:=hu2
+       rw [List.mem_map] at hu2'
+       obtain ⟨_,_,heq⟩:=hu2'
+       exact hdnot ((List.cons.inj heq).1 ▸ hd')
+   exact hfm (List.range 11) (List.nodup_range (n:=11))
+theorem boxSum_mul_histOf (k : Nat) (ws : List (List Nat))
+   (hws : ∀ w ∈ ws,ValidCoord k w) (phi : List Nat→ Nat) :
+   boxSum k (fun u=>histOf ws u * phi u)=(ws.map phi).sum:=by
+ induction ws with
+ | nil =>
+   have h0 : ∀ u,ValidCoord k u→ histOf [] u * phi u=0:=fun _ _=>Nat.zero_mul _
+   exact (boxSum_congr k h0).trans (boxSum_zero_fn k)
+ | cons w ws ih =>
+   have hw:=hws w List.mem_cons_self
+   have hrest : ∀ x ∈ ws,ValidCoord k x:=fun x hx=>hws x (List.mem_cons_of_mem w hx)
+   have hstep : ∀ u,ValidCoord k u→
+       histOf (w :: ws) u * phi u=histOf ws u * phi u + (if w=u then phi u else 0):=by
+     intro u _
+     unfold histOf
+     simp only [List.filter_cons]
+     by_cases heq : w=u
+     · subst heq
+       simp only [beq_self_eq_true,if_true,List.length_cons]
+       rw [Nat.add_mul,Nat.one_mul]
+     · simp [heq]
+   rw [boxSum_congr k hstep,boxSum_add,ih hrest]
+   have hunit : boxSum k (fun u=>if w=u then phi u else 0)=phi w:=by
+     have hgen : ∀ (xs : List (List Nat)),xs.Nodup→
+         (xs.map (fun u=>if w=u then phi u else 0)).sum=if w ∈ xs then phi w else 0:=by
+       intro xs hnd
+       induction xs with
+       | nil=>simp
+       | cons x xs ihx =>
+         obtain ⟨hxnot,hndxs⟩:=List.nodup_cons.mp hnd
+         simp only [List.map_cons,List.sum_cons,ihx hndxs]
+         by_cases hwx : w=x
+         · subst hwx; simp [hxnot]
+         · simp [hwx]
+     rw [boxSum,hgen (box k) (box_nodup k),if_pos ((mem_box_iff k w).mpr hw)]
+   rw [hunit]
+   simp only [List.map_cons,List.sum_cons]
+   omega
+end A156.GuardedRoots
+end
+section
+namespace A156.RootProj
+open A156.GuardedRoots A156.Fts
+def natAbsDiff (a b : Nat) : Nat :=
+ if a ≤ b then b - a else a - b
+theorem natAbsDiff_eq_int (a b : Nat) :
+  natAbsDiff a b=Int.natAbs ((a : Int) - (b : Int)):=by
+ unfold natAbsDiff
+ split <;> omega
+theorem natAbsDiff_zero_right (a : Nat) : natAbsDiff a 0=a:=by
+ unfold natAbsDiff; split <;> omega
+theorem natAbsDiff_zero_left (b : Nat) : natAbsDiff 0 b=b:=by
+ unfold natAbsDiff; split <;> omega
+def max11 (f : Nat→ Nat) : Nat :=
+ max (f 0) (max (f 1) (max (f 2) (max (f 3) (max (f 4)
+  (max (f 5) (max (f 6) (max (f 7) (max (f 8) (max (f 9) (f 10))))))))))
+private theorem le_max_r1 {a b c : Nat} (h : a ≤ c) : a ≤ max b c :=
+  Nat.le_trans h (Nat.le_max_right b c)
+theorem le_max11 (f : Nat→ Nat) {d : Nat} (hd : d ≤ 10) : f d ≤ max11 f:=by
+  unfold max11
+  match d with
+  | 0=>exact Nat.le_max_left _ _
+  | 1=>exact le_max_r1 (Nat.le_max_left _ _)
+  | 2=>exact le_max_r1 (le_max_r1 (Nat.le_max_left _ _))
+  | 3=>exact le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _)))
+  | 4=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _))))
+  | 5=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _)))))
+  | 6=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _))))))
+  | 7=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _)))))))
+  | 8=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _))))))))
+  | 9=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_left _ _)))))))))
+  | 10=>exact le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (le_max_r1 (Nat.le_max_right _ _)))))))))
+  | n + 11=>exfalso; omega
+def maxLeafVal (x : Nat) : Nat :=
+ max11 (fun d=>unpack x d)
+def maxLeafDiff (x y : Nat) : Nat :=
+ max11 (fun d=>natAbsDiff (unpack x d) (unpack y d))
+def maxTreeVal : (k : Nat)→ DTree k→ Nat
+ | 0,v=>maxLeafVal v
+ | _ + 1,none=>0
+ | k + 1,some cs=>max11 (fun d=>maxTreeVal k (cs.get d))
+def maxDiffTree : (k : Nat)→ DTree k→ DTree k→ Nat
+ | 0,v0,v1=>maxLeafDiff v0 v1
+ | _ + 1,none,none=>0
+ | k + 1,some c0,none=>maxTreeVal (k + 1) (some c0)
+ | k + 1,none,some c1=>maxTreeVal (k + 1) (some c1)
+ | k + 1,some c0,some c1=>max11 (fun d=>maxDiffTree k (c0.get d) (c1.get d))
+theorem sem_le_maxTreeVal : ∀ (k : Nat) {t : DTree k} {f : List Nat→ Nat},
+    Sem t f→ ∀ u,ValidCoord k u→ f u ≤ maxTreeVal k t
+  | 0,v,f,⟨hbd,hv⟩,u,hu=>by
+    obtain ⟨d,hd,rfl⟩:=(validCoord_zero_iff u).mp hu
+    dsimp only [maxTreeVal,maxLeafVal]
+    have hup : unpack v d=f [d]:=by rw [hv]; exact unpack_pack (fun j=>f [j]) hbd hd
+    rw [← hup]
+    exact le_max11 (fun j=>unpack v j) hd
+  | k + 1,none,f,h0,u,hu=>by
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    rw [h0 d ds hd hds]
+    exact Nat.zero_le _
+  | k + 1,some cs,f,hnode,u,hu=>by
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    exact Nat.le_trans (sem_le_maxTreeVal k (hnode d hd) ds hds) (le_max11 (fun j=>maxTreeVal k (cs.get j)) hd)
+theorem sem_maxDiffTree : ∀ (k : Nat) {t0 t1 : DTree k} {f0 f1 : List Nat→ Nat},
+    Sem t0 f0→ Sem t1 f1→ ∀ u,ValidCoord k u→
+      natAbsDiff (f0 u) (f1 u) ≤ maxDiffTree k t0 t1
+  | 0,v0,v1,f0,f1,⟨hbd0,hv0⟩,⟨hbd1,hv1⟩,u,hu=>by
+    obtain ⟨d,hd,rfl⟩:=(validCoord_zero_iff u).mp hu
+    dsimp only [maxDiffTree,maxLeafDiff]
+    have hup0 : unpack v0 d=f0 [d]:=by rw [hv0]; exact unpack_pack (fun j=>f0 [j]) hbd0 hd
+    have hup1 : unpack v1 d=f1 [d]:=by rw [hv1]; exact unpack_pack (fun j=>f1 [j]) hbd1 hd
+    rw [← hup0,← hup1]
+    exact le_max11 (fun j=>natAbsDiff (unpack v0 j) (unpack v1 j)) hd
+  | k + 1,none,none,f0,f1,h0,h1,u,hu=>by
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    rw [h0 d ds hd hds,h1 d ds hd hds]
+    exact Nat.zero_le _
+  | k + 1,some c0,none,f0,f1,h0,h1,u,hu=>by
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    rw [h1 d ds hd hds,natAbsDiff_zero_right]
+    exact sem_le_maxTreeVal (k + 1) h0 (d :: ds) hu
+  | k + 1,none,some c1,f0,f1,h0,h1,u,hu=>by
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    rw [h0 d ds hd hds,natAbsDiff_zero_left]
+    exact sem_le_maxTreeVal (k + 1) h1 (d :: ds) hu
+  | k + 1,some c0,some c1,f0,f1,hn0,hn1,u,hu=>by
+    obtain ⟨d,ds,hd,hds,rfl⟩:=(validCoord_succ_iff k u).mp hu
+    exact Nat.le_trans (sem_maxDiffTree k (hn0 d hd) (hn1 d hd) ds hds)
+      (le_max11 (fun j=>maxDiffTree k (c0.get j) (c1.get j)) hd)
+def hist4 (g : Fin 2) : DTree 3 :=
+ buildHist 3 ((fastBook g).map (proj [0,1,2,3]))
+def evalGuardFrom4 (h4_0 h4_1 : DTree 3) : List Nat :=
+ let h3_0:=dropAt 2 3 h4_0
+ let h3_1:=dropAt 2 3 h4_1
+ let h2_0:=dropAt 1 2 h3_0
+ let h2_1:=dropAt 1 2 h3_1
+ let h1_0:=dropAt 0 1 h2_0
+ let h1_1:=dropAt 0 1 h2_1
+ let d1:=maxDiffTree 0 (suffixTree 0 17 h1_0) (suffixTree 0 17 h1_1)
+ let d2:=maxDiffTree 1 (suffixTree 1 17 h2_0) (suffixTree 1 17 h2_1)
+ let d3:=maxDiffTree 2 (suffixTree 2 17 h3_0) (suffixTree 2 17 h3_1)
+ let d4:=maxDiffTree 3 (suffixTree 3 17 h4_0) (suffixTree 3 17 h4_1)
+ [0,d1,d2,d3,d4]
+def evalGuardBounds : List Nat :=
+ evalGuardFrom4 (hist4 0) (hist4 1)
+def guardBound (d : Nat) : Nat :=
+ ([0,0,0,0,21]).getD d 0
+def guardEps : Nat :=
+ 32 * guardBound 0 + 16 * guardBound 1 + 8 * guardBound 2 + 4 * guardBound 3 + 2 * guardBound 4
+end A156.RootProj
+end
+section
+namespace A156.RootProj
+open A156.GuardedRoots
+def beqVec11 {α : Type} (eq : α → α → Bool) (a b : Vec11 α) : Bool :=
+  eq a.v0 b.v0 && eq a.v1 b.v1 && eq a.v2 b.v2 && eq a.v3 b.v3 &&
+  eq a.v4 b.v4 && eq a.v5 b.v5 && eq a.v6 b.v6 && eq a.v7 b.v7 &&
+  eq a.v8 b.v8 && eq a.v9 b.v9 && eq a.v10 b.v10
+theorem beqVec11_eq {α : Type} {eq : α → α → Bool} (heq : ∀ x y,eq x y=true→ x=y)
+    (a b : Vec11 α) (h : beqVec11 eq a b=true) : a=b:=by
+  cases a; cases b
+  simp only [beqVec11,Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩,h7⟩,h8⟩,h9⟩,h10⟩:=h
+  rw [heq _ _ h0,heq _ _ h1,heq _ _ h2,heq _ _ h3,heq _ _ h4,heq _ _ h5,
+      heq _ _ h6,heq _ _ h7,heq _ _ h8,heq _ _ h9,heq _ _ h10]
+def beqTree : (k : Nat)→ DTree k→ DTree k→ Bool
+ | 0,a,b=>a == b
+ | _ + 1,none,none=>true
+ | _ + 1,some _,none=>false
+ | _ + 1,none,some _=>false
+ | k + 1,some a,some b=>beqVec11 (beqTree k) a b
+theorem beqTree_eq : ∀ (k : Nat) (a b : DTree k),beqTree k a b=true→ a=b
+ | 0,a,b,h=>beq_iff_eq.mp h
+ | _ + 1,none,none,_=>rfl
+ | _ + 1,some _,none,h=>by simp [beqTree] at h
+ | _ + 1,none,some _,h=>by simp [beqTree] at h
+ | k + 1,some a,some b,h=>congrArg some (beqVec11_eq (beqTree_eq k) a b h)
+private def litH4_0_a0_b0 : DTree 1:=some ⟨0xc0030008002000800100080010008002,0xc004000c002000800100040000004002,0x80020008001000400200080020008003,0x80020004004000c00300080010004002,0x40020004003000c00400100020008003,0x40020004003000c00400100040010002,0x100040020008003000c0040010005,0x100040010004003000c0040010002,0x100040020008003000c004,0,0⟩
+private def litH4_0_a0_b1 : DTree 1:=some ⟨0xc0030010003001000200080020008003,0xc002000c001000800200080010008003,0x80020008000000400200080020008004,0x80020008001001000300080020008004,0x40010008002000c00300100040010005,0x40000008001000c00200100020014005,0x40010008002000c0030010004,0x10004002000c0030010002,0x40010008002000c003,0,0⟩
+private def litH4_0_a0_b2 : DTree 1:=some ⟨0x8003000c004001000500140030008003,0x80030008003000c00300080020008003,0x40020008002000800300080020010004,0x400200080020008002000c0040010004,0x100040020008002000c0030010005,0x1000400200080020008002000c005,0x100040020008003000c004,0x20008003000c002,0x100040020008003,0,0⟩
+private def litH4_0_a0_b3 : DTree 1:=some ⟨0x8002000c003001000400140050010004,0x8002000c00300100030010005000c004,0x40010008002000800200100040014005,0x40010008002000800200080030010005,0x4001000800200080030010004,0x1000800100080020010004,0x40010008002000c003,0x8002000c002,0x40010008002,0,0⟩
+private def litH4_0_a0_b4 : DTree 1:=some ⟨0x40020008003000c00400100050014004,0x40020008003000800200100050014004,0x100040020008003000c0040010005,0x10004002000800200040020010005,0x100040020008003000c004,0x400200080020008003,0x100040020008003,0x20008002,0x10004002,0,0⟩
+private def litH4_0_a0_b5 : DTree 1:=some ⟨0x40010008002000c00300100040014005,0x400100080010008001000c0040014005,0x40010008002000c0030010004,0x4001000800100080010010004,0x40010008002000c003,0x100080020008002,0x40010008002,0x10008001,0x4001,0,0⟩
+private def litH4_0_a0_b6 : DTree 1:=some ⟨0x100040020008003000c0040010005,0x10004001000800200040030010005,0x100040020008003000c004,0x40020004003000c002,0x100040020008003,0x100040020004001,0x10004002,0x2,0x1,0,0⟩
+private def litH4_0_a0_b7 : DTree 1:=some ⟨0x40010008002000c0030010004,0x10008002000c003000c002,0x40010008002000c003,0x100080020008002,0x40010008002,0x8002,0x4001,0x1,0,0,0⟩
+private def litH4_0_a0 : DTree 2:=some ⟨litH4_0_a0_b0,litH4_0_a0_b1,litH4_0_a0_b2,litH4_0_a0_b3,litH4_0_a0_b4,litH4_0_a0_b5,litH4_0_a0_b6,litH4_0_a0_b7,none,none,none⟩
+private def litH4_0_a1_b0 : DTree 1:=some ⟨0xc0040010004001400200080020008002,0x80030004002000c00200080020008003,0x80030004002000400200080020008003,0x40020008001000800200080020010004,0x40020008002000c004000c003000c004,0x100040020008003000c0040010005,0x10004003000c004000c005,0x100040020008003000c004,0x400200080030008002,0,0⟩
+private def litH4_0_a1_b1 : DTree 1:=some ⟨0xc0030010004000c00400080030008003,0x80020004000000400200080020008004,0x80010004001000400100080020008004,0x4001000400000040000004002000c005,0x40010008000000800100080010008004,0x400100040000008002000c004,0x1000800100080010008004,0x40010008002000c003,0x8002000c002,0,0⟩
+private def litH4_0_a1_b2 : DTree 1:=some ⟨0x8003000c003000c004000c0020010003,0x4002000000100000010008002000c004,0x4002000400000000020004002000c003,0x10000001000000100000010008005,0x100040020004004,0x1000000100000010000004,0x40020004002,0x20008001,0x40020008001,0,0⟩
+private def litH4_0_a1_b3 : DTree 1:=some ⟨0x8002000c00300080020010005000c004,0x4001000400000040000008002000c005,0x40010004000000000100080010008004,0x4001000000000040000008004,0x8003,0x3,0x1,0x4000,0x10008001,0,0⟩
+private def litH4_0_a1_b4 : DTree 1:=some ⟨0x400200080020004002000c0050014004,0x1000400100000010004002000c005,0x10004001000000000000020004005,0x1000000000000010000004,0x1000000000000000000002,0x1,0x1,0x1,0x4001,0,0⟩
+private def litH4_0_a1_b5 : DTree 1:=some ⟨0x400100080020008001000c0030014005,0x4001000800000040010010004,0x4001000400000000000008004,0x400000000000004003,0x1,0,0x40000004000,0x4001,0x1,0,0⟩
+private def litH4_0_a1_b6 : DTree 1:=some ⟨0x10000001000400300080040010004,0x100040020004003000c004,0x1000400000000010004003,0x1,0,0x10000000,0x2,0x1,0,0,0⟩
+private def litH4_0_a1_b7 : DTree 1:=some ⟨0x8001000c002000c001,0x40010008002000c002,0x400100080010008000,0x10004000,0x40000004000,0x4001,0x1,0,0,0,0⟩
+private def litH4_0_a1 : DTree 2:=some ⟨litH4_0_a1_b0,litH4_0_a1_b1,litH4_0_a1_b2,litH4_0_a1_b3,litH4_0_a1_b4,litH4_0_a1_b5,litH4_0_a1_b6,litH4_0_a1_b7,none,none,none⟩
+private def litH4_0_a2_b0 : DTree 1:=some ⟨0x8003000c00400100050010002000c003,0x8003000c002000800300080020008003,0x4002000800200040020008003000c004,0x40020008002000400200080020010004,0x10004002000400200080020010005,0x1000400200080020008002000c005,0x100040020008003000c004,0x40010008003000c002,0x100040020008003,0,0⟩
+private def litH4_0_a2_b1 : DTree 1:=some ⟨0x8002000c0030008003000c003000c004,0x80020004000000800100080020008004,0x40010004000000400000040020008005,0x40010004000000000100080010008003,0x4000000400000040000008004,0x40010008003,0x400000000000004002,0x80010008002,0x40010008002,0,0⟩
+private def litH4_0_a2_b2 : DTree 1:=some ⟨0x40020008002000400100080040014004,0x4002000400000000020004002000c003,0x10000001000000100000010008005,0x10000000000000000000010004004,0x1000000000000000000004,0x2,0,0,0x10004001,0,0⟩
+private def litH4_0_a2_b3 : DTree 1:=some ⟨0x40010008002000800100080030014005,0x40010008000000000100040010008004,0x4000000400000000000008004,0x8003,0x3,0,0,0,0x4001,0,0⟩
+private def litH4_0_a2_b4 : DTree 1:=some ⟨0x10004002000800200040030010005,0x10004000000000000000010004004,0x1000000000000000000003,0x1000000000000000000002,0,0,0,0,0x1,0,0⟩
+private def litH4_0_a2_b5 : DTree 1:=some ⟨0x4001000800200080020010004,0x100000000008003,0x2,0,0,0,0,0x4000,0,0,0⟩
+private def litH4_0_a2_b6 : DTree 1:=some ⟨0x100040010004000000c001,0x1,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a2_b7 : DTree 1:=some ⟨0x4000,0x10004000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a2 : DTree 2:=some ⟨litH4_0_a2_b0,litH4_0_a2_b1,litH4_0_a2_b2,litH4_0_a2_b3,litH4_0_a2_b4,litH4_0_a2_b5,litH4_0_a2_b6,litH4_0_a2_b7,none,none,none⟩
+private def litH4_0_a3_b0 : DTree 1:=some ⟨0x8003000c00400100050014004000c003,0x40020008003000c00400100040014004,0x40020008003000800200080040014004,0x100040020004002000c0030010005,0x4002000400200040020008005,0x100040020008002000c004,0x40020004002000c003,0x100040020008003,0x40020008001,0,0⟩
+private def litH4_0_a3_b1 : DTree 1:=some ⟨0x8002000c003000c00200100050010003,0x40010008000000400000080020010005,0x40010000000000400000080010008004,0x4000000400000000000008004,0x8003,0,0x1,0x40010008001,0x10008001,0,0⟩
+private def litH4_0_a3_b2 : DTree 1:=some ⟨0x40020008002000400200040030014004,0x10004001000000100000010008005,0x4000000000000000000004004,0x1000000000000000000002,0x2,0x1,0,0,0x2,0,0⟩
+private def litH4_0_a3_b3 : DTree 1:=some ⟨0x4001000800100080010008001000c005,0x4000000400000000000004004,0x2,0x400000040000000000,0x4001,0,0,0,0x4000,0,0⟩
+private def litH4_0_a3_b4 : DTree 1:=some ⟨0x100000010004003000c0010008004,0x2,0x1,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a3_b5 : DTree 1:=some ⟨0x200040000000000,0,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a3_b6 : DTree 1:=some ⟨0,0x40000000000,0x10000000,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a3_b7 : DTree 1:=some ⟨0,0x4000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a3 : DTree 2:=some ⟨litH4_0_a3_b0,litH4_0_a3_b1,litH4_0_a3_b2,litH4_0_a3_b3,litH4_0_a3_b4,litH4_0_a3_b5,litH4_0_a3_b6,litH4_0_a3_b7,none,none,none⟩
+private def litH4_0_a4_b0 : DTree 1:=some ⟨0x40020008003000c00400100050014004,0x40020008003000c00200100050010004,0x10004002000800200080040010005,0x4002000400200040020010005,0x1000400200080010008004,0x400200080020008003,0x100040020008003,0x40020008001,0x10004002,0,0⟩
+private def litH4_0_a4_b1 : DTree 1:=some ⟨0x40010008002000c00100100040014005,0x40010004001000000000080010008005,0x4000000400000000000008004,0x4003,0,0,0x40000000000,0x10004001,0x4001,0,0⟩
+private def litH4_0_a4_b2 : DTree 1:=some ⟨0x1000400200040030004003000c005,0x10000000000000000000000004004,0x2,0,0,0,0x10000000,0x10004000,0x1,0,0⟩
+private def litH4_0_a4_b3 : DTree 1:=some ⟨0x40000008002000c0000008004,0x40000000001,0x400000000000000000,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a4_b4 : DTree 1:=some ⟨0x400100040010000001,0,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a4_b5 : DTree 1:=some ⟨0x10000000,0x40000000000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a4_b6 : DTree 1:=some ⟨0x10000000,0x4000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a4_b7 : DTree 1:=some ⟨0,0x10004000,0x4000,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a4 : DTree 2:=some ⟨litH4_0_a4_b0,litH4_0_a4_b1,litH4_0_a4_b2,litH4_0_a4_b3,litH4_0_a4_b4,litH4_0_a4_b5,litH4_0_a4_b6,litH4_0_a4_b7,none,none,none⟩
+private def litH4_0_a5_b0 : DTree 1:=some ⟨0x40020008003000c00300100050014002,0x100040020008003000c0040010005,0x10000002000400200040040010005,0x100040020000003000c004,0x400200040010004003,0x100040020008002,0x40020004002,0x10004002,0x4001,0,0⟩
+private def litH4_0_a5_b1 : DTree 1:=some ⟨0x400100080010004001000c0030014005,0x400100040000000000000c004,0x2,0,0,0x40000000000,0x40010004001,0x4001,0x1,0,0⟩
+private def litH4_0_a5_b2 : DTree 1:=some ⟨0x10000000000000000040020008003,0x1,0x100000000000000,0x100000000000000,0x100000000000000,0x10000002,0x10000001,0x1,0,0,0⟩
+private def litH4_0_a5_b3 : DTree 1:=some ⟨0x100040000000000,0,0,0,0x40000004000,0x4001,0x1,0,0,0,0⟩
+private def litH4_0_a5_b4 : DTree 1:=some ⟨0,0,0,0x10000001,0,0,0,0,0,0,0⟩
+private def litH4_0_a5_b5 : DTree 1:=some ⟨0x40010000000,0x40010004000,0x10004000,0x1,0,0,0,0,0,0,0⟩
+private def litH4_0_a5_b6 : DTree 1:=some ⟨0x10004000,0x10004000,0x10000001,0x1,0,0,0,0,0,0,0⟩
+private def litH4_0_a5_b7 : DTree 1:=some ⟨0x10004000,0x4001,0x4000,0,0,0,0,0,0,0,0⟩
+private def litH4_0_a5 : DTree 2:=some ⟨litH4_0_a5_b0,litH4_0_a5_b1,litH4_0_a5_b2,litH4_0_a5_b3,litH4_0_a5_b4,litH4_0_a5_b5,litH4_0_a5_b6,litH4_0_a5_b7,none,none,none⟩
+def litH4_0 : DTree 3:=some ⟨litH4_0_a0,litH4_0_a1,litH4_0_a2,litH4_0_a3,litH4_0_a4,litH4_0_a5,none,none,none,none,none⟩
+private def litH4_1_a0_b0 : DTree 1:=some ⟨0x10004000c002000400100000010008002,0xc0020004001000800200040020008003,0xc0030008002000800200040010004002,0x80020004002000800300080020008003,0x80010008003001000300100020008002,0x40010008002000c00300100040010004,0x40010008002000c00300100030010002,0x40010008002000c0030010004,0x40010008002000c0030010000,0,0⟩
+private def litH4_1_a0_b1 : DTree 1:=some ⟨0xc0040010004000c00200080020008002,0x80030008001000800200080020008003,0x80020004002000400200080020008003,0x4002000400300080040008002000c004,0x40020008002000c004000c0040010004,0x100040020008003000c0040010005,0x400100040030008004000c005,0x100040020008003000c004,0x40020008003000c001,0,0⟩
+private def litH4_1_a0_b2 : DTree 1:=some ⟨0xc00300100040014005000c0020008003,0x80020004001001000300100020008004,0x80020008002000800300080030008004,0x400100080020008002000c0030014005,0x40010008001000800100080030014005,0x40010008002000c0030010004,0x800200080020010004,0x40010008002000c003,0x10008002000c001,0,0⟩
+private def litH4_1_a0_b3 : DTree 1:=some ⟨0x8003000c00400100050014004000c003,0x40020008003000c00400100050014004,0x400200080030008002000c0040014004,0x100040020008002000c0040010005,0x10004002000400200040020010005,0x100040020008003000c004,0x1000400200040020008003,0x100040020008003,0x40020008001,0,0⟩
+private def litH4_1_a0_b4 : DTree 1:=some ⟨0x8002000c00300100040014004000c003,0x40010008002000c00300100040014005,0x40010008002000c00100080030014005,0x40010008002000c0030010004,0x1000800100080020010004,0x40010008002000c003,0x10004002000c002,0x40010008002,0x10008001,0,0⟩
+private def litH4_1_a0_b5 : DTree 1:=some ⟨0x40020008003000c00400100050010002,0x100040020008003000c0040010005,0x10004002000800200040020010005,0x100040020008003000c004,0x40020004002000c003,0x100040020008003,0x40020004002,0x10004002,0x4001,0,0⟩
+private def litH4_1_a0_b6 : DTree 1:=some ⟨0x40010004002000c00200100040014002,0x40010008002000c0030010004,0x1000800100080030010003,0x40010008002000c003,0x100080020008002,0x40010008002,0x8002,0x4001,0x1,0,0⟩
+private def litH4_1_a0_b7 : DTree 1:=some ⟨0x100040010008003000c0030010002,0x100040020008003000c004,0x400200080030008002,0x100040020008003,0x20008002,0x10004002,0x2,0x1,0,0,0⟩
+private def litH4_1_a0 : DTree 2:=some ⟨litH4_1_a0_b0,litH4_1_a0_b1,litH4_1_a0_b2,litH4_1_a0_b3,litH4_1_a0_b4,litH4_1_a0_b5,litH4_1_a0_b6,litH4_1_a0_b7,none,none,none⟩
+private def litH4_1_a1_b0 : DTree 1:=some ⟨0xc003001000300100030008002000c003,0xc0030008001000800200080020008003,0x80020008000000800200080020008004,0x80020008002000c00100080020008004,0x40010008002000c0030010003000c005,0x40010008002000c002000c0020010005,0x40010008002000c0030010004,0x40000004002000c0030010002,0x40010008002000c003,0,0⟩
+private def litH4_1_a1_b1 : DTree 1:=some ⟨0x8003000c003000c0040010003000c003,0x80020004002000400200080020008002,0x4002000400100000010008002000c004,0x4002000000000000020004002000c004,0x10004002000000200040020008005,0x10000001000400200040020004005,0x100040010004002000c004,0x20008002000c003,0x100040020008003,0,0⟩
+private def litH4_1_a1_b2 : DTree 1:=some ⟨0x8002000800200100030010004000c004,0x80020004001000000100080020008003,0x4001000400000040000004002000c005,0x40010000000000000100040010008004,0x4000000400000040000008004,0x10008004,0x400000040000004003,0x100080010004000,0x40010008002,0,0⟩
+private def litH4_1_a1_b3 : DTree 1:=some ⟨0x40020008003000800200100050014004,0x4002000000000040020004002000c004,0x10004001000000100000020008005,0x10000000000000000040020004004,0x10000004,0x3,0x1,0x4000,0x10004002,0,0⟩
+private def litH4_1_a1_b4 : DTree 1:=some ⟨0x40010008002000800100100040014005,0x40010008000000000100080010008005,0x4000000000000040010010004,0x4001000000000000000008002,0x3,0x1,0x1,0x40000000000,0x4001,0,0⟩
+private def litH4_1_a1_b5 : DTree 1:=some ⟨0x100040020008003000c0040010005,0x10004002000400000040020004005,0x1000000100000010008004,0x1000000000000000000004,0x1,0,0x2,0x2,0x1,0,0⟩
+private def litH4_1_a1_b6 : DTree 1:=some ⟨0x40010008002000c0030010004,0x400100080010004002000c004,0x40000000000000c003,0x1,0,0x4000,0x4001,0x1,0,0,0⟩
+private def litH4_1_a1_b7 : DTree 1:=some ⟨0x100040010008003000c001,0x400200040030008002,0x100040020008001,0x10004000,0x4001,0x2,0x1,0,0,0,0⟩
+private def litH4_1_a1 : DTree 2:=some ⟨litH4_1_a1_b0,litH4_1_a1_b1,litH4_1_a1_b2,litH4_1_a1_b3,litH4_1_a1_b4,litH4_1_a1_b5,litH4_1_a1_b6,litH4_1_a1_b7,none,none,none⟩
+private def litH4_1_a2_b0 : DTree 1:=some ⟨0xc0030010004001400500080020008003,0x8002000c0020008002000c0020008004,0x80020008001000800200080030008004,0x40010008001000800200080020010005,0x4001000800200080010008001000c005,0x40010008002000c0030010004,0x1000800100080020010004,0x40010008002000c003,0x10008002000c001,0,0⟩
+private def litH4_1_a2_b1 : DTree 1:=some ⟨0x8003000c0030008004000c002000c003,0x40020000001000000200080020010004,0x40020000000000000200040020008004,0x10004001000000100000010008005,0x10000000000000000040020004004,0x1000000100000010000004,0x400000000000004002,0x100040020008001,0x40020008001,0,0⟩
+private def litH4_1_a2_b2 : DTree 1:=some ⟨0x8002000800200080020008003000c004,0x4001000400000040000004002000c005,0x40010000000000000000080010008004,0x4000000000000000000008004,0x8003,0x2,0,0,0x10008000,0,0⟩
+private def litH4_1_a2_b3 : DTree 1:=some ⟨0x40020008002000400200080030014004,0x10004001000000100000020008005,0x10000000000000000040000004005,0x1000000000000000000004,0x1000000000000000000002,0,0,0,0x4001,0,0⟩
+private def litH4_1_a2_b4 : DTree 1:=some ⟨0x40010008001000800100080010014005,0x4000000400000000000008004,0x4003,0x3,0,0,0,0,0x1,0,0⟩
+private def litH4_1_a2_b5 : DTree 1:=some ⟨0x10004002000400100040040010003,0x1000000000000000004004,0x2,0,0,0,0,0x1,0,0,0⟩
+private def litH4_1_a2_b6 : DTree 1:=some ⟨0x400000040020008002,0x1,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a2_b7 : DTree 1:=some ⟨0x40000000000,0x10004000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a2 : DTree 2:=some ⟨litH4_1_a2_b0,litH4_1_a2_b1,litH4_1_a2_b2,litH4_1_a2_b3,litH4_1_a2_b4,litH4_1_a2_b5,litH4_1_a2_b6,litH4_1_a2_b7,none,none,none⟩
+private def litH4_1_a3_b0 : DTree 1:=some ⟨0x8002000c003001000400140050010004,0x8002000c003000c00300100040010004,0x40010008002000800100100040014005,0x40010008002000800100080020010005,0x4001000800100040020010004,0x100080010008002000c004,0x40010008002000c003,0x8002000c002,0x40010008002,0,0⟩
+private def litH4_1_a3_b1 : DTree 1:=some ⟨0x40020008003000c003000c0050014004,0x4002000400100040020004002000c004,0x10004001000000100000010008005,0x20004005,0x1000000000000010000003,0,0x1,0x20004002,0x10004002,0,0⟩
+private def litH4_1_a3_b2 : DTree 1:=some ⟨0x40010008002000800000080030014005,0x40010000000000000000080010008005,0x4000000000000000000004004,0x4000000000000000000004001,0x4001,0x1,0,0,0x4001,0,0⟩
+private def litH4_1_a3_b3 : DTree 1:=some ⟨0x10004002000400200040020010005,0x10000000000000000000010004004,0x2,0x2,0x100000000000001,0,0,0,0x1,0,0⟩
+private def litH4_1_a3_b4 : DTree 1:=some ⟨0x40010008002000c000000c004,0x40000000001,0x40000000000,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a3_b5 : DTree 1:=some ⟨0x200000010000000,0,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a3_b6 : DTree 1:=some ⟨0,0x40000000000,0x40000000000,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a3_b7 : DTree 1:=some ⟨0,0x4000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a3 : DTree 2:=some ⟨litH4_1_a3_b0,litH4_1_a3_b1,litH4_1_a3_b2,litH4_1_a3_b3,litH4_1_a3_b4,litH4_1_a3_b5,litH4_1_a3_b6,litH4_1_a3_b7,none,none,none⟩
+private def litH4_1_a4_b0 : DTree 1:=some ⟨0x8002000c002001000400140050010002,0x40010008002000c00300100040014005,0x40010008001000800100080030014005,0x4001000800200080020010004,0x800200080010008004,0x40010008002000c003,0x10008002000c001,0x40010008002,0x10008001,0,0⟩
+private def litH4_1_a4_b1 : DTree 1:=some ⟨0x400200080030004002000c0050014004,0x10004002000000100000020008005,0x4000000000000000010004005,0x1000000000000000000003,0,0,0x10000000,0x10004001,0x4001,0,0⟩
+private def litH4_1_a4_b2 : DTree 1:=some ⟨0x4001000800200080010008001000c005,0x4000000000000000000004004,0x4001,0,0,0,0x10000000,0x4001,0x1,0,0⟩
+private def litH4_1_a4_b3 : DTree 1:=some ⟨0x10000001000400200040010008005,0x100000000000001,0x100000000000000,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a4_b4 : DTree 1:=some ⟨0x100080010000001,0,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a4_b5 : DTree 1:=some ⟨0x40000000000,0x40000000000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a4_b6 : DTree 1:=some ⟨0x10000000,0x4000,0,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a4_b7 : DTree 1:=some ⟨0,0x10004000,0x4000,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a4 : DTree 2:=some ⟨litH4_1_a4_b0,litH4_1_a4_b1,litH4_1_a4_b2,litH4_1_a4_b3,litH4_1_a4_b4,litH4_1_a4_b5,litH4_1_a4_b6,litH4_1_a4_b7,none,none,none⟩
+private def litH4_1_a5_b0 : DTree 1:=some ⟨0x40010008002000c00300100040014005,0x400100040020008001000c0040014005,0x40010008002000c0030010004,0x400000080010008001000c004,0x400100040010008003,0x100080010008002,0x40010008002,0x10008001,0x4001,0,0⟩
+private def litH4_1_a5_b1 : DTree 1:=some ⟨0x10004002000400300080040010005,0x10000001000400100000000004005,0x1000000000000000000001,0,0,0x1,0x10004002,0x2,0x1,0,0⟩
+private def litH4_1_a5_b2 : DTree 1:=some ⟨0x4001000000100040000008003,0x1,0x40000000000,0x40000000000,0x40000000000,0x40000004001,0x4001,0x4000,0,0,0⟩
+private def litH4_1_a5_b3 : DTree 1:=some ⟨0x400000000000000001,0,0,0,0x10000001,0x10000001,0x1,0,0,0,0⟩
+private def litH4_1_a5_b4 : DTree 1:=some ⟨0,0,0,0x10004000,0,0,0,0,0,0,0⟩
+private def litH4_1_a5_b5 : DTree 1:=some ⟨0x20000000,0x20004000,0x10004000,0x10000000,0,0,0,0,0,0,0⟩
+private def litH4_1_a5_b6 : DTree 1:=some ⟨0x10004000,0x10004000,0x4001,0x4000,0,0,0,0,0,0,0⟩
+private def litH4_1_a5_b7 : DTree 1:=some ⟨0x10004000,0x10004000,0x1,0,0,0,0,0,0,0,0⟩
+private def litH4_1_a5 : DTree 2:=some ⟨litH4_1_a5_b0,litH4_1_a5_b1,litH4_1_a5_b2,litH4_1_a5_b3,litH4_1_a5_b4,litH4_1_a5_b5,litH4_1_a5_b6,litH4_1_a5_b7,none,none,none⟩
+def litH4_1 : DTree 3:=some ⟨litH4_1_a0,litH4_1_a1,litH4_1_a2,litH4_1_a3,litH4_1_a4,litH4_1_a5,none,none,none,none,none⟩
+end A156.RootProj
+end
+section
+namespace A156.RootProj
+theorem hist4_zero_eq : hist4 0=litH4_0 :=
+ beqTree_eq 3 (hist4 0) litH4_0 (by decide +kernel)
+end A156.RootProj
+end
+section
+namespace A156.RootProj
+theorem hist4_one_eq : hist4 1=litH4_1 :=
+ beqTree_eq 3 (hist4 1) litH4_1 (by decide +kernel)
+end A156.RootProj
+end
+section
+namespace A156.RootProj
+theorem evalGuardLit_eq : evalGuardFrom4 litH4_0 litH4_1=[0,0,0,0,21]:=by
+ decide +kernel
+theorem evalGuardBounds_eq : evalGuardBounds=[0,0,0,0,21]:=by
+ unfold evalGuardBounds
+ rw [hist4_zero_eq,hist4_one_eq]
+ exact evalGuardLit_eq
+end A156.RootProj
+end
+section
+namespace A156.Root17.Hist1D
+open A156.GuardedRoots
+def hist1DPack (ws : List (List Nat)) (d : Nat) : Nat :=
+ ws.foldl (fun acc w=>acc + powB (w.getD d 0)) 0
+def hist1DTripleFast (ws : List (List Nat)) : Nat × Nat × Nat :=
+ ws.foldl (fun (a3,a4,a5) w =>
+  match w with
+  | [_,_,_,x3,x4,x5]=>(a3 + powB x3,a4 + powB x4,a5 + powB x5)
+  | _=>(a3,a4,a5)) (0,0,0)
+def litHist1D (g : Fin 2) (d : Nat) : Nat :=
+ if g.val=0 then
+  if d=3 then 0x19009c02b80cc03bc11e058c1b108d42f0
+  else if d=4 then 0x1b409703400c0045810b06481890a24267
+  else 0x1900a403100e003f012605741a308682d8
+ else
+  if d=3 then 0x1b409702bc0c703c811b05801af08e42f1
+  else if d=4 then 0x1900a003340c6045810b063018a09fc273
+  else 0x1b409c031c0db03f8120057c1a508782d5
+theorem hist1DTriple_g0_verified :
+  hist1DTripleFast (fastBook 0)=(litHist1D 0 3,litHist1D 0 4,litHist1D 0 5):=by
+ decide +kernel
+end A156.Root17.Hist1D
+end
+section
+namespace A156.Root17.Hist1D
+open A156.GuardedRoots
+theorem hist1DTriple_g1_verified :
+  hist1DTripleFast (fastBook 1)=(litHist1D 1 3,litHist1D 1 4,litHist1D 1 5):=by
+ decide +kernel
+end A156.Root17.Hist1D
+end
+section
+namespace A156.Sampling
+structure Enumeration (α : Type) (n : Nat) where
+ read : Fin n→ α
+ write : α → Fin n
+ read_write : ∀ x,read (write x)=x
+ write_read : ∀ x,write (read x)=x
+def base (n : Nat) : Enumeration (Fin n) n:=⟨id,id,fun _=>rfl,fun _=>rfl⟩
+def together {α β : Type} {n m : Nat} (s : Enumeration α n) (t : Enumeration β m) :
+    Enumeration (α × β) (n*m) where
+  read x:=(s.read (splitPair x).1,t.read (splitPair x).2)
+  write x:=packPair (s.write x.1,t.write x.2)
+  read_write x:=by
+    simp only [split_pack,s.read_write,t.read_write]
+  write_read x:=by
+    simp only [s.write_read,t.write_read]
+    exact pack_split x
+def allIndices (p : Position) : Enumeration (Local p × Fin (count p)) (total p) :=
+ together (together (base _) (together (base _) (together (base _)
+  (together (base _) (base _))))) (base _)
+def visit (target : Target) (p : Position) (i : Fin (total p)) : Answer :=
+ localAnswer target p ((allIndices p).read i)
+theorem exact_position (keep : Mask) (target : Target) (p : Position) :
+   (∀ i j,visit target p i=visit target p j→ i=j) ∧
+   (∀ a,(Pass keep target a∧(readDraw a).pos=p) ↔
+     keep p ∧ ∃ i : Fin (total p),visit target p i=a):=by
+ let e:=allIndices p
+ constructor
+ · intro i j h
+   have hi : e.read i=e.read j:=localAnswer_inj target p _ _ h
+   rw [← e.write_read i,hi,e.write_read]
+ · intro a
+   rw [at_position]
+   constructor
+   · rintro ⟨m,x,rfl⟩
+     refine ⟨m,e.write x,?_⟩
+     change localAnswer target p (e.read (e.write x))=_
+     rw [e.read_write]
+   · rintro ⟨m,i,rfl⟩
+     exact ⟨m,e.read i,rfl⟩
+def eligible (n00 n01 n10 n11 : Nat):=n00*25+n01*30+n10*30+n11*36
+def unitMass:=16 * (Digest.K*Digest.J) * 2^44 * 3264 * 52^12 * 78
+end A156.Sampling
+namespace A156.Sampling
+open A156.Digest
+theorem decoder_cut (z : Answer) (t : Fin T) :
+   let a:=fields z.toNat
+   Cut t a ↔ a.v.f₁ < Q₁*B₁ ∧ a.v.f₂ < Q₂*B₂ ∧ a.v.f₃ < Q₃*B₃ ∧
+     gate a.v < K*T∧gate a.v % T=t.val:=by
+ dsimp only [Cut]
+ obtain ⟨_,h1,h2,h3⟩:=field_bounds z
+ rw [Nat.div_lt_iff_lt_mul (by decide : 0 < B₁),
+   Nat.div_lt_iff_lt_mul (by decide : 0 < B₂),
+   Nat.div_lt_iff_lt_mul (by decide : 0 < B₃)]
+ simp only [h1,h2,h3,true_and]
+theorem sum_position (ps : List Position) :
+  (ps.map total).sum=(ps.map slots).sum * unitMass:=by
+ induction ps with
+ | nil=>simp
+ | cons p ps ih =>
+  simp only [List.map_cons,List.sum_cons,ih,Nat.add_mul]
+  rw [position_mass]
+  rfl
+end A156.Sampling
+end
+section
+namespace A156.MatchCheck
+def S : Nat:=2 ^ 160
+def D : Nat:=4096
+def expU (x : Nat) : Nat→ Nat→ Nat→ Nat
+ | 0,_,t=>2 * t
+ | f + 1,j,t=>t + expU x f (j + 1) (t * x / (S * (j + 1)) + 1)
+def phiU (mn zn g : Nat) : Nat→ Nat→ Nat→ Nat→ Nat
+ | 0,_,a,y=>2 * (a * expU y g 0 S / S + 1)
+ | f + 1,k,a,y=>(a * expU y g 0 S / S + 1) +
+   phiU mn zn g f (k + 1) (a * mn / (D * (k + 1)) + 1) (y * zn / D + 1)
+def powU : Nat→ Nat→ Nat
+ | 0,x=>x
+ | b + 1,x=>powU b (x * x / S + 1)
+def exL (ln : Nat) : Nat→ Nat→ Nat→ Nat
+ | 0,_,t=>t
+ | f + 1,j,t=>t + exL ln f (j + 1) (t * ln / (D * (j + 1)))
+def check (b n T mn zn f e : Nat) : Bool :=
+ let L:=exL (2 ^ b * mn) n 0 S
+ Nat.ble (powU b (phiU mn zn f f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
+  (1023 * zn ^ T * (L * L)) && Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D &&
+  Nat.ble (2 * mn) ((f + 1) * D)
+theorem one {mn zn g t k a y amount cost : Nat}
+    (term : a * expU y g 0 S / S + 1=amount)
+    (tail : phiU mn zn g t (k+1) (a*mn / (D*(k+1))+1) (y*zn / D+1)=cost) :
+    phiU mn zn g (t+1) k a y=amount + cost:=by
+  rw [phiU,term,tail]
+theorem close {b n T mn zn f e p : Nat}
+    (phi : phiU mn zn f f 0 S (S * mn / D + 1)=p)
+    (ok : (let L := exL (2 ^ b * mn) n 0 S
+           Nat.ble (powU b p * S * D ^ T * 2 ^ (e + 10)) (1023 * zn ^ T * (L * L)) &&
+             Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D && Nat.ble (2 * mn) ((f + 1) * D))=true) :
+    check b n T mn zn f e=true:=by
+  unfold check
+  rw [phi]
+  exact ok
+end A156.MatchCheck
+end
+
+
+namespace A156.MatchCheck
+section
+set_option autoImplicit false
+set_option maxHeartbeats 600000
+/-- Once an upper Taylor coefficient is one and the ratio is below one, the
+    remaining coefficients all round to one, including the doubled last term. -/
+private theorem expU_unit (x : Nat) (f j : Nat) (h : x < S * (j+1)) :
+    expU x f j 1 = f + 2 := by
+  induction f generalizing j with
+  | zero => rfl
+  | succ f ih =>
+    rw [expU, Nat.one_mul, Nat.div_eq_of_lt h, Nat.zero_add,
+        ih (j+1) (Nat.lt_of_lt_of_le h (Nat.mul_le_mul_left S (Nat.le_succ _)))]
+    omega
+
+noncomputable def expFast (x f : Nat) : Nat → Nat → Nat :=
+  Nat.rec (motive := fun _ => Nat → Nat → Nat)
+    (fun _ t => Nat.mul 2 t)
+    (fun i r j t =>
+      cond (Nat.beq t 1 && Nat.blt x (Nat.mul S (Nat.succ j)))
+        (Nat.add i 3)
+        (Nat.add t (r (Nat.succ j)
+          (Nat.succ (Nat.div (Nat.mul t x) (Nat.mul S (Nat.succ j))))))) f
+
+theorem expFast_eq (x f j t : Nat) : expFast x f j t = expU x f j t := by
+  induction f generalizing j t with
+  | zero => rfl
+  | succ f ih =>
+    change cond (Nat.beq t 1 && Nat.blt x (S * (j+1))) (f+3)
+      (t + expFast x f (j+1) (t*x/(S*(j+1))+1)) = _
+    cases h : (Nat.beq t 1 && Nat.blt x (S * (j+1))) with
+    | true =>
+      simp only [Bool.and_eq_true, Nat.beq_eq, Nat.blt_eq] at h
+      rw [h.1, expU_unit x _ _ h.2]
+      rfl
+    | false =>
+      rw [expU, ih]
+      rfl
+
+noncomputable def phiFast (mn zn g f : Nat) : Nat → Nat → Nat → Nat :=
+  Nat.rec (motive := fun _ => Nat → Nat → Nat → Nat)
+    (fun _ a y => Nat.mul 2 (Nat.succ (Nat.div (Nat.mul a (expFast y g 0 S)) S)))
+    (fun _ r k a y =>
+      Nat.add (Nat.succ (Nat.div (Nat.mul a (expFast y g 0 S)) S))
+        (r (Nat.succ k)
+          (Nat.succ (Nat.div (Nat.mul a mn) (Nat.mul D (Nat.succ k))))
+          (Nat.succ (Nat.div (Nat.mul y zn) D)))) f
+theorem phiFast_eq (mn zn g f k a y : Nat) : phiFast mn zn g f k a y = phiU mn zn g f k a y := by
+  induction f generalizing k a y with
+  | zero =>
+    change 2 * (a * expFast y g 0 S / S + 1) = _
+    rw [expFast_eq]
+    rfl
+  | succ f ih =>
+    change a * expFast y g 0 S / S + 1 +
+      phiFast mn zn g f (k+1) (a*mn/(D*(k+1))+1) (y*zn/D+1) = _
+    rw [expFast_eq, ih]
+    rfl
+
+noncomputable def checkFast (b n T mn zn f e : Nat) : Bool :=
+ let L:=exL (2 ^ b * mn) n 0 S
+ Nat.ble (powU b (phiFast mn zn f f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
+  (1023 * zn ^ T * (L * L)) && Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D &&
+  Nat.ble (2 * mn) ((f + 1) * D)
+theorem checkFast_eq (b n T mn zn f e : Nat) : checkFast b n T mn zn f e = check b n T mn zn f e := by
+  unfold checkFast check
+  rw [phiFast_eq]
+end
+end A156.MatchCheck
+

@@ -2,5 +2,124 @@
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Credit
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Aggregate
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 e605a56474c8c99d16069289ef10c797f60f08e33013daa5e157f82484b7275f
-camus_math 11884 "WUg7y,*T62vO1JcB=a?EMZBm>;f@DP#G%xr^U;&1;09?m4!kd6rsh[m%pU8@4dTu$$3(D)Qz+$j>b9wy(Uu|WGvDQx#L_Xy.y_QAv^=ngu(Euer)vJei)N)wt,cMVFp7NE,ZlO?cCTj*r^I_0b+oT<q12J%*SR%yF#0LkS.%clt#9)B.r?^eqtl(ePNCYueuP:*vTIkf[Sfr8ag4:F&oHUJw@e3ZwoB*Uep=h3&ePUUxnN^ncs<<z&UJ>dcCXA6xvFDdnNv)^n;+!4r5NO_fGpM5i!j]>HY98dCf$i7i4A6O7CDm[Kcf5iZMz>.bAOK6Mo%qwUCJwQCU[5ap*Z_>6WN4;q4+9Sjds4RimKz)4&cd.v]jeznx!ytrj%[dGdw<tLkwQ+ZGi2a)]$ty&g3zoGB+I=ZR;]o<ZgEFXFYq+Yc=xY1Tz:Vg.xtlvZW(AdB3(ik+mR&LN=5.wMOJ@athHcUZ)JVHbXMh2[SRWZ9NK2pB(ch6t$e5?dJ#dSlMBk5iXHnQ0#w*@>]p#H!.4zX,?o+:J,65<3m^)(V?<4_,$Vx,0Z#EX7!|u]t;iR(rExaH!Zxv3j3?Risj+>T|cv@%mrMR5^*3@oQy?_aS<f2w&Eae:?h&nN^LmRFco++92ZJv3mbc*mNrvyTF?SU=u6:(gm|&zH8aYi0LdS_[W9^0>u$?>q,2K<0S|n76PbSh<wnQ)rS18nOZK;ZckJ@6A[6&O$c8!#*=Rfq6W7P[t+u(cDWE_&DS0!ufSFnpG<,JS7o1D>96pO*x4<T0_s78B:q|)UA7s#Pf$q,pvuv>CU<TH&T&FwarHyFJ31)Do[b[sR(h=Mj)5yt+h@fUhc8gnvaYm[=v6]+,1u%X[YXeH*S$Wl$p!)BJ<VCfq;b9SB.qjipK>qrx;b8M+s@nqq:zvH8Se@cq6G5i#_+Kr(5B=DVuM>4,w%Qa<JXEiOf_51he*lx]SeB)(5kxA**aP!);$z?u_WW..PJX0[nR5wW&H^I4rt]pG!=OE[0ZwN7YKcq#lt#IcJ&]e,%MxsXeDnhz,78rwDH0#t9.gfeEl$U3<O!o92KR2mWi^..8GK_|sI>_,+k>Fi.z@,B+MA&O7lI=maD3Py9#tgLRd8uCksQwC?FJ%*>AiQ2nncKciS05bBj<S!pL13PmCIfbeO(M#PJE,=7RnM31rvB<p!DuYJxJZ%;$=R#X9B@NKvKJ8E&j!z^fa)6,l<N;W2WDp:)hD?0PRRM37LT%#ACS4C^Nu>3p!%p]?tS7ZRs:cIz1!iXSZbvP%E?3r3ZwsD@3QQ.#V#GuJVMI.BvG;TVX,TgfV(J*6d?H)^K3rgmELUAHwaFe4XzFT&m..fP<,69WlGnkjI0]:N&Wb2w,)$FJC:6SXq%WpN^aI=@H=,9c2(W$YrgEDv<9D<Pjg!W880[ET=5+>y+uOO!]Ro)QILpQk^<)%XOJwJ)H|mC?W?>gZIsoV5m#cvPDXqnm;)<i]=$3emph(!MK>^sQrL3we<_$+&AWF*vM]0(G._.d+sK|^6=XmKs8IR%phC$(AB:xI.eKuiaa3=5)rXU3d1GOHwYptc+eyjj+J*D^kLcQm2.RhR]Hb8GfWn^!!23rVJr.@BP&$g%,BAg*!,hoBM2DUrf;Y=j8Y)mpaijZ0kSIxtST,hm.VV50s(qV:uDKlw:k@?UOcl4?GvVc@BepJ*8cH@QY])y$?bIZYq^&xdfT9NT&tY*EK2*CQ=ORq?]NOQuQdY|%Ti$P[LNv@@B)f:9fQWRh.,ziGIxvK<77%86l_L.59_6p^a&aco_x<+(8^Q8CrOuj04]fE!NtoO>c]8n5Pq#@(M^tzq2HxkV|F5ogv1io*PP7HWXi26@W+(<kfj^OYkSe=AG!05jbE.?QPHsvR18CcLP9k^;;(K:0h&88GRN+a#OzN)?+jV|SeaPFAK&<5.DWezSeah>a42$6#bO+5i$tha(|beaYjYlz]5+9=5gL78:N?dIivLNV$m@<OOY9kJp>+)7CD1&Qpv7T>=*_qX.anT$Fa&nnbF>I5Apj>T*%^yb>A74,Sx^#G97md[eLJxFSxevD]3HtOQm|D|I4.Yg$eLx5j)dDJAkZixXwZeIL|wvXXVE.>g>(i_XO>d]NJy)5>tb8IkBH$lJBLf0_[2fuqaj_<(jmJT6y5SIG26J^+[[F+qh1^RB?(iaj1Ld0P,],&k4$Qoe!+mgAXtM*X8P0?M14>ENw;2+VPsAwKo*kyQodgU,fa3+O65qQor7.q%C]0+*ANB)749@9:&qsK5z&wV;=4JNsAi5Yp%>(B)5.+bL(%2[aIz^[GbL32g!I8DQ;Sr5G@3r:+R;0]quu:,+r1z9A=TVXn.M4kKFFyOLtfE!gB_GXmCTME@atxN6?gpI)980:)7sRZ?(cU_HgJ>Q$1Rs>:Q%N:RV*VzXXfOZnmw9L[tc!=[|89QmU]W:7A9ymvq8rC*+6qN(cTHHJyN(+ND,lc%LNJeq*XHtXoH1]%sNIH8k^Qg&5k&QY+Xl!hfP6RlQN^_C]WIP^xlKOXS>KH;qKTr47Dq(M@)v|2p!O)P]yA%%0J[>32fZ^s00BbpMWBHCeR#zK#=I?[mGa8b1^!gX&RppGw_shVOih4QMWx*(P*7e]&6,U7mb,s<soL*IDA[b6)_]H>TIc:gT_jKSAi4M1[(Q,txKMD!ysBODv<QMFxQxIA!2jo#Y2QZ%yQ6dg0|__%8UCbuSjgP1sZMVo;J(QG5wytXcjc&()HluaIU!9B22KM7W<U.8*UaLGR5b:D@B7X;FL??.BsmwuILaJ]VbQT!^FLf*)EOW>8YbwY5c$:B$NbApV[K.feu+nNUT:G5n3OSjSBGa$D&_6;4@k>fO_!w(WATcB9(#rF[?dG@ovD*Coa+[Yu%gNOony<r2S^Kk1,aMR2b!QCei|8*mymB?65xol!qV6*7O&2Ay*Gv4RH5X!y^**X^C)hn+^_bVUZD?##DAvSF:|<cfsx)XhN3Q@Cv<He4X.O?nLIjlX*&YwsmFh=DRL#L>3|s$Dsu?i*pA:Z?be6O@2u5B&AVEo5QlNJ13O+*nCluCZ:*JaIu.c%4MDl<3oB+NwrrlZVZhb@(tF^qoNvpwlUrt+FJ937t)FGo;Lr,!Q9x*2(0&At(%T#=0:drcpE3KYB|9O+vfqJ*j:;g3U3fuJ=$z2kph^YD9+7GP=KJ#t])R9%)JhCt>[IRTFc,4BjCM+&Vk31;znnO!!H.7JJta2qmbAFQf0h0qzbrG(lp8vlTv.?$)9$4K]ak:9QYIfko:2%?5k?mYD#^Y3LCM5#R>UKPsHl><7%llQ+R2NaH4z%HRY*lM56+>nrohbZ&M4CXzy%yeSwke33W|L4r1n%[e(P[ug:T5tLGZL_9ANp?69)gR]Q$i,uKi?4j*>3<*HH6s,Ke;eb2[)TkSFqHM#:IGo2t#=;mP,QCZo1jE1gkbaqB+A#M7>*x8zWUT)j,q?wt)+&f4x!&W8MLHNM4#1H4<T&PwFSu[IOxlJ3D!*x$gQY_wC<K,5fVBQD^H+XZ@^aad<N9vt8A8e!PN>eS0UVc]Cfiy!N34%<o0VAV7,4<Bk2foQ@e_U)gV+Ae*<8:oeAj+8$_9XixR@G)>h_sp:g2GvF*0Q^AoMy(Z[3AgT7JIbSOrkQPc_DXH01R2l5ei1DN=yL,sNvl0GW9+D?;nT|7G#2F!^|+X!xz<2&33ALSbsZ=xNG7mb5au87To%uY|)&zBj_0t+RU2vCmA_X_WrO2jJK_?iy:#RAJlZ>>4GRPsad$Y?5]mj0+t4Z(e0Nv,h.@WL)6A,V;bF#ixras32?^6(@62;cQjOQ^*3Bwo.pEeg%h)&9&CdH2FZe$2OK)WG2=d&Y)K$o>+R7!e27mKP7lZ.LbWZk0%F|RY*fInqK<N5Ekio?FVAMzCsWdRCttc?(E2DB=AU2TlTOOo$j2uVx=0cu$X:SZpEw?6#04TV4IJXsPx:kBPT0!m^gj.Y2&F520[d*o[%qZ7WH[3A!$Qh(*%sauIiP+0Z7ff5T:v+;ejl9yK&rq&[<ToF[Vi_8=o.Xfa4X1(2$kY0OAy._%|6Ck*CdV4,^wWX;VvRZYZe1b9SQ[E!K?g6eXl])TwFGxIMvV0nT(qTa4,3pX8Fotm|0Puj0>DQ.nVmygrM0,jZHKbU&LBc4eOP<v<$W82(mZbe:3qyD=ktuJ_Oe]0I3zBsZ)xhAvKRHwEY7IQzP9$h:olA53.:rCM2vo!8;^V2slTv9l:bIr8S>Z2I!@^oS)NTZY>_C:+|Jauy|M3m^W:3I+O10]d^IL7_465:@Ay|V;6pg&%Q$eRT;dyd7G8uQ*Hyd=E>&pG^j,QH%SxX+H7U)Jnbz.#ktH!YE#dGxgfj])l#Bu%)aLVbZ!b!(4E*;ABT7r(NnZ3]G<6!#25(,[qdkzQQq_)@sjy+*1<sBq^QhSA4!z7O^57BRc#(Mkp!9zR*+Fo2Q@6)9l(+9o+k^O1>>$ngPHBw7A)c,j%n9>MbGHWYn8]9,&Mc[pt;9kq0mkN>9^I.B.nR@3?lW;;;;%C@ZCSx5P25?%sR(fN+2&E]q%cGtLg5|nuj0@@wv6SOJJVl;fvC3;i6W*E:<x+l%c+r:7D<Q#%YHY]$KaB!6.wRc*|KcksLo+9]1y3T^_YZ(Sm76%P4|Jtrr!H@=bIHj?yZ2(Vw,V.yRR^k:U;3Rd6l^@#|cLTqd,+kIVKuvoIlQijB)E;mtr13g2<eD,a3S7GA6V%ta1Va&TdqNo|Y7sQsnV5YMeAj#8<J%n96m[0uBAijDB+;mu%[FwcgW1t@9*fy&2Hlmhe!hi%p>YN_[T]+[m]>d2B=%Hd[8L!ma0)JxR$L<;lS^R=0#s$rwO@(uct4CK8F!OtBKd2F^R7VPFGrc*qD7Oor$8G?8&K4?xANWEC8h:F$f3mTAl2dx995vI[[l31L7h.z6.3VqETo0@0eicxNV:juMbUTw$_S_ENsg2TWDAj@Xj6T7Pl#3>q[MjkIDJW.Jv]1lU6A>$g5NcvAciMJCXH&tfSvn?RF%_zzY(e4_**<9J[O6AMJHDy9e6iNB*5Pa>^.EIum5=W9S(HyNi@<*?B#7iZS]r*mxIlQs|_V=KQW;U=j)jK0@>nGUg*3nRXdtM(3*C7yI:n&N1>t9vfLe[JfHFP6|3?BYd3c&<[q+T5L!z$z=P)24skLL9h6QT)]o&J)d<>&HL7QQ%tC|+7bQ!i+?4LDYL#FUKV2T9AM9S(Ex+9IrLU+BwH)[A<W+C^F)Ovr!l)&q>FShnV4a6V7p*nFjCP(q^^p+2H.7,um1@2KN(V.jI&>rdD&]h@sA4!J$G@pi7]5dM@$Y>G6Y2&FQR!wjD;%ILrL@1)s!_xg(j>@7L:,Zo8u4W<tV$2Wa19#ftoH&DezfSeYv$?aND!uVLWs*0?OYmaytIT[CBPD=^MhT*NOurI?_VqE(6&=Q$lnj&:9sy#^)y9aiVcyyPf5!Uh[%l;5Zw,DfkaO!l8U!^g:K*_>gX>a?,Z8WKR16T+@dbH:hgaP_#d^C5;Yow!6b>,@:sM&2<>5_)[jWKzkS0oDbF#Muv.5H+jJfV&ukOA^XequU_vVNnuG7T4wv70p#sy.M&*@c|=y<M6Nn3=aM.%M!isY,foPPnm+0@@k[d7bK^w[=Jov&^:5X*$SH92gNhxN(hZfU@wtYsCc%uEd.8w%g%MvgLk!h][:G9(OeNHtYWSH4P7=qES2(M3[g.us|?#N&$Jk&SbMYLJKzfuy#B:Qp%1L$[z0TD2H]xC6)f=JWYdh_fcx#w,7ZLB,pg:+$tk?M9MvUI6QSnitak;$)V_Zu%1lQMbeNM#ez=p$@?GsuIr.<dE63f6,_v*xa|X0vaMx2_?:PYad6A=@IsZRgvv_(fsS@Ha+1h#iY^OQd3807^1+CRwo>#%8_GdUMMx6cFE!pkWq&r:uNm%n5@4o<;qeF#J:Q]MMiY.Z^)iOs&yamAE>bsv^[sQcl^)G#(fv>TUBzugvWB|xKR$2V]Lvh:(Idq@.U<IpgV<+Pu>DalAc|0@d0.:|4YU@|86)Q&@q0&jx!%%%x0EzRM2;Y&07&57ee*@|v|Vh2sZef<NKu.aCiBnDwK6Dnfyu0:uQBBVv7>I=ebdE6t;?G]v(8p[Xh^OAwOw?h;O@;eN03n(l*>xYsLXM;qmU%g1)huZWp(_3dwD6T9!@e2+$kgsXOi3$LuDm]F)F:^Dc_@1o%Vv2<GU_Tfmpv@k&hq9uIv3gMB|1KxAF?Tg$L6PK+vG5s9wpiNbRO#l8X?:)$uAuDN^1lr0o(5n.NAOMe$d:nf8X>S9:c&L.R06uP[+8w]QsJG39Fhn$=K;uc*K5?wo_Q&.fGtel^jJpmM5A9U>Nzy,g7XLjTfZab6nW+5,=Nd:!vB#W^Ccr!$JtLR1&fe#rkeew]!nLn_DjWxuAcs9S;M9P;U$5)+Pxkgzoz0K=.:C:,y6Jo;%dfpoXyF9d)ek%V?V#Mv^Eax;qtd7z&Rl&V]4hG]stHI@S;pMS!VIXQL#q8()MG%kp[7F+ImjYu+b3cW$[GL(,Q:$%^W(+&?xdrrPY1kUBg,v^CppE!Q1xY0LIjLnuCt;wlA8JDPjCnS)foCY0_F!KB,p6_YX,w,cWnoAB*Wu7yt>iIg2A%5qYB0M+xoiXX,n=xU.CKA2i9vx)za+^gsoF4m,$dul?Tzr0%YX.iJkO7wqsV8X?]t7K&nU%+I*FAJ<"
+
+-- ShrincsGolfCandidate.Clip.ClipRefundInitial
+section
+-- SPDX-License-Identifier: Apache-2.0
+-- Generated by dev/kernel_tools/gen_root_split.py.
+
+set_option autoImplicit false
+set_option maxHeartbeats 0
+set_option maxRecDepth 10000
+noncomputable section
+namespace A156.ClipClosed.Refunds.Duplex.Credit
+open Lane
+
+def initial (q n k : Nat) : Nat × Nat :=
+  let rows : List (List (Nat × Nat)) := [
+    [(18,0x31745bcd81fb5f72),(76,0x51c2dbfec2bc916c),(85,0xe22b51e757280578),(89,0xb03adbf262448358),(91,0x554694db461f7459),(93,0xcba5386d51816389),(94,0xac55cb36709fd5d1),(95,0xce99cfa8029cede9),(67,0xe7d172c6ab5c69e3),(77,0x36b4f3621b2d536c),(82,0x4c79fd3035d01a71),(85,0xac48b4f181810e58),(86,0xf93278e8986d05d),(88,0xeffa06169b39e579),(88,0x179c462ddaf90f9b),(74,0xdc4b5e554424ee2c),(79,0xd24e18f4fd418f80),(82,0xff46b754a802fccb),(83,0x4eb1dbd905349fad),(84,0x3349675b717ecb5a),(85,0x64df224520ff0c5b)],
+    [(20,0x92608b1929eb1c0a),(78,0xb3e23bf01609ca06),(86,0x42f5a4feb142fdd7),(90,0x13dfb96f813948a3),(93,0xb7875fdf07a15aae),(94,0x2db9095120f65689),(95,0x1033a257e68812bd),(96,0x308264b45a3c30c6),(68,0x484923131698f61f),(79,0x97d313d432211cbd),(84,0xae671d44495daf2c),(86,0x10274b849eace1a3),(88,0x6f3d31125e5c4748),(89,0x4ffa5d8307627946),(90,0x7792b7f681d38018),(75,0x3d6ba215e12a2264),(80,0x34007dee4ddeba80),(83,0x5e673f23eede3ece),(85,0xb0b4138e6dfe4222),(86,0x9447029a15e4c8aa),(87,0xc7b438c11d1a1366)],
+    [(21,0x2ce352ae9ebf17ca),(79,0x4d2359b0aecfd273),(88,0xdd4b1dba74a2c46f),(92,0xab710735bc55eddd),(94,0x50a57f79ddbe80e1),(96,0xc6cf1b76dae61723),(97,0xa78db5293983e852),(98,0xc9c25fbdab0e725c),(70,0xe2eeb6bc35af634d),(80,0x32218fe2a373120f),(85,0x47dcd8f82036f89a),(88,0xa780a4c13613d693),(89,0xb114c08146c049c),(91,0xeb13a25d9b56a8b8),(91,0x1316d110768ec4e4),(77,0xd76dcbed90a20cbb),(82,0xcd75003595a51805),(85,0xfa5978ee0b4d38e5),(86,0x4a13b93916ab1fa7),(87,0x2eb78c1ab5129abe),(88,0x60371039df35e5df)],
+    [(23,0xf1b3a5290a506021),(80,0x1288f6fc66a9120a),(89,0x9f7ca599de21fea5),(93,0x6ebe292eda48a450),(95,0x15f7274f55f8d90a),(97,0x89808ca1b997058f),(98,0x6af0f566e2e76050),(99,0x8c630847acf1ae65),(71,0xa5002a241dbc8e9b),(82,0xf7574c3ffe4e40f0),(86,0xd6079201f7fb480),(89,0x6ae42f50d42a2724),(91,0xcd53750c1a841bb6),(92,0xacf6c0e40f5a6c15),(93,0xd5f421b6af4d5333),(78,0x99c0b0a404e2b71d),(83,0x90009f7e596e399e),(86,0xbbe5b4d1ffac37a1),(87,0xf8ac07c162a2a53),(89,0xf3ab3f14c2c0f3cd),(89,0x2530269efc623619)],
+    [(24,0xd5af49e8a1403635),(82,0xf8064e80f1d85fad),(90,0x844ac2aa3fc05ff1),(94,0x54090f2bd2fb1d8d),(97,0xfbc2a77b013523a6),(98,0x6e86f1a01b92f395),(99,0x504596c9b28e05c0),(100,0x71620ac1d6bc107e),(72,0x89c029b83c28c061),(83,0xdb44813f5a7b8d16),(88,0xf2684a8fc830b3ed),(90,0x5038f1670f7ba6bf),(92,0xb1ac38ff2ebb1b6f),(93,0x91a25dae9451d685),(94,0xba36cf74dba10821),(79,0x7e9d7bac9e6fcee2),(84,0x74f6607567e5715d),(87,0xa06b16da2384185a),(89,0xf4c3e69b9c3bbdf7),(90,0xd7a1da9c3bafa9af),(90,0xb37596f50e65965)],
+    [(25,0xd5af49e8a1403635),(83,0xf8064e80f1d85fad),(91,0x844ac2aa3fc05ff1),(95,0x54090f2bd2fb1d8d),(98,0xfbc2a77b013523a6),(99,0x6e86f1a01b92f395),(100,0x504596c9b28e05c0),(101,0x71620ac1d6bc107e),(73,0x89c029b83c28c061),(84,0xdb44813f5a7b8d16),(89,0xf2684a8fc830b3ed),(91,0x5038f1670f7ba6bf),(93,0xb1ac38ff2ebb1b6f),(94,0x91a25dae9451d685),(95,0xba36cf74dba10821),(80,0x7e9d7bac9e6fcee2),(85,0x74f6607567e5715d),(88,0xa06b16da2384185a),(90,0xf4c3e69b9c3bbdf7),(91,0xd7a1da9c3bafa9af),(91,0xb37596f50e65965)],
+    [(26,0xeccc7b975e53f265),(83,0xe05c7f6330657b4),(92,0x9aba5116559db613),(96,0x6a11ab07ec34acbb),(98,0x11726edb6bc60b58),(100,0x84c8118171231c03),(101,0x66462b3e940af077),(102,0x87a94250410eb2c3),(74,0xa03b5d446fdc4a84),(85,0xf26d9becae6fc7dd),(89,0x8df99ae7781fa44),(92,0x66396ae184f203df),(94,0xc87c9756a4742210),(95,0xa82e62bab36c1eb5),(96,0xd1196684c3dbf943),(81,0x9500edc5862834e0),(86,0x8b453adcc8c31693),(89,0xb716a5f9d2becbc1),(90,0xb08e8b94f36c378),(92,0xeec333e6118453a1),(92,0x20a49c503e5fbc46)],
+    [(26,0x15a90f9f6ac3a4ac),(84,0x359f78549255359b),(93,0xc47e2af33b5d2f07),(97,0x9315e0dcb8b38410),(99,0x39199be2bc336dfb),(101,0xae357c1d088a0cb0),(102,0x8f3b6edd1459e079),(103,0xb12204517d229de2),(75,0xca14e49c22cfed24),(85,0x1adb54da79a24256),(90,0x3065027222b33d21),(93,0x8f2e7c47734c6274),(95,0xf2f4a96baaec12d5),(96,0xd22738ecd5b0bcb8),(97,0xfbb3642848d77b21),(82,0xbeae3c42a7ba8c56),(87,0xb4cc33e41e8ef379),(90,0xe14a326020d17c2f),(91,0x3296d4ac681038b1),(92,0x17791c36d517afa9),(93,0x4887a2a81fd36c76)],
+    [(27,0x4cfb4ff51e6c6833),(85,0x6da10f05ed3d6f71),(94,0xff8f7ffc19e4aa8d),(98,0xcd182cfeb55846e5),(100,0x712e45a0478c4d98),(102,0xe8cc92e324269b97),(103,0xc92897a3a53e8baf),(104,0xebc925533c28d81f),(75,0x4ca41feb29c80c6),(86,0x524a16abf4ed0ce6),(91,0x6849eaba11287378),(94,0xc91b5e072723f6d9),(95,0x2abe9d51b0ffc858),(96,0xc48fe007d48af3d),(97,0x32dd6f49fa7ef255),(83,0xf99faeec4fe4f216),(88,0xef876f846fab9d43),(90,0x1a572ec6f9e717e2),(92,0x6a87c6f1edf34fd9),(93,0x4ed54e30b16e22f7),(94,0x80f0f11d19318ddf)],
+    [(28,0x934d1b79f2dc8649),(86,0xb4d1ba1726c4318f),(94,0x43db4440a0b349d9),(98,0x14c13b0fdc74866f),(101,0xb8772f96e67826b4),(102,0x2e9ccd5c882408af),(103,0x1114d1cbef8fb592),(104,0x3166671a7c6a6350),(76,0x492f3983c870e3c8),(87,0x98c01e1a5b07da0b),(92,0xaf5620c5db0091db),(94,0x110879e48aee5ddc),(96,0x7026af2ae8eb4bfb),(97,0x50e12014fb813c72),(98,0x787cf08ccdf9cc6c),(83,0x3e50c565175e3747),(88,0x34e4ce7b9b6cf92e),(91,0x5f4f4481305a7b82),(93,0xb1a34a8b277eeb94),(94,0x9533bd807f8c6157),(95,0xc8a5726c618b9f4f)],
+    [(29,0xe7e78455c2736a7b),(86,0x9849e75b457ee76),(95,0x95fa1e62a5b8e427),(99,0x656744e85b582aa2),(101,0xcefbc9d7810a449),(103,0x8011b3c76c6528f4),(104,0x619d785a4f0c333f),(105,0x82f19a53504db66b),(77,0x9b78b34fe6b46ae6),(88,0xed861f0b2de018db),(92,0x460beb97d5088bd),(95,0x6190bdb3af45d0cb),(97,0xc3a7e4a44032a65b),(98,0xa3682915a35d4656),(99,0xcc40d81134699acf),(84,0x90434b9040192902),(89,0x868bf4ef784860f7),(92,0xb249bea539dd4f5e),(93,0x68915e27506fcdb),(95,0xe9dd5b6c8388c461),(95,0x1c1b1b459b72e55a)],
+    [(29,0x43acb8c92f7baf83),(87,0x6434f861c3be6c56),(96,0xf59f8ee49f86317a),(100,0xc355d4e482b5a199),(102,0x67bef97bdfb0da46),(104,0xdef1329840085a97),(105,0xbf69cdeb0c9125ff),(106,0xe1eb123822f31736),(78,0xfb4fc8b31903114e),(88,0x48f6b3ce494b62b0),(93,0x5ee2a7569fdae7eb),(96,0xbf5ca0418e4e4d9f),(97,0x218ef54f4b7af6ec),(98,0x334db5fa8d04233),(99,0x29a6710122454669),(85,0xefb51b07c9e3d620),(90,0xe5a5fa9185903433),(92,0x11365913fa39b41c),(94,0x611e7d0e97467b3d),(95,0x45850ac07bcc041f),(96,0x777367874f9e1aa0)],
+    [(30,0xa9dcaee7c3d18ff0),(88,0xcba8ced75827f63d),(96,0x59c15c49b31b2eba),(100,0x2a42d74997e46df4),(103,0xcf560bb82863d1b2),(104,0x44559356e724558e),(105,0x268e97cfc4c1f937),(106,0x47251f6de81e797a),(78,0x5f20af53d082e5ae),(89,0xaf5b518dc674b798),(94,0xc621832de77e70f0),(96,0x268225933f49f3f9),(98,0x866b45f5ef207526),(99,0x66e300596c88b68d),(100,0x8ed3506bd839bf31),(85,0x542b0b4e77901157),(90,0x4aaafadec54114db),(93,0x756fed9bdd8e6fbc),(95,0xc87395d4d8e43e9b),(96,0xabc75f14c4e0c004),(97,0xdfa6d3607bf551b4)],
+    [(30,0x1a2f6254d475b0c8),(88,0x3a342245460ae947),(97,0xc952eefea7c8ca4c),(101,0x97d479f3c4039b01),(103,0x3dafd53533bce19b),(105,0xb300409dee2df2c2),(106,0x93f84d5c8f103437),(107,0xb5ee18ab1fb3f7da),(79,0xceec2a95528dcc51),(89,0x1f63fc6b5db1f14d),(94,0x34f753daa56a500c),(97,0x93eb54f7c34d111c),(99,0xf7de46362f170b99),(100,0xd7021e019170d3cb),(100,0x924c30461bc29a),(86,0xc38064b579e6f9d1),(91,0xb999ed2e36a786e9),(94,0xe62be20e37ba28fd),(95,0x372a2227f5e5b493),(96,0x1c003f21264e2f2c),(97,0x4d24c840756f24fb)],
+    [(31,0x8e903c842ad206d1),(89,0xb005d703455ac323),(97,0x3f41fca51f652695),(101,0x103d0d74609d0674),(104,0xb3a9aa5279e7f0e1),(105,0x2a0d0a2fa2454038),(106,0xc92497e54b5cb34),(107,0x2cd5643c2aeaf843),(79,0x44938edaa806b54d),(90,0x9400ce2da330fd70),(95,0xaa8cb281ecdbe591),(97,0xc85f71e9322d041),(99,0x6b798f804655e49e),(100,0x4c4202e7e3c4c934),(101,0x73cc14bcafa9cf33),(86,0x39b9f946009b6d53),(91,0x30523aebe71f2691),(94,0x5aa9b05a4e8a73bd),(96,0xacd8d455475cd795),(97,0x90760487c2e8be19),(98,0xc3d0ad6c51c239d9)],
+    [(31,0xddeb38a10668066),(89,0x2dbc6b40114a3ff0),(98,0xbc2cbf886a087190),(102,0x8aeaa06189c912f4),(104,0x3133df29fa323abd),(106,0xa5f5479f9dcea4cd),(107,0x8713286bf7385afa),(108,0xa8df8d945db934d8),(80,0xc1bf27f142502ba6),(90,0x130cf51f461646b4),(95,0x2885ff572ab90b66),(98,0x87063fd6e3490aef),(100,0xea7f5961cfc7b28d),(101,0xc9cb3fff1f607143),(102,0xf33752ad4a505f29),(87,0xb6614e4955f82964),(92,0xac86e864d9bf1c36),(95,0xd8e287fd155417ba),(96,0x2ab61f8e2b955f9a),(97,0xfad59a5de32fe30),(98,0x4095fa7f8ad15baa)],
+    [(32,0x8e903c842ad206d1),(90,0xb005d703455ac323),(98,0x3f41fca51f652695),(102,0x103d0d74609d0674),(105,0xb3a9aa5279e7f0e1),(106,0x2a0d0a2fa2454038),(107,0xc92497e54b5cb34),(108,0x2cd5643c2aeaf843),(80,0x44938edaa806b54d),(91,0x9400ce2da330fd70),(96,0xaa8cb281ecdbe591),(98,0xc85f71e9322d041),(100,0x6b798f804655e49e),(101,0x4c4202e7e3c4c934),(102,0x73cc14bcafa9cf33),(87,0x39b9f946009b6d53),(92,0x30523aebe71f2691),(95,0x5aa9b05a4e8a73bd),(97,0xacd8d455475cd795),(98,0x90760487c2e8be19),(99,0xc3d0ad6c51c239d9)],
+    [(32,0x190f87cc557afb64),(90,0x3910b7674d783516),(99,0xc81f9611e9618617),(103,0x96a6a34ded720491),(105,0x3c8c07173cf41e0e),(107,0xb1cf63c2d0948d08),(108,0x92cae4b3ab7eb8de),(109,0xb4bce85a051664ef),(81,0xcdb832222b3a421a),(91,0x1e438d8fd3bf8e3f),(96,0x33d47e397e63081c),(99,0x92bdedc072be3ad8),(101,0xf6a5bf0ec236c1cc),(102,0xd5cd3f296a1649af),(103,0xff676ca2e9cd61cd),(88,0xc24db1b00dfece4d),(93,0xb8685441abf20730),(96,0xe4f553275dc4e02d),(97,0x36070de244428b6d),(98,0x1ae030dae6f4e25a),(99,0x4bff41b585db2c33)],
+    [(33,0xa515b47cbc3e718a),(91,0xc6d2b0456e77407f),(99,0x551e45267fa82081),(103,0x25b5072aae37ef0b),(106,0xca7e477990415727),(107,0x3fbc14f007e3b1d2),(108,0x220270818459712a),(109,0x428a5eab9a357610),(81,0x5a7b300b696d2a03),(92,0xaa91e0f68d15aa37),(97,0xc14ddea9686ecbbf),(99,0x21f603d86df64db9),(101,0x81b42c6e24c9cf0e),(102,0x623a07325b00069d),(103,0x8a1872c6caba2865),(88,0x4f8a74f362bedb09),(93,0x460ea61444c7f18e),(96,0x70c06fb0648756d6),(98,0xc39ee72b529fbfc7),(99,0xa6ff88d5b1555948),(100,0xdac7bfef5af92d87)],
+    [(33,0x3814d63a4e506d00),(91,0x5878574ce4ed5ca3),(100,0xe93eaf6c3d13d898),(104,0xb72dc1efa1725caf),(106,0x5bfe59188a7c2ab4),(108,0xd2a9f13f022feefb),(109,0xb34628fb753ba283),(110,0xd5a0745b19a0e72c),(82,0xeee87c768c0096dc),(92,0x3d58d7f6edd75bba),(97,0x532c08f48d3729ff),(100,0xb3390a346bed9190),(101,0x161d9b4b0498c6c6),(103,0xf7165d9d9f958802),(103,0x1e2bf34e3342124c),(89,0xe35aea178b175e16),(94,0xd9572629e23b96a2),(96,0x5d775762311491f),(98,0x556558cd6e09ffc9),(99,0x39eb12b8aa3d746e),(100,0x6ba10a2d760dee44)],
+    [(34,0xcf0258bdab729aac),(92,0xf14434f3cabffa98),(100,0x7dcff771ebf58b57),(104,0x4dabff666a01a7e3),(107,0xf4fe40b292797bf0),(108,0x68198f5a1fa43e67),(109,0x49ead8a3046a926a),(110,0x6af2e608d3b840be),(82,0x83420185ae00910f),(93,0xd4941f80407c65f1),(98,0xeba9a702a90e09f6),(100,0x49de3b0b0550bd32),(102,0xab1577f1ceb54865),(103,0x8b1f5a03de5e8ca0),(104,0xb39acb30400fbabd),(89,0x78262fdb8f967802),(94,0x6e85072845d6d5c3),(97,0x99def750a51734ba),(99,0xee03cf280d00bada),(100,0xd0f3b64351999d9b),(100,0x507275318e602a4)],
+    [(34,0x6887001ef0f319af),(92,0x89840d10b047173d),(100,0x1a567c80aa54bf12),(105,0xe9fa74ef53d80911),(107,0x8d1ac30ac5f03e75),(108,0x56df256c922e6c2),(110,0xe60059260a5deca1),(110,0x82c45cf9c788a32),(82,0x1f94e505782678b9),(93,0x6de3f86889f30cd5),(98,0x841ea0d32788c738),(101,0xe5f2fc2be92f9900),(102,0x45eebf5aa12058ad),(103,0x2727ac03b9b0617d),(104,0x4e2348675a221c1e),(89,0x14e266f95adcbf6a),(94,0xb9c8ba20a5d19b3),(97,0x355b72e55c9b1654),(99,0x86627ba1d3a1e357),(100,0x6a65f1e202b9da24),(101,0x9d0793d8f83d989b)],
+    [(34,0x95d9b8b8cea6b0d),(92,0x292d0c993c448d44),(101,0xb75d90dc976a594c),(105,0x8631830b59fe08be),(107,0x2ca2f2eef5b9f316),(109,0xa1300cf02b4a8192),(110,0x825bc3add323b677),(111,0xa419049054997554),(83,0xbced7a3d92a52674),(93,0xe898af7174ef0f2),(98,0x23f8f682786876f6),(101,0x824ee0e13324c140),(103,0xe59b6a0ec2ae322c),(104,0xc4f5f75f614e4a27),(105,0xee4f7b6da0851857),(90,0xb194b8328d2dceb1),(95,0xa7bebc56d99f1884),(98,0xd4067c9d582bd149),(99,0x26281bc9c2ee645d),(100,0xb2b726314ea1259),(101,0x3bfe29feef5ff7ba)]]
+  (rows.getD (q-6) []).getD (position n k) (0,0)
+
+end A156.ClipClosed.Refunds.Duplex.Credit
+
+end
+end
+
+-- ShrincsGolfCandidate.Clip.ClipRefundBind
+section
+-- SPDX-License-Identifier: Apache-2.0
+
+set_option autoImplicit false
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 10000
+set_option exponentiation.threshold 1024
+
+noncomputable section
+namespace A156.ClipClosed.Refunds
+open A156.C4 (Owner)
+open A156.G2.ClipBridge A156.G2.ClipBridge.Pop
+open A156.G2.ClipBridge.Pop.Weights A156.G2.Thinning
+open A156.G2.Consumer A156.C4Gates A156.Price A156.G2.Lift
+open scoped Classical
+
+open A156.Sampling A156.Partition A156.Accepted A156.Tail A156.Chronology A156.Price.Route
+open Finset
+open A156.RootProj
+
+namespace Duplex
+namespace Credit
+
+open Lane
+
+def part (z : Nat) : ℚ := (z:ℚ) / 2^64
+def ratio (q n : Nat) (x y : ℚ) := 3264 * y * q / (x*n)
+def rootFactor (q n k : Nat) := ratio q n (oneRoot n k) (twoRoot n k)
+def index0 (q n k : Nat) := (initial q n k).1
+def left0 (q n k : Nat) := part (initial q n k).2
+def right0 (q n k : Nat) := 1 - left0 q n k
+
+def checkedStart (q n k : Nat) := GoodPair 1 (ratio q n (firstAtom n k) (secondAtom n k))
+    (left0 q n k) (right0 q n k) (index0 q n k)
+instance (q n k : Nat) : Decidable (checkedStart q n k) := by unfold checkedStart; infer_instance
+
+set_option maxHeartbeats 0 in
+theorem all_starts :
+    ∀ q : Fin 23, ∀ n : Fin 4, ∀ k : Fin 8, Supported n.val k.val →
+      checkedStart (q.val+6) n.val k.val := by decide +kernel
+
+variable {q n k : Nat} {D a c : ℚ}
+
+theorem start_bound (hl : 6 ≤ q) (hu : q ≤ 28) (h : Supported n k) :
+    GoodPair 1 (rootFactor q n k) (left0 q n k) (right0 q n k) (index0 q n k) := by
+  rw [rootFactor,(moments h).1,(moments h).2]
+  have he := all_starts ⟨q-6,by omega⟩ ⟨n,by unfold Supported at h;omega⟩
+    ⟨k,by unfold Supported at h;omega⟩ h
+  change checkedStart (q-6+6) n k at he
+  rwa [Nat.sub_add_cancel hl] at he
+
+theorem rootFactor_pos (hl : 6 ≤ q) (h : Supported n k) : 0 < rootFactor q n k := by
+  have hq : 0 < q := by omega
+  have hn := h.1
+  obtain ⟨hx,hy,_⟩ := positive h
+  unfold rootFactor ratio
+  positivity
+
+theorem split_start (hl : 6 ≤ q) (hu : q ≤ 28) (h : Supported n k)
+    (hd : 0 < D) (ha : 0 < a) (hc : 0 ≤ c) :
+    c * left0 q n k * saved D (a * powRate (index0 q n k)) +
+    c * right0 q n k * saved D (a * powRate (index0 q n k + 1)) ≤
+      c * saved D (a * rootFactor q n k) := by
+  have hs := good_pair_scaled (start_bound hl hu h) hc
+  rw [mul_one] at hs
+  exact pair_save hd ha (rootFactor_pos hl h) hs
+
+end Credit
+
+end Duplex
+end A156.ClipClosed.Refunds
+
+end
+end
+

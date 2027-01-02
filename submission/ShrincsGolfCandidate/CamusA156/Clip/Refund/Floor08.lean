@@ -1,5 +1,181 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Linkage
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 816397d2b48ac230b47b16e38b8a06ceb02a433a213bc4825ab14da0530425f8
-camus_math 10943 "Z1>|c0Aj)uu1y9i%>&@fV=@_wVFm$o<6Gf?]EG?_J2<;)bMwBe!$kOnLkSELFp|Ne%jCV|S0tEUn&+5QXjXG+F?)n[9xP0&c&S51pqrG]);M0bW(u1QFhzpUaa^:$nGoQ^FO&OWllIGMF*.UtvJ:#o3R:Y3l>?K(TU1g#GC*R8]T+!$L@?ldFzk>&cpB[W]4kLREy!yBpf)5dFCpqxv&y%k4|)+3q%f<Imnx]W1.:V#ks:QYM=N>4<J6b?l&8=XmC%wsfF+!*su3+mp<3YVm_=zPBdyLBi<XMJ,vob!lpe9eiDxrVMk.g0#cwVAu^tjokb:4wf.%pzZ!it!,[+2RiK#Jp4iX:FQBj+HN+C;DurLhCd4v@xt=H[A!Dz]$6Ws!+rz5R&jd#[f6P<h@M2;Ek6kO:wEzy>z)hmDZg*)>>SG=wBQiMBEIeT[aDMtQN.>MQxZcH6(C<84L^Q!WGLQA7PKKK]Spq6KUKnB,f&yw4(E46qPtlu+N5&Rj<xlys].TpAZUz:8pW7E2[n37yrx0g@BM|j&i8HskeD+cg%5[DeY^n|?1O#e1x,j*s^#O|RQ58|]p[R=7C:hte,QMnPrr9linnR]D@ia.A1hx;*o1P#9fIqk3BFT;*NBkLU=*q7z6n3^R(&r;[ZaZw#(Vqz$aWu3lIHHDn>hNhG6Rp&u@LiDrS<kZD*M;OjfPfAfJa9_THogs2(F3<tDk%EY]_:94@CEucas&J<ejfy=2uaNKspTr|lx?^xv:R2*mm6E!.gk@wJZmtVWv.B(cZ(@Ljl:j=To8l1ahOjv@rdxVw$zoD3Esh=I<>lN^sNRK5>JkEBMzz,4S1@aNmt|.iA<=R*>Q;[*ktOTC5PVWxLmh!Y04dT?MWcy|&CiAnIGCs.&2v2]d%8a!jf=2PrVE]Svb4Wp,).w*]SEeIt_xY6R$lyb&s4(h4|%pK_%^kxa9Z5g_zB+*qlwXVssPQ:7$VBy)^6UteB[jojH&dMRnZ#u,qofrvVVi9e?oW?IL11CMjT#>]e7T%B376$B$2K;Eye<c%*Hd6l_uYZ*t@GG(;PJZd5T1N1CheZu3)xiVesr!7W6c_awNOs2*dKQiM]!rb9np0R;ts.nUy_yqx=m5M,.|bI.P3x;I:[_gG+LRh)YS!a;jx93Nk4^[,P0JGz0gZ>P^VNXLup6xzx^1o19oy30_+hHH<rx0+$+_#yav%U45ZQEVrDhK.@v%5!A2jh(Y[]g[7=MWs0)N<ZOqcF4#$9[&e+[+j_fj2WSZ*Kc8]!N;JsbfS2F8?nEjY(Ba;3[d(|r]BIn,Df<L%N48qP,KxeM$XT!LYgmM3L[eWUT@v_QZ73(!?I?m|R4#9d9yRHF>vfvk03;+_Gt|i@.=YZNfDXZGCd4nr1F34jGsVYBFIXDK%BJ=d38xWdUBxa16_p9[9D1(T)Bk9,h>%bNU089XqDCQcCq7_8?a&i;+(zw8DFtwJJF4ctpN)vcAE<IEBo;>F+p<M,po.6)=IUw$!=wk2I#+^]L,Gn+DY^45@iwqc#nH]=VQa7ae%e$vo1SZB8hMI(PJ?UaDXEqOOIwzzf&JxqE%:MJPuH!|0Vx|]7dIuTOqg!brF#QH,8UfH@k^CsC9y72.=K!h=lEd%E4|zt[aVjItPZavmRiefI&NmtuK1meop28?or,IpkSd&)EI>f(aXNt_;)XuB:)hjd#iFI;u$bI>e1hX84QzgX;)!@v@v@jpIyy2E5UmNyZP>YIF9vZY7GNkqbUezjrSva@M!m3WO8j6n]v77kM,Fyf*)Mg7F7;8#^7Wb=Xl^^mBS_?V2Ve,rZw7QF(y+TSL>+;]<4<$8j.rLQ$2);P29NCfg8p:oE4[)_UzP|n0PP.?#)Ms1@|w&=4Kj_%0<l?R&%?M@pQ0r[sQ@Z;6>f;1#Dn5uPxB.MSlqtZ;SyJTYRLtmIM<.dF*$Z0cFW>|7qhAx=49.3fae1=JXv<cO9RFE^Q*Q^&A=$QJjv92U5*Xlp)Bgi2[kYu=dWw9d1_Ey=PIiN_kH=BATA^]@W,#%)rmW9YnulangB4M$56nBfJ>gHMd(WIT)upMXN9]WBtQ2@Q.DMWC|>DQiOMR|$=7;<6DIKFdMdR+(rqgYKEU0S6gJewCRI]y!Es8J,%FYMMkx+y[<HkeV@IN=ovqGnNNAz*MQnqIS<u3<8VYV<%5QJImgBaWP2feQltb?g*<l0]TpaPOU|?+.BgMUHQvdv+!pkedJPn3wfj[OH.]:BjCPS@As^yBS!%^C.hpEc|.&9Kj_*x1W,t|8Q:(9]HQWst@$zpP;132i2*TKXAA(k+d1]%V]@$jxrAW49rQWtU:N7hDr75Lhj2inTpe&?DmN4Qib!WJ?^Bma>[Iieq7B#&asl|bLZ=1@aF,4j(Vb?1GWS^5Y97l3no1|iT+HwN_S#Q^nAmA,]g;FXqBAn!e_>z>>Ha2ov5X);q_K$7FhiMxeZy:v!a),bEf#^m9&jE%@69oX1Ufx17wR)_.)]N^oC<#F!|125x4gQRB!c&[.X:]>P3[N!bd@x=8.7[042NOkt#wa>b09=++XsttM^T%85GD]5Ilnb$;YA,MtFb]l]xTX4?^T%1hN8$R_[3sHe*0+5eeD9eeM8,f=aIn<)W;E>FsLy3q>*RAhv#oaFVKln*nn&F.y?T@b:RsFM051=(qaZ.HSAv!GDl5xLie]dwe%#JdXmKvp[e@j:cw+@fLre@ThqI1gd(bbNJ7=lKlejIFSH|Nny5EyhU@TyDYcBb2Z=NOJ)^s5J.Gc%>[L_hW1OJkCkFGepOY!b%^QBjx_Qb#pgh5JAvbsqQ%i3OUk^m>y=@F]P[%nk0!3W8OI[Tf6U=!M2g[5+pW?wQhb==P_HLfy!T>MJSGs3Wg?IBP794&Gqv,Wnjhtd&_<[_KUxnGorQOeOw#U@qC&C8UuvR,R@%MA7Q,0oZ;#@jPU@Vkj7zWH,=#_SX?j9S:c+WzCM2+T7VbGf@&F^N_1%sq<wI0|:Zv;PK,8Xc;:Gb5k||&!K0*>ep0(^^2*wJBvQv+qBptHK8z&Z|5Uh3|W<bB%]r@t1#X)%MID$S(A):>1#D^bn_xz$joy.rN1c+HciH<AOgwF&,(ZDZwWRP8&,WCRFuR2r2Eyzp$gf6K.!VX0^,:h6e1m[YHpw!k?,$Xab+j&M4*d|6ko+sxwTd>vV1y[H1Eurt!Fk6PjndNkJ?Q6.uU.]bf9j<mWgSu5k2v%00@I9RrIkd@?mnHuQ9k+j$L8U6_p?0jxKa1jZD;t6EIT<6aQ!<lFkoKUgK[.ZbOW[>0g|@f3nCtBJKZM(Z@H5(SIt#%Za!FoS6|:k5Z5Gm>vpX$9l?3!%X7u_!PDf.SQ>LJ53iW^LOZU<$t|BF:fB>m]YLClq6c$KqkktN,dty)(k0JC%;Fxax#Jj%!NF|8;o9S+lD<nU3%b$KSp1Iku=.69aY%f&64OE!rH?eCi1AnPXf9_GOr0;_$^TE^Qc|t66IgKvP>>IuJl#5x_Nn&[Y4@hgrOIFwEHLmS[M>5].%**iYf0[X:jNiwCf#z[MJ.QxVCy^>H(jX<((c87Y$+@@3Wd!%DdZOiCNupEX[Ely<U$G]@h8=Hon7*ZgVJICfbrmg0e1%n(_93=0Nc$u!7KRnI)XQxMXPcjU^d|&R6=jN0Fara@i4i.^|C8R@w#6vdaG?<]?PQxB_B6pS%,5YJNEOr!q9#>sa9kgHUhylwL!IBIvpofC??]O2uHYs6MPX)dFE%D&*;_)A5F$]|(p+RX3Elx5hD1rhMwSC%@[_EA_2l%^,gL[PStLBonf(Nm^ZuR]EQ&B(&bpPu42R0_zOu?p,1kV:+Ve]%vvSj(GgtOwhZrHCC2x#y10Kmd?XcJTo*C#DnZg,Brlt@(t9EiAkF2R9=gA=@8qzaFAtcksahR,QJxog!|,B67h;H]s<F!sBdpHA(+5,JE1#mW2?g9FZ:+wDG=u@tzIB|^L)(xl6j:VL,A!2FFYgJGX(#if.oej%grxo]Ee(0@;9htVx%6yFF_>oGnVVM(kJNwunf!#Jl<iIc]4zIUddyJ^wxW*kG*;#FqOf8jb.|I:2_3hadEGf5g7kVijDA!Az8,i=^pqGWBfibi=#!@bA0v,]6dek5Y!<6@Rf_pBn8s|2Oy;b34c_m1Hg^$apPv[ttB<_06$w6vzXMmmF;cA7RpCnYTskk#WYQIi9FFFbZ@z9*TrqSE%[y8Pej0<ko6FzN95m6q4T91?XX=$>JW?(lhzMX[$KO8EG.|V0k.,wJfjq.oX(r?574G$jXlm:<Af2oU?4<2YOXZq.ZmbVDnfE]IQS55>y*c|@=25Ge=7Qx:>i,aq_g$tZXTjS?<bV%$(m9cN^DO+<xC.!,*AcvEV26jFx#mjiHaaCjqt[y>MmfBLOvL>oeIO$p=EGf0?FlH]#qSexcH8RFPgv50M&_ENW_N|Z_O=<I1ez:AZ#0T1)*a6H+GYKVzjmNOx1CJRe#IIYsUJ*7Jp:5bdZ:jo*l55%epDWC|6.5C$D2&8FtV6?3;!27OOwmG8o%[uW(_fAuu?0,RHuyE6:K1$]?)qJk,>e@&Ot^3O:b)In139E#f=MnCnd2CzJ$SJ$hG[T?*d)f&ZD+j_Leh].bcD4$@B@LW7p(5y0BQgGvV_%MAt$KtA^=:EUUU7nztWKwQY(0taHo;#>tO9Vp)^5Ti1yitWj]Rka(W2b@I5?[JP2qYf^n[Qx>ga(s4z2>4S3@Rc;<mzBX*3<Cpe181*jm0rj?HCXQJ$#Rrb?GK+xke1;fKiGpbHrE?exfOZE,+hXfdqN?0Oy%pv7@,:g^XoAB8ei_G;4e3DNqNq1&2v<9DByw<[iR=:(HjT_CwCQs!$UyK[blY$R;ArP7jM]O#fyuYo:c3VO@l7GXv#Se2_UsPS!@fQ5Y%XPQFTk4(>G0fKvY2J2br=h7dwyYEL_4c>r,DPFKHvs2Msa>J5,k+q$jOF!&3?)k<tWcqRU+ZVo<ySRAbBbEP+Q5@XBYlV?DRar1T;]J@vJzXcg1Sp@%iw9d0ym4P68!%#8OikK9Het7Cz$qUkuCY_?g)Q@bINXTcnt4N38WP30Z=%@;=OV(9g8Y2+|gN;0,?D=#4m?:4?h7FE;U%WKC$<L=f5:v4gheEbD<caEzH.QG&735ifv!U@C>&N(@cNGDt:Cqb,iE[A<]7?e3FX7hq$.%62X&liW4"
+
+set_option autoImplicit false
+set_option maxRecDepth 55000
+set_option maxHeartbeats 0
+set_option exponentiation.threshold 8192
+set_option Elab.async false
+
+noncomputable section
+namespace A156.ClipClosed.Refunds.Duplex.Counters
+namespace FloorPacking
+set_option exponentiation.threshold 1048576
+
+private def pack (w N : Nat) (f : Nat → Nat) (k : Nat) :=
+  @Nat.rec (fun _ ↦ Nat) 0 (fun i x ↦ (x <<< w) + f (N - 1 - i)) k
+
+private theorem pack_next (w N : Nat) (f : Nat → Nat) (k : Nat) :
+    pack w N f (k + 1) = (pack w N f k <<< w) + f (N - 1 - k) := rfl
+
+private theorem pack_bound {w N : Nat} {f : Nat → Nat} (h : ∀ i, f i < 2 ^ w) (k : Nat) :
+    pack w N f k < 2 ^ (w * k) := by
+  induction k with
+  | zero => exact Nat.zero_lt_one
+  | succ k ih =>
+    rw [pack_next, Nat.shiftLeft_eq, Nat.mul_succ, Nat.pow_add]
+    apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos w)).mp
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt (h _),
+      Nat.zero_add]
+    exact ih
+
+private theorem read_pack {w N : Nat} {f : Nat → Nat} (h : ∀ i, f i < 2 ^ w)
+    {k i : Nat} (hk : k ≤ N) (hi : i < k) :
+    (pack w N f k >>> (w * i)) &&& mask w = f (N - k + i) := by
+  induction k generalizing i with
+  | zero => omega
+  | succ k ih =>
+    rw [pack_next, Nat.shiftLeft_eq, Nat.add_comm]
+    cases i with
+    | zero =>
+      rw [Nat.mul_zero, Nat.shiftRight_zero, mask, Nat.shiftLeft_eq, Nat.one_mul,
+          Nat.and_two_pow_sub_one_eq_mod, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (h _)]
+      congr 1
+      omega
+    | succ i =>
+      rw [Nat.mul_succ, Nat.add_comm (w * i), Nat.shiftRight_add, Nat.shiftRight_eq_div_pow _ w,
+          Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt (h _), Nat.zero_add,
+          ih (by omega) (by omega)]
+      congr 1
+      omega
+
+-- Each slot describes its five coordinates in base eight. The kernel checks this inverse
+-- against serial on every valid coordinate before it is used in the round-trip proof.
+private def coord (i k : Nat) := (0x4202442088011020212040408801080200040116092c825804b0816482c105a00b2016002c049025220a4014820912120424804880900120132096482c80590832486410ca0192032006406182832106020c22192430486810c82180430c06500c201a2032406080d801a0032006000c065028a21140228225124a04948128825004a0c145028205220a24140829805200a20140028068829121220244228925104a2814482880510c225044208a21124220845808a0112022004408102c22184030824112820504820884100820c84510822122422484090982120422084010840116020c049008a0104026404880890102028004c00900110020004042416490c90192122494482894112422404486492892112512492490492c125024904900922024b04860948125024204b20944124824104c00960128024804800902820c04880810109824b04160a0c121820304340948109028a04940828161028204840808110825904320a44128821105920a24124820906020b041408241040208a013002200530096010c02d005200940108030805900a20124020806800c001600280048008001 >>> (15 * i + 3 * k)) &&& 7
+
+private def entry (f : Child) (i : Nat) :=
+  snap f (coord i 0) (coord i 1) (coord i 2) (coord i 3) (coord i 4)
+
+private def block (f : Child) (i : Nat) :=
+  pack 65536 16 (fun j ↦ entry f (16 * i + j)) 16
+
+private def store (f : Child) := pack 1048576 15 (block f) 15
+
+private def check (n a b c d : Nat) :=
+  let j := serial n a b c d
+  decide (j < 226 ∧ coord j 0 = n ∧ coord j 1 = a ∧ coord j 2 = b ∧
+    coord j 3 = c ∧ coord j 4 = d)
+
+private theorem layout :
+    (seqB 4 fun i ↦ seqB (4-i) fun a ↦ seqB (6-i-a) fun b ↦
+      seqB (6-i-a-b) fun c ↦ seqB (6-i-a-b-c) fun d ↦ check (i+1) a b c d) = true := by
+  decide +kernel
+
+private theorem all_true {n : Nat} {P : Nat → Bool} (h : ∀ i < n, P i = true) :
+    seqB n P = true := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change (seqB n P && P n) = true
+    exact Bool.and_eq_true_iff.mpr ⟨ih (fun i hi ↦ h i (by omega)), h n (by omega)⟩
+
+private theorem read {f : Child} (h : ∀ i, entry f i < 2 ^ 65536) {j : Nat} (hj : j < 226) :
+    (chunk (store f) (j/16) >>> (65536 * (j%16))) &&& mask 65536 = entry f j := by
+  have hb (i : Nat) : block f i < 2 ^ 1048576 :=
+    pack_bound (N := 16) (w := 65536) (f := fun k ↦ entry f (16*i+k)) (fun _ ↦ h _) 16
+  rw [chunk, store, read_pack hb (Nat.le_refl 15) (by omega), Nat.sub_self, Nat.zero_add,
+      block, read_pack (fun k ↦ h (16*(j/16)+k)) (Nat.le_refl 16) (by omega),
+      Nat.sub_self, Nat.zero_add, Nat.div_add_mod]
+
+private theorem fits (u q t : Nat) (g : Child) (n a b c d : Nat) :
+    earn u q t g n a b c d < 2 ^ 65536 := by
+  unfold earn
+  split
+  · unfold roundBits
+    apply Nat.lt_of_le_of_lt Nat.and_le_right
+    let k := min 512 (96*(13-t))
+    have he (w : Nat) : mask w = 2 ^ w - 1 := by rw [mask, Nat.shiftLeft_eq, Nat.one_mul]
+    have small : mask 62 ≤ mask 128 := by decide
+    refine Nat.lt_of_le_of_lt (Nat.mul_le_mul_right (copies 128 k) small) ?_
+    refine Nat.lt_of_le_of_lt (Nat.mul_div_le (mask (128*k)) (mask 128)) ?_
+    rw [he]
+    exact Nat.lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos _) (by decide))
+      (Nat.pow_le_pow_right (by decide) (by have := Nat.min_le_left 512 (96*(13-t)); omega))
+  · exact Nat.two_pow_pos _
+
+private theorem saved_apply {α : Type} (x : Nat) (g : Nat → α) : saved x g = g x := rfl
+
+private theorem field (x n a b c d : Nat) :
+    snap (unpackLow x) n a b c d =
+      (chunk x (serial n a b c d / 16) >>> (65536 * (serial n a b c d % 16))) &&& mask 65536 :=
+  rfl
+
+private theorem correct (f : Child) (hf : ∀ n a b c d, f n a b c d < 2 ^ 65536) :
+    same (unpackLow (store f)) f = true := by
+  have bounded (j : Nat) : entry f j < 2 ^ 65536 := by
+    simp only [entry, snap, saved_apply]
+    exact hf ..
+  unfold same
+  apply all_true
+  intro i hi
+  apply all_true
+  intro a ha
+  apply all_true
+  intro b hb
+  apply all_true
+  intro c hc
+  apply all_true
+  intro d hd
+  have h := seq_true (seq_true (seq_true (seq_true (seq_true layout i hi) a ha) b hb) c hc) d hd
+  unfold check at h
+  dsimp only at h
+  obtain ⟨hj,h0,h1,h2,h3,h4⟩ := of_decide_eq_true h
+  apply beq_iff_eq.mpr
+  have hentry : entry f (serial (i+1) a b c d) = snap f (i+1) a b c d := by
+    rw [entry, h0, h1, h2, h3, h4]
+  exact (field (store f) (i+1) a b c d).trans ((read bounded hj).trans hentry)
+
+private theorem step (u q t : Nat) (g : Child) (k : Nat) :
+    same (unpackLow (store (tick u q t g (k+1)))) (tick u q t g (k+1)) = true := by
+  rw [tick_next]
+  exact correct _ (fits u q (t-(k+1)) (tick u q t g k))
+
+-- Keep the value and its certificate together. A consumer can project the proof without
+-- evaluating the checkpoint, and can evaluate the value once across all six columns.
+def checkpoint (u q t : Nat) (g : Child) (k : Nat) :
+    { x : Nat // same (unpackLow x) (tick u q t g (k+1)) = true } :=
+  ⟨store (tick u q t g (k+1)), step u q t g k⟩
+
+end FloorPacking
+
+namespace Floor08
+
+def cash9 : Nat := (FloorPacking.checkpoint 16 8 13 seed 3).val
+theorem pass9 : same (unpackLow cash9) (tick 16 8 13 seed 4) = true :=
+  (FloorPacking.checkpoint 16 8 13 seed 3).property
+
+def cash6 : Nat := (FloorPacking.checkpoint 16 8 9 (unpackLow cash9) 2).val
+theorem pass6 : same (unpackLow cash6) (tick 16 8 9 (unpackLow cash9) 3) = true :=
+  (FloorPacking.checkpoint 16 8 9 (unpackLow cash9) 2).property
+
+def cash4 : Nat := (FloorPacking.checkpoint 16 8 6 (unpackLow cash6) 1).val
+theorem pass4 : same (unpackLow cash4) (tick 16 8 6 (unpackLow cash6) 2) = true :=
+  (FloorPacking.checkpoint 16 8 6 (unpackLow cash6) 1).property
+
+theorem exact_at {u : Nat} (hu : u = 16 ∨ u = 32) : Later (unpackLow cash4) (gain u 8 9) := by
+  have base : Later seed (gain u 8 0) := usual_later seed
+  have p9 : Later (unpackLow cash9) (gain u 8 4) :=
+    carry_late (k:=4) hu base (by decide) pass9
+  have p6 : Later (unpackLow cash6) (gain u 8 7) :=
+    carry_late (k:=3) hu p9 (by decide) pass6
+  exact carry_late (k:=2) hu p6 (by decide) pass4
+
+def refund16 : Nat := 0x186e1df2b87157982bb4550b77fd80e67db85c0bcb00000000000000000000000000000016b82009f53d0ba24aece921311c189a3cd509f598000000000000000000000000000000151f92b67af3aaa098f679347de88a8815a91f430400000000000000000000000000000013ae84766e4334959f7fc2c0d9bfaa32445e5749ac00000000000000000000000000000012766b155d0325411069988ec8c92fe20978de21eb000000000000000000000000000000119408bfde61e842864899758868ba83b34f7675900000000000000000000000000000000513c0ddfe9c2dc0f65e3d10915d13890db7d4057800000000000000000000000000000004b6d16bbb4f390f89734cd4c9be69a8a86254a798000000000000000000000000000000045efed2abaac32cf205f1934b3c0ae7907afe2f9c000000000000000000000000000000040d771f92d13867486c88bcc1cc4b0a2962b58d3f00000000000000000000000000000003c560c2293cf7d596cacfce8dd9aa377dc42e96ca000000000000000000000000000000038d54027ecef2bc46449da094459cc9e0747938c80000000000000000000000000000000373a04fef49145656b1ee0cd871260c394a53c76900000000000000000000000000000000100f191427920b1bc8a42f644aa9cbdb0b269dd8000000000000000000000000000000000f4a3905cd56fd27425a73d8249cdc16d48d73bc000000000000000000000000000000000e79a487975bae938b15f2123c7b898e59da9d96000000000000000000000000000000000da0f86071c736bea954b5105b43a666438cf0da000000000000000000000000000000000cc626b1d397c143fbc29a1368624ad68357aaa2000000000000000000000000000000000bf451b4f266f2f9368d16fbc5d9a0e99a0255cd000000000000000000000000000000000b3d2e8225f5cd8a188dbeec38692275be883b0f000000000000000000000000000000000b14b4922ef96adc1ac80be0c7358680cd082f38
+def refund32 : Nat := 0x19d7ed78823324dd1414f12a376dfafb9dfe08dd32000000000000000000000000000000181d2feb6e1ce7edcf5e4d1f20f3116c4ee503b22c000000000000000000000000000000167ef121f269538a9eb9400820bd407dd18061f7a2000000000000000000000000000000150788898b1b6e54cf927aa2bd96ea62ca38c2fad000000000000000000000000000000013c8bf52734705e6277a3862928ae75182001208ce00000000000000000000000000000012df734e5601edb31427625ed4793d49b7df7c50fc00000000000000000000000000000005547d2411ea2ca96de690fa569625b281804c242400000000000000000000000000000004f8e532d237862dbf9dd58461e750b3c9b7dba86000000000000000000000000000000004a1f59d92f42b42884e6c3ca95ba6bcc4c9f8d4680000000000000000000000000000000450e7bf0b9527bd6b71f9db8df5f77f4de033ac3f0000000000000000000000000000000408efb174541be60215b80e45d1e968c4a61b3d9600000000000000000000000000000003d0a5dc3d88fe3d4a0f43db6b57a96d5e7796182e00000000000000000000000000000003b5b5cb7174a9e4d067e51992239a8e0a13f321370000000000000000000000000000000010460e8b9f54e17f4e939252fd02579934c898700000000000000000000000000000000010077b00bda8bc6a0da07f82cc5197b8ef98b9d0000000000000000000000000000000000fac1e7004a2c1f2643b163d68ef534b862ad1ee000000000000000000000000000000000f38de02f74e6d0af60ac55b39509358f87a473f000000000000000000000000000000000eb5afed749a05ba67f85e9c8e71f0c366cf834d000000000000000000000000000000000e31c2bdc889d21e94eae980c958f22749c79b8f000000000000000000000000000000000dc6b7ba19c70870962786b185f61f4b8653e0be000000000000000000000000000000000e1a8f06d661afa5827fe23218ef6f0851d5dbe8
+
+end Floor08
+
+end A156.ClipClosed.Refunds.Duplex.Counters
+
+

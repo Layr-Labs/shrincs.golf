@@ -103,8 +103,8 @@ include slices in
 theorem malformed {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
     (hsaved0 : SavedCallee s0 (word 0xfbc450) v1 v2 v3 v4 v5 v6 v7 v8 v9)
     (hload : Loaded s0) (hconsts0 : DecodeConsts s0)
-  (sig : Bytes 2738) (hsig0 : Stored s0 80 sig) (hbad : A156.Codec.decode sig=none) :
-  ∃ t : MachineState,Steps verifyImage s0 11128 17635 t ∧
+  (sig : Bytes 2735) (hsig0 : Stored s0 80 sig) (hbad : A156.Codec.decode sig=none) :
+  ∃ t : MachineState,Steps verifyImage s0 10788 17091 t ∧
    t.pc=0x1064#64 ∧
    t.getReg .x2=word 0xfbc250 ∧
    t.getReg .x10=word 1 ∧
@@ -125,8 +125,8 @@ theorem malformed {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
   ht_pc,ht_sp,ht_a0,by rw [ht_a0]; decide,fun a ha=>(ht_mem a).trans (hout03 a ha)⟩
 include slices in
 theorem valid_first {s0 : MachineState} (hload : Loaded s0) (hconsts0 : DecodeConsts s0)
-  (sig : Bytes 2738) (hsig0 : Stored s0 80 sig) {v : A156.Codec.CodecValue} (hok : A156.Codec.decode sig=some v) :
-  ∃ s3 : MachineState,Steps verifyImage s0 11115 17622 s3 ∧
+  (sig : Bytes 2735) (hsig0 : Stored s0 80 sig) {v : A156.Codec.CodecValue} (hok : A156.Codec.decode sig=some v) :
+  ∃ s3 : MachineState,Steps verifyImage s0 10775 17078 s3 ∧
    Post3Valid s0 sig s3:=by
  obtain ⟨s1,st1,hp1⟩:=stage1_run (verifyImage:=verifyImage) hload hsig0
  have hout01 : Outside 0xfbc0b0 0xfbc200 s0 s1:=Outside.mono hp1.out (by decide) (by decide)
@@ -135,15 +135,15 @@ theorem valid_first {s0 : MachineState} (hload : Loaded s0) (hconsts0 : DecodeCo
  have hconsts2 : DecodeConsts s2:=hconsts1.keep hp2.out (by decide)
  obtain ⟨s3,st3,_,_,hval⟩:=stage3_step (verifyImage:=verifyImage) hout01 hp2 hconsts2
  exact ⟨s3,Steps.of_eq (st1.trans (st2.trans st3)) rfl rfl,hval v hok⟩
-private theorem emit_length (sig : Bytes 2738) : (A156.Codec.emit sig).length=2738:=by
+private theorem emit_length (sig : Bytes 2735) : (A156.Codec.emit sig).length=2735:=by
  unfold A156.Codec.emit
  exact A156.Codec.octets_length _ _
-private theorem decodeFromPasses_eq_toWireABI (sig : Bytes 2738) (v : A156.Codec.CodecValue)
+private theorem decodeFromPasses_eq_toWireABI (sig : Bytes 2735) (v : A156.Codec.CodecValue)
   (hv : A156.Codec.decode sig=some v) :
   let src:=srcWord (A156.Codec.emit sig)
   let rp:=runPasses (initLimbs src)
   decodeFromPasses src rp.1 rp.2=some (toWireABI v):=by
- have hlen : (A156.Codec.emit sig).length=2738:=emit_length sig
+ have hlen : (A156.Codec.emit sig).length=2735:=emit_length sig
  have hc:=decodeC_eq_map_decodeBytes (A156.Codec.emit sig)
  unfold decodeC at hc
  rw [if_neg (by omega)] at hc
@@ -153,8 +153,8 @@ include slices in
 theorem valid {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
     (hsaved0 : SavedCallee s0 (word 0xfbc450) v1 v2 v3 v4 v5 v6 v7 v8 v9)
     (hload : Loaded s0) (hconsts0 : DecodeConsts s0) (hdv : Divisor s0)
-   (sig : Bytes 2738) (hsig0 : Stored s0 80 sig) (v : A156.Codec.CodecValue) (hv : A156.Codec.decode sig=some v) :
-   ∃ t : MachineState,Steps verifyImage s0 17840 24404 t ∧
+   (sig : Bytes 2735) (hsig0 : Stored s0 80 sig) (v : A156.Codec.CodecValue) (hv : A156.Codec.decode sig=some v) :
+   ∃ t : MachineState,Steps verifyImage s0 17500 23860 t ∧
      t.pc=0x1064#64 ∧
      t.getReg .x2=word 0xfbc250 ∧
      t.getReg .x10=0#64 ∧
@@ -236,13 +236,13 @@ theorem valid {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
     ((pr4 .x2 (by decide)).trans ((pr3 .x2 (by decide)).trans ((pr2 .x2 (by decide)).trans ((pr1 .x2 (by decide)).trans ((pr0 .x2 (by decide)).trans ((pp .x2 (by decide)).trans ((h7_pres .x2 (by decide)).trans hp6.sp)))))))
     ((pr4 .x12 (by decide)).trans ((pr3 .x12 (by decide)).trans ((pr2 .x12 (by decide)).trans ((pr1 .x12 (by decide)).trans ((pr0 .x12 (by decide)).trans hpz)))))
     hsaved8c
- have hsteps : Steps verifyImage s0 17840 24404 t :=
+ have hsteps : Steps verifyImage s0 17500 23860 t :=
    Steps.of_eq (h03.trans (h35.trans (h56.trans (h67.trans (h7p.trans
      (st0.trans (st1.trans (st2.trans (st3.trans (st4.trans hep)))))))))) rfl rfl
- have hlen : (A156.Codec.emit sig).length=2738:=emit_length sig
+ have hlen : (A156.Codec.emit sig).length=2735:=emit_length sig
  obtain ⟨hv2,hv01,_,hd⟩:=runPasses_final_trailer (A156.Codec.emit sig) hlen
  have hfp:=decodeFromPasses_eq_toWireABI sig v hv
- have htr_eq : rp.2.getD 167 0 + 170 * (rp.1.getD 0 0 + R1R2.Wire.base * rp.1.getD 1 0)=tr:=by
+ have htr_eq : rp.2.getD 167 0 + 160 * (rp.1.getD 0 0 + R1R2.Wire.base * rp.1.getD 1 0)=tr:=by
    unfold rp src
    rw [hv01,hd 167 (by decide),← A156.Codec.load_value _ hlen]
    exact R1R2.Wire.trailer_join _
@@ -255,11 +255,11 @@ theorem valid {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
       let n1:=t1 % 8; let t2:=t1 / 8
       let n2:=t2 % 9; let t3:=t2 / 9
       let n3:=t3 % 11; let t4:=t3 / 11
-      let n4:=t4 % 25; let t5:=t4 / 25
-      let qhi0:=t5 % 1280; let t6:=t5 / 1280
-      let qhi1:=t6 % 197; let t7:=t6 / 197
-      let qhi2:=t7 % 190; let t8:=t7 / 190
-      let qhi3:=t8 % 211; let qhi4:=t8 / 211
+      let n4:=t4 % 27; let t5:=t4 / 27
+      let qhi0:=t5 % 38; let t6:=t5 / 38
+      let qhi1:=t6 % 103; let t7:=t6 / 103
+      let qhi2:=t7 % 97; let t8:=t7 / 97
+      let qhi3:=t8 % 103; let qhi4:=t8 / 103
       { salt0 := getU64 src 0
         salt1:=getU64 src 64 &&& mask64 33
         chain:=fun i =>
@@ -279,28 +279,28 @@ theorem valid {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
           | 3=>UInt8.ofNat n3
           | _=>UInt8.ofNat n4
         quotLo := fun k => match k.val with
-          | 0=>getU64 src 20108
-          | 1=>getU64 src 20192
-          | 2=>getU64 src 20296
-          | 3=>getU64 src 20400
-          | _=>getU64 src 20504
+          | 0=>getU64 src 20099
+          | 1=>getU64 src 20188
+          | 2=>getU64 src 20293
+          | 3=>getU64 src 20398
+          | _=>getU64 src 20503
         quotHi := fun k => match k.val with
-          | 0=>(getU64 src 20172 &&& mask64 20) ||| (UInt64.ofNat qhi0 <<< 20)
-          | 1=>(getU64 src 20256 &&& mask64 40) ||| (UInt64.ofNat qhi1 <<< 40)
-          | 2=>(getU64 src 20360 &&& mask64 40) ||| (UInt64.ofNat qhi2 <<< 40)
-          | 3=>(getU64 src 20464 &&& mask64 40) ||| (UInt64.ofNat qhi3 <<< 40)
-          | _=>(getU64 src 20568 &&& mask64 40) ||| (UInt64.ofNat qhi4 <<< 40) }):=by
+          | 0=>(getU64 src 20163 &&& mask64 25) ||| (UInt64.ofNat qhi0 <<< 25)
+          | 1=>(getU64 src 20252 &&& mask64 41) ||| (UInt64.ofNat qhi1 <<< 41)
+          | 2=>(getU64 src 20357 &&& mask64 41) ||| (UInt64.ofNat qhi2 <<< 41)
+          | 3=>(getU64 src 20462 &&& mask64 41) ||| (UInt64.ofNat qhi3 <<< 41)
+          | _=>(getU64 src 20567 &&& mask64 41) ||| (UInt64.ofNat qhi4 <<< 41) }):=by
    dsimp only [decodeFromPasses] at hfp
    rw [htr_eq,if_neg hcond] at hfp
    exact (Option.some.inj hfp).symm
  have hd2 : tr / 8 / 8=tr / 64:=by rw [Nat.div_div_eq_div_mul]
  have hd3 : tr / 8 / 8 / 9=tr / 576:=by rw [hd2,Nat.div_div_eq_div_mul]
  have hd4 : tr / 8 / 8 / 9 / 11=tr / 6336:=by rw [hd3,Nat.div_div_eq_div_mul]
- have hd5 : tr / 8 / 8 / 9 / 11 / 25=tr / 158400:=by rw [hd4,Nat.div_div_eq_div_mul]
- have hd6 : tr / 8 / 8 / 9 / 11 / 25 / 1280=tr / 202752000:=by rw [hd5,Nat.div_div_eq_div_mul]
- have hd7 : tr / 8 / 8 / 9 / 11 / 25 / 1280 / 197=tr / 39942144000:=by rw [hd6,Nat.div_div_eq_div_mul]
- have hd8 : tr / 8 / 8 / 9 / 11 / 25 / 1280 / 197 / 190=tr / 7589007360000:=by rw [hd7,Nat.div_div_eq_div_mul]
- have hd9 : tr / 8 / 8 / 9 / 11 / 25 / 1280 / 197 / 190 / 211=tr / 1601280552960000:=by rw [hd8,Nat.div_div_eq_div_mul]
+ have hd5 : tr / 8 / 8 / 9 / 11 / 27=tr / 171072:=by rw [hd4,Nat.div_div_eq_div_mul]
+ have hd6 : tr / 8 / 8 / 9 / 11 / 27 / 38=tr / 6500736:=by rw [hd5,Nat.div_div_eq_div_mul]
+ have hd7 : tr / 8 / 8 / 9 / 11 / 27 / 38 / 103=tr / 669575808:=by rw [hd6,Nat.div_div_eq_div_mul]
+ have hd8 : tr / 8 / 8 / 9 / 11 / 27 / 38 / 103 / 97=tr / 64948853376:=by rw [hd7,Nat.div_div_eq_div_mul]
+ have hd9 : tr / 8 / 8 / 9 / 11 / 27 / 38 / 103 / 97 / 103=tr / 6689731897728:=by rw [hd8,Nat.div_div_eq_div_mul]
  have hkeep_6_t : ∀ a : Word,a.toNat < 0xfbd0c0→ t.getMem a=s6.getMem a:=by
    intro a ha
    exact (ht_mem a).trans ((h8c_out a (Or.inl (by omega))).trans

@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.CamusText.MathBlocks
 import ShrincsGolfCandidate.CamusA156.Base.Bounds
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Vanish
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Start
+import ShrincsGolfCandidate.CamusA156.Aggregate.Early.Band6Total
 
 set_option autoImplicit false
 set_option maxRecDepth 29900

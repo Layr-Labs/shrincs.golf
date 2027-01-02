@@ -7,6 +7,7 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Points.Point03R33
 import ShrincsGolfCandidate.CamusA156.Aggregate.Points.Point04R33
 import ShrincsGolfCandidate.CamusA156.Aggregate.Points.Point05R33
 import ShrincsGolfCandidate.CamusA156.Aggregate.Points.Point06R33
+import ShrincsGolfCandidate.CamusA156.Aggregate.Bands.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

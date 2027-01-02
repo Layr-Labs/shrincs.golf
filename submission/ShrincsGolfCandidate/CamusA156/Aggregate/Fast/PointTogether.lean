@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.CamusA156.Aggregate.Fast.Point
+import ShrincsGolfCandidate.CamusA156.Aggregate.Fast.PointStart
 
 set_option autoImplicit false
 set_option exponentiation.threshold 6000

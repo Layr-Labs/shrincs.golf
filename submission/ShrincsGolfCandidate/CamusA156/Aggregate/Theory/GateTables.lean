@@ -8,6 +8,8 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.RingPayment
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.RingStrong
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Falling
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Offers
+import ShrincsGolfCandidate.CamusA156.Aggregate.Early.Band4Total
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

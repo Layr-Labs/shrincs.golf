@@ -23,5 +23,63 @@ import ShrincsGolfCandidate.CamusA156.Clip.Refund.Tile1_08
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Tile1_09
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Tile1_10
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 288794c64ae5a25e334b41f039cb3c1203bfe2d86c3975e84d97edf2eecced5d
-camus_math 2427 "cvD!&0@%5Vsy^Xg)7P7tuVG=_hOQ0bSQhFr*kVbCg)g,5KG2EcWK,)]EXL.rpDPUOV>YbEqe6<56];Oa3rk63#+lR].77IW+aEarL6V6Sn!fa3*9?KwHjKpGJWYPT5k8Im)*[,QLZT,!WAcx,wYr??SR0728F*&EUuLzbEzX:&;tTBnNa,|0xY.vJ.#0DmvO_!6X!l4sp2;v^X8s2[py(9Tn04)|<E$_Nc.?SPwp7%7rjOQ>HSD%q5r<bi+d4Etj2WdSfP[,#Mi@_aK:C$^24a5k**SK.Xc@nE#%;#$I6bjg41&Vf4JRa$7>.Pp7zEfAb?tLa,9>KA%Z0Kcmt%lPG76X29ufbbAVRwu<vr&BZz!t4qrc0v4<PG]LXEyHvN3_gGA_A]Q)tKCQo^B+Q@E4]8lBYixB[P3ie$asd35<>@J(Fcv57G5lY$XJkv_:HEe[T[CnWt2JGl0qM]wZ$%UUE]$L^iG]+Tp*,7chX]QT#AI97wG^V5Ze#YJb^N>I;Xxd$Xa,>U62!M_x$&mZgiN7Jz#PFMFr9XdP#e_B4JXJZ>eo827XU&*zBvjJf.4V,hWvjNPG4zxj>qlM8ipLM&J(SQ9BAand44p=l=a01+(Pxoh!2%edWIjOt(oh]q0_)V5^t7Po%Bs4dYG5Ff^,lGI7dCo4d@$qe4NoDjKXOoa#jZ)]4<NiOUD._p.21_<Rc|C=IQ|u2_cJBd2BzRNv2b|l#Vt5aPK38Fy1<oVQc]OAvGU*#&0$k%BdBf@f<Sj<;m)p<Yl4I:b]LsDz)u(Ri1Hm$nAE1w!n.L9>a,@)&_Fmb[F<lyYqLfX6]aoc2>=%q<G0C7T]CIJE#NVwJ2hKD?t%P5TQz9SLEyE!<Xjy+XA#qwi]Y[[8G;m)g!KDSooQRV1<nEG9LAtF=p1quNIk5$qW[mL:;Fo1jnk(k&L,*YjsqESZ._fuE6but?H>cL%VWhS<!mt=x%@!xg:GGw;UM):DR!uebScK!:rOwI02RBG+7P>fpU+q6lJo1XKZ_3X+!xx@%"
+
+set_option autoImplicit false
+set_option maxHeartbeats 0
+set_option maxRecDepth 10000
+noncomputable section
+namespace A156.ClipClosed.Refunds.Duplex.Lane
+def chart0 (a : Digit) : Digit → Answers :=
+  if a.val = 0 then line0_00 else
+  if a.val = 1 then line0_01 else
+  if a.val = 2 then line0_02 else
+  if a.val = 3 then line0_03 else
+  if a.val = 4 then line0_04 else
+  if a.val = 5 then line0_05 else
+  if a.val = 6 then line0_06 else
+  if a.val = 7 then line0_07 else
+  if a.val = 8 then line0_08 else
+  if a.val = 9 then line0_09 else
+  line0_10
+theorem proofChart0 (a b : Digit) : row page0 page1 a b = chart0 a b := by
+  rcases digit_cases a with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact proof0_00 b
+  · exact proof0_01 b
+  · exact proof0_02 b
+  · exact proof0_03 b
+  · exact proof0_04 b
+  · exact proof0_05 b
+  · exact proof0_06 b
+  · exact proof0_07 b
+  · exact proof0_08 b
+  · exact proof0_09 b
+  · exact proof0_10 b
+def chart1 (a : Digit) : Digit → Answers :=
+  if a.val = 0 then line1_00 else
+  if a.val = 1 then line1_01 else
+  if a.val = 2 then line1_02 else
+  if a.val = 3 then line1_03 else
+  if a.val = 4 then line1_04 else
+  if a.val = 5 then line1_05 else
+  if a.val = 6 then line1_06 else
+  if a.val = 7 then line1_07 else
+  if a.val = 8 then line1_08 else
+  if a.val = 9 then line1_09 else
+  line1_10
+theorem proofChart1 (a b : Digit) : row page1 page0 a b = chart1 a b := by
+  rcases digit_cases a with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  · exact proof1_00 b
+  · exact proof1_01 b
+  · exact proof1_02 b
+  · exact proof1_03 b
+  · exact proof1_04 b
+  · exact proof1_05 b
+  · exact proof1_06 b
+  · exact proof1_07 b
+  · exact proof1_08 b
+  · exact proof1_09 b
+  · exact proof1_10 b
+
+def exactNumerators : Answers := [0x1980,0xfa4bea5e741,0x143747997ae59dec3,0xa304cbe4d1be1a65df221,0x38784fc4f579b95cd86c133bab,0x10679736b9749602fdb2eeec830d4b9,0x4528fcaac729ffaa69dd69f2fd42cb3d883,0x1123d68b932d547666848e1b6f82a6043ae6cad1,0x7863489900,0xb1d1aaabcf1d519,0x596410d03f44a2072407,0x1dbe7b7d24127c6e494274685,0x8397bba282e95ac3e19a9a6447147,0x210dafbd2e10a0451ac53c32f209915cdd,0x7d7e30562f0b9092ca3f04630c126e538dd1cf,0x3d0372209b69be,0x20c8c38ce936c1b673b,0xb2109c10d2f3cc7d1f300ad,0x30c9d1d6d57f9649b062fc0c1607,0xc04ffa15abc9925a7c658e569982ca4d,0x2ca9fbfa2b4f5dfb40a0f27d0904a0b70f17f]
+end A156.ClipClosed.Refunds.Duplex.Lane
+

@@ -19,28 +19,28 @@ theorem ordinary_book : consume halfRead 4 0 (c52List.map foldDigits) (jumpBytes
  decide +kernel
 theorem terminal_book : consume halfRead 4 2 (c178List.map foldDigits) (jumpBytes 77824)=true:=by
  decide +kernel
-def rootAddr (g i : Nat):=word (0xfbd90c + 4*(5745*g+i))
+def rootAddr (g i : Nat):=word (0xfbd90c + 4*(3264*g+i))
 def tripleAddr (i : Nat):=word (0xfd07e8 + 2*i)
 def lastAddr (i : Nat):=word (0xfd0684 + 2*i)
 variable {s : MachineState}
-theorem root_entry (h : Data s) (g : Nat) (hg : g<2) (i : Fin 5745) :
+theorem root_entry (h : Data s) (g : Nat) (hg : g<2) (i : Fin 3264) :
    accessValid (rootAddr g i) 4=true ∧
    (s.getWord32 (rootAddr g i)).toNat=foldDigits (rootWord g i):=by
- have z : (rootAddr g i).toNat=0xfbd90c + 4*(5745*g+i.val):=word_num (by omega)
+ have z : (rootAddr g i).toNat=0xfbd90c + 4*(3264*g+i.val):=word_num (by omega)
  have row : ExactRow g i:=by
    rcases (show g=0∨g=1 by omega) with rfl | rfl
    · exact covered0 i
    · exact covered1 i
  refine ⟨?_,?_⟩
  · simp only [accessValid,rangeValid,MEMORY_BYTES,z,Bool.and_eq_true,decide_eq_true_eq];omega
- let k:=81 + ((1+5745*g+i.val)/2)
+ let k:=81 + ((1+3264*g+i.val)/2)
  have adr : alignToDword (rootAddr g i)=word (0xfbd680+8*k):=by
    apply BitVec.eq_of_toNat_eq
    unfold k
    rw [alignToDword_toNat,z,word_num (by omega)]
    omega
- have off : byteOffset (rootAddr g i) / 4=(1+5745*g+i.val)%2:=by rw [byteOffset_eq,z];omega
- have eq : 8*k=648 + 8*((1+5745*g+i.val)/2):=by unfold k;omega
+ have off : byteOffset (rootAddr g i) / 4=(1+3264*g+i.val)%2:=by rw [byteOffset_eq,z];omega
+ have eq : 8*k=648 + 8*((1+3264*g+i.val)/2):=by unfold k;omega
  rw [MachineState.getWord32,adr,off,h _ (by omega),eq]
  exact row
 theorem half_entry (h : Data s) (base l : Nat) (rows : List (List Nat))

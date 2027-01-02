@@ -2,5 +2,67 @@
 import ShrincsGolfCandidate.CamusA156.Clip.Mean.Table
 import ShrincsGolfCandidate.CamusA156.Clip.RouteBase
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 d5862f505669880d8052620d5911072224718bc53dbe595af8e1ed0f301f538a
-camus_math 2594 "T|i*Kmhur(rVUpyYPdMo3TUUmI.>dVo7r09Y9P16iq;[>Tz;AA8I8H1)PlZ$_I$WhuJtn+Zzfu6^KCLxhrM!I22^,zbM[d$eyP^$@ab<p^p5T[Hghm$@72z87OWJRn*1j]d$sR[$]h99RzhvromlhSNf,kvda&4KjP(LNiWn9c;d]S[P=ci40t(<xO8[]j$O%wzIa=zbq|qpc38fb1;8b7R]^VUcCPwutZ3cNbp]iD!teL_Xs6j;c%wM)Ka8$noS])@su|KUVq9I*gn(zSYvu8v*%@cWO?YTyul7=PVVL>j#Z(&%:twJ%HOB6&LXB?HT[gQxViZ+[#^X4eKmQmTG]g0s^XOq5u;O]n4i&,H!iDa[LFtfmFm!qXsPQ;9>pa0doel!r?XIXK7H+%y[4whTuJ4J.Kr?Y*nLjbr)8aCo4p$Ph()sW)8+WT!^_#SU3u.KATN%qHT=oXNv[cak&K:Ir??L8?57ifKD@R*XMO3OGgYOqr@)Q01X1w9l.R@do[,6nrN&]8$SJ5@BtneKWi>IAyIljhAFGdJ;5#vwH)oueNl?&o#C^,jc|B!lksMDu*ERG^cyjTQBRRRyb%u0vaB_wJKJV&alOpl=0l1ispa(sWv6t;fD57)q4vvK>c::GjvsTkQTS5dg:p5rqa)Q|oO[)myj_d+sup32d37,D&d<0:Hqz%BGW3]0sXv,%Yj8bbL>0>!uTe1aw1mt4kVaS=h|;9UJquUAoX2<n#+4f.eb304[eG#*gKUaoC3Doml17*0|$NI,_d%aLbBdk<^LV.9jXF&35qGNlQ;PeXnq*5SjkT%BH(XfKun_cJg4g_EYeb&:$v<dZ9Aj@c(f|o0fdkQ]4xjpXR%CGt511!D^[pfyM3s:eUI4kWvI<_$D]KO4N>BHcT*iuqNFpjLS:pNp6p,2NncH$*v7D)K4wA5f?r(wW)^86q#XZp&TMu?e0+y%kCHVR(TF]Tz%>#o4PhU;aS=%x[m0^mx5;h$]@s_DaEI(KVpM8y:jh5r(TJhKT!BvxCUW;wxn:H;Hp:K4JxIARtYG@j.)Hhs|c8qXd#W^,yIgIryQ|DpxL0wi_T$KOp=mGV*lhmEgQ+yJqYwjl!c@P6Z_eI1..QHZg$6VKxri1BgTXSlapqNv>_HNIx^+KeV?WtTr#m>Vx:sG%HyWx()4mNvWo2YgLBd,B:.1f;BK@ie@V)tZeZe!=9AH13JPT[S6*f63gk8+cQTNJ6b4#i)H+TV%4J[SKyING,<xZo^8)y&)ghFmt*JKxXB4u^fArwbm)rWO?0wG8UG,%(rW]9CZacB;*m<jxT:dtGf@(lZ6qu[yh|ZD4vB@4%Qw75ZHc:Ci+#e>gj5mo51bK>NjoBL)KmS1M8lg|1V.&fX4kOH3p5CScR@hfJJ?)_Q2$^JF:zAp+*QB?=B$VVNbR:_LvAUAUGbOp(!_yT8RSwmtQB+KJ:%c.]_$1vyf]4NBi$Wm<RuR4!rCC;gIKu.:%njo(iQv,qCO0AY2O;<!K(b_j4|%7Pf;>_tZ;N[[+L*Tyi+4RCA[aS#uk1>J"
+
+set_option autoImplicit false
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 10000
+set_option exponentiation.threshold 1024
+
+noncomputable section
+namespace A156.ClipClosed.Refunds
+open A156.C4 (Owner)
+open A156.G2.ClipBridge A156.G2.ClipBridge.Pop
+open A156.G2.ClipBridge.Pop.Weights A156.G2.Thinning
+open A156.G2.Consumer A156.C4Gates A156.Price A156.G2.Lift
+
+
+
+/-! A localized route to the aggregate clipping inequality. The list entries
+are required savings in millionths of the proved first-moment caps.
+A nonzero entry still needs its own price proof. Paying the entire cap
+suffices outside the indicated 34 cases. -/
+
+def required16 : List Nat :=
+  [855976, 832800, 809557, 787269, 766332, 746612, 727029, 707421, 687777, 668003, 648440, 628821, 609369, 590024, 570486, 550770, 530941, 511002, 490494, 469599, 447671, 424916, 400520]
+
+def required32 : List Nat :=
+  [890645, 871038, 850793, 831285, 812665, 794368, 776351, 758139, 739258, 720496, 701659, 682784, 663825, 644924, 625393, 606322, 587092, 568026, 548718, 529514, 509994, 490365, 469939]
+
+def active (g : Owner) (q : Nat) : Prop := g ≠ .u64 ∧ 6 ≤ q ∧ q ≤ 28
+
+instance (g : Owner) (q : Nat) : Decidable (active g q) := by unfold active; infer_instance
+
+def fraction (g : Owner) (q : Nat) :=
+  if active g q then (if g = .u16 then required16 else required32).getD (q-6) 0 else 0
+
+def prices : Table := First.supply First.raw meanTable
+def rawCap (g : Owner) (q : Nat) := factor g * values prices g q
+def required (g : Owner) (q : Nat) := rawCap g q * ((fraction g q : ℚ) / 1000000)
+def net (g : Owner) (q : Nat) := rawCap g q - required g q
+def charges : Table := fun g q => roundUp (net g q)
+
+set_option maxHeartbeats 0 in
+theorem a156_margin_le : marginTotal charges ≤ marginAllowance := by decide +kernel
+
+def DiscountRows : Prop :=
+  ∀ g q, active g q → localPrice g q + required g q ≤ rawCap g q
+
+theorem net_upper (m : MeanRows prices) (d : DiscountRows) (g : Owner) (q : Nat)
+    (l : 1 ≤ q) (r : q ≤ 28) : localPrice g q ≤ net g q := by
+  unfold net
+  by_cases h : active g q
+  · exact le_sub_iff_add_le.mpr (d g q h)
+  have he : required g q = 0 := by simp [required,fraction,h]
+  rw [he,sub_zero]
+  exact (localPrice_le_factor_mean g r).trans (mul_le_mul_of_nonneg_left (m g q l r) (factor_nn g))
+
+theorem price_rows (m : MeanRows prices) (d : DiscountRows) : MarginRows charges := by
+  intro g q l r
+  have h := net_upper m d g q l r
+  exact h.trans (round_interval ((nonneg_price g q r).trans h)).1
+
+theorem margin (m : MeanRows prices) (d : DiscountRows) : Grid exactMargin marginLimit :=
+  margin_grid charges (price_rows m d) a156_margin_le
+
+end A156.ClipClosed.Refunds
+

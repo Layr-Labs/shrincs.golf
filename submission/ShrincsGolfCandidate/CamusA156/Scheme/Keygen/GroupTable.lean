@@ -211,7 +211,7 @@ open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain A156.KG.Leaf
 attribute [local irreducible] keygenImage scanImage
 open A156.KeyPrefix A156.KeyBytes
-theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=80) :
+theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=72) :
    (s.writeBytesAsWords sp bs).getMem sp=bytesToWordLE (bs.take 8):=by
  cases bs with
  | nil=>contradiction

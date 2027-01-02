@@ -6,5 +6,862 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Security.EarlyFalling
 import Mathlib.Tactic.FinCases
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.UsableFlow
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 fbbd6598b2a00dbcf418fede0d442d578c4424f7be175b0da4eff5268fa47acd
-camus_math 41741 "s:3]U0O]wPMVSX|mjSvn@JkA.aZ+XZc7fWr^jX05:7B_4%YwE8Ag_2LHO=<,(;DhhHQIWHHz>f!Gwvp_M*3WHQ#wb*0R#hjEKBL7PBjp=:gELr0=tI]0=kE0[ge@y6tS.H)+FJexTVf3?7(npbFBamjEhDAEYgHCSf0LA06_Ha000&P$(lJoUi7Tw)vtPQ*t^tRw:Lw[w;&!2vJodx9?)H.n;JhZnB=9X3[1V;nDwP5Y_u7rRR9=Q4GLj9_9Tz0JX3l>csaU+o*iPEq8e@fXB31GsrUfs>9r*c]<3Dn9.h&_f7q.qsyq!nrG^=(G9<IGo^Rkw_n7G)Pfe|GP%:V@qzYj|d.KP<9StgAQ]0%utqwg1slwQh5ujh6lL3H8NiC#,uCq(m2T3Vx<@x%q#&H<0KrAr$e1pM]DhiAW*G|8ItbU?XBcq9ADeJD_&a|*JAT]+LYW[7KDeh^?Yi]jbHRITOhRp=F]y?,BpG1;C227!t_1A,Liigp&!<7dR27k_bDe9FVa[f0[?Ic|_j)XAC6iaIHPm08ZbAA%pVx2zmsmBhQn!Rcv*Ov<gf%Vf>Q301fMqMrZ(5OAefu]!&imtm(M?ez:9RD&;kT+ekMar@XDP>RSPwvxMqNTZ:2c[4M(2|$s&R0?(M;QQtC3TuZXsR#]J0x3y.[v4qvQtGOQJDpP!ux|Xr[vySEe;17=cuc>Ls::+3F@$BBirvYNKexWvI#A>U%V7Ils*75$dH?b3O^hphDbJLCVJrIaY)cVB+#6a:a:nM4K<T_pefoc!4,oh?jWC^J2BGU#,?Pa#X_1qQ_2Hg:(o#tf?d[@YSU_<+[YZq^Twe*L4*9cB^[myAAHnHcUht*)CzR8K:O_73Jk1TJ?aZk.6*GmsY!@7fvBSwBK1;aV?^O<vXT=Cl]OJ0sMsU<m6:|cQJmq5:BsyE15%+,rOucWElXMSe1NvIaq#0z>^.>FA9UF(^S[bjRtzD1,Sii(8^C#^CkrRO6hgWD5N?_$2!Ms2fqH%iuK.TDj,=mvPmH:5tMS(qkwS0rQO#<m7[X.WlQY0w^t9Dx.WhxldH(h!5|C)CM4Kjye.+m%V1^FN,p^W<&eL519s:([KvF&&@tMP^0@*,TRTAMR#RYZ:KgaIs]L@z6wwwAL20^*%K=tK&dY|m3x2lhQ,jd3u,ThhNO2!PiV#4B>e;tfdqsqL3qo3la1&A|NA(^C8>#c0dbJwE#?b88kg@)z=YSOr5l._vl^p+Z7;qwa7E9iamS%rR2;CbF9V(SD#T=d=k[Vt6o80vypW9t(3H^M2Ra|=BQ5R?bB3XyC11i$Xnb$L=a(uvnjub<wibl7IdF2V9gM7C53=srVXy7?N@>E_W9xu;DZkaKbl6fNQZ6HE^Rf]deHEY^MtQhjpqGpHVjN?]3IDp&r1BXWILl!=!u)=KU1ffrmJ)Fv.C[W|^u)QXC63WAuo*sxIYSax;xWjx!bI^zWW)&[gJ6gk)sk0jE16cP_xbfZ1!GC>EKJra1hfAz7M5,71&=AJMRQBUli9,&EZhT7U=7BCbrunv?O$7_nT7u_<z8iqQFo4kP.d979kRu1eSu%=oafaEVM4T*AJ5b,Jlh5gE^oD+w2uLSwD5La3?_^>?f4a#]uPIie0cpGD$?pSY::VD2]n+b;k0d&PFH4vG::wZtX^7czkV=J<N;h=,V!uJ9q,9Y%gSBPM;I2J4JX(gv[O8:>uZXFvw*ZVoNXmH5h6eCS?t&Pe[dK_^8+mPfW&MQLWK7=B&4#iCH&MKjcK,fa,^2Wv_&MMNNs=bEzSoY>TkkW@xC89Rxn+&_<j(k#Ap*aI<lzZ>p7pC8.WCDP(v=,W&l9sqYw8TJkP$+JAr%EO!KN5EwCJpJ)SUpvYLOF;d8D9v7K5[*j3.2[2L=tnle3Vij)m2h_(z85.]q%DMWi9<rEk^dz*N&P:RPnt79B*Xh<SrPZYvVZ[Ug#l(ca++z%]xCzMN9i$tw0YJAQp?Z[1(xY&Wp^1B2gFPdegFm*MBp)a@Du*NCRc2^*H56l&Vm9K67q7HE9:NseYB40bb#[Kq;8#gfhEBK9<krqhUF|NiG_2wHZRd^Q]6WdFIrDb7d0antYdNQAubw!(QPIgscYjLY9GpNn*Sidw!q1$>pP5JJ0zyv(];iP?tbEn&;?IRKWm0f5?d3OYN3!M&pSkj$A9&nvP45GXW<i&z+.?f0yVixyw41@DaH1UEJPodevZMx[=YC9;rbq8Q76(fQG^zu$ma57y7O65pv_3f^kdW+D]0]VAS4!Oj9n.U?TJ@j>C,LY?1g%Cbw1XGPs?r&ezA;NEkr5ue=L9RKsUC8>hmZ,303l(.ix3b:!mTIyW3<RpI:fB1[8(J]V;@JVMtrjd*)s%Ma7Gl:&Ks,#1EV0wOE)=|_,kuUplHF?Re!Z[bP7&8IByNs)Mmpe+y!%w?!@x:4v.B7%@k!WJD>+*P]U>BP3a558Du>).N0X#([W3=_)k3iYD202BLxbPTTvn|;bs8J=lxIb)HzDbJ6tNA9+m6g6_omSMY$b.b_0x(siBZ_=oZ_,!9>LjsJP3.Oy|JhfXatT=X<bAmLWR[>tZ(%,B<DRx>O!lDm.Rj%H3vIxqz,qOC#h>L21gr1K&***KSieErX7L:?I0G0Th[CJfe@^BtIrvEAH0UWProK;7=K9DHcH](r0Wpo|327Gcgd;.xaxr=hxTNEejj$^!W_AD,cu2yqH>Ql46Sf9KUHf|n=pY3O8.kFgpocHbjK[9wCd2vz+i|.u[!T5;tJKX1%JKSD]D22gwOMyhERhpIh_J)&l:oa3zhO(fQ^kIIs5Gu<3X0Z<hsj3>3B<s:kaG$$c[oxnpL<3+$=LtG^Q]mZFD%<91PzHOD#qA]GFat.6[fW|qNDD*h2eY_O0+*_%R+Fu$XkdXKLjZuH#8VneT*[ERVB5V9C,]6yd4UY&@ATiKpU!QYYXsA,wN@$Je|HNNfytiS!L!P2ToAUBarl(+w33?477=i!dsj&V=Ol:;r;q6g.@<fT@(8VSn.jygFASUKsnabC1]xl&O3(Qr+c9YA<PR?;O9y<Zn1kcmd6HB@^AF#al3_&GklK15O|H,s%|)>AYzVFF,R[@mY6&3.=pSwnjlQx(Ufm04darA]v[,|S,xGmMKC3mvb:%ZjQ.%.q96Ps,$.K&wrM$G!sl]3A6rdBORA4I6>s?m##WS9EIl8gf3TP:)F;KX*[<glH8r2wst==gv#Fd<3!;Uw)m)jFnSWSCh.5B4d9>yAp*?@?2HAQ=uH]4V9Wp^5$D;x|*WI.**&NV]q#@1&E$=J|&(k7)%.1sIJ(gl1D$d@zeN5jLAITCbfXhod563?44g<w)ApCGCf=&2*MQ(Aby4u3@uYV!(<95EFnegLMuu;D$G254>jLlou6LUW,%4SX1y9!D*%kb%i4w!^3A*QlYuV]y4|v!(hW.@Mlj$K)uaGYzKMbg,?VH3=E7Z(#AalM1w:Gk2gW^S_tZv2*%cBXoPzDS4@is8Fw6dP,d<O1nPh>rk]lYlI3RLC!x=wy%8hJj.?$Yep8E2kqjZpeUS9(_!+ie46^4Z6#EBLTW!aK?g?q[;,tCTq6_k=*o:.Qel%CWa=l%$)di%^@l]|*e]aFq39QWwGnzr>vHEiO|k3>w]lNLC!k44%(^&:cT3[u6<EosX0%.bdh%aCZLT,V.JHZ%U<4O<)w+@p7Qr>jL&&FpkR5a.eS)K@HH0CNGAlO%D%mnGuXYgD,l.&g8uG:w0CiPv2c$S|u6igL!6*s?5NVopU0YT;_7km:.x&.iLneFZRK@FVAR;z0Jo.]ahtkGD%+s<3l;KCUg9!$NYBLji:yU;y#Os4F0PgQ^r!P%;#WwadwPumlvV?5pBW0o17@.+t!@e[y3p=LW^HxX*W>d=#Y(hk=ox(ck4t2jiw#|Gx^?K633r:35*x,CZq?z]2;n@7|mh25@Ls1_#aa=5==+w0dUi7?Y(nuRuS2ix?)zzc4&z!s^XFHqUU_u,81m9TWNTO.^6Dv4^Y|6?po==DS))|%#1=%<(qot@)P2GF[qPd)+1F<nBwAXTh1,bp#0*wkhQmi!)IDzqtW>$RDY1KI:iqS9iehYu>.rpO54n^l,F%4k!iJ6S&!Xj*%Qp0mOHR<Xv^pi?J;9ML5L(gOzm]xTN;Q[P+(yBuO,5=xI[#o8.YN^][ctFACKs9|L8q13cbge;3DS5AnRy,2xx1AIl=O*NOK_!S.sWEv>[@e&7.sS?lh_I34Z:L?6ee=qDuO8QsVCr.(]4vH+PoZA5U7NbB5pB*FEJ;i#(LteIb.x,w!iO1a2A28j>ngHu&ixvOI6M9#gry;mxav]8!05>vw7js?i*|?|CcDJ*;2.@56J3,HH9R6OtGMCY5[UJ?_=Pc&9m&+[g,,2!Cfx9Bbqaw;Vi(N.Y9xKa;2*d?2.L5GeHB?3Z)[)IDeCFSe&g[r)32A733Tt5YZB[O?hwFgs^:Vi>10Sfd]Rg7B,8_X.P)q=T#a[[]6wfmn$d%#IBj@lkO8K+LGx$!_7rnCqQGho_=CI4[Jyr|&Cdp.cvI74:($qg5E#@OA!OlK%^d%HXZh:NN.LMCDt>!7i!f#=nH3V+ECmVKPndYzNFKN8ik:Q&e>5R$^?05]V5yZQ+H3hlu(k[tOT;6@1,)d@Bn3FzB<Ctfu$4mNSQZWfT&%17lM]mY:pn&m=xhFgrGkdg(a!_N:M?wI%..nRQ#N>4hU|0x]wx)_MqQ^YKng&_%PlXn75;#%kN=Dcjm9OfWgltTQ];fuLFHHA1^nTB&_jdNxs[ma$Q7gz^7hm>=1nHjiqTdDd1G;?5ysUJ9tn[4cOf|kmy.o9WY#MQ*x_.^T3u.WvP+g[A0*W^1:yd9);arS(#[7baEl4bCCdA^qeJ+?Hkz)s]l_YBq10_s[Bofq&DVYvI*y=AWA]b18llzW7fR<mE_KFRo|FDlWwXH3^cv7p2ZY:PPa)&Dx#k3Qw:|Mq4<W7;%uCY_Y@[BjoxQ8oxUx.65[aOwuI!S7!o<FYXzN#XizN%e(e;H9Zr&3A:3Y1zdPQ(fwLXXh$50qKv_.*XFlhV;<[##kYb$n<mu<8$++ArsWxifTJm[gC?;,U!+r.|Fxr4gH^Nzs>2t^8>usPYfa>W<ApCxH;^Tyo*e[%B8&ZN_9U<RU:FlvFPTdC>a>M,S_b0NqI.kCQwY^U_Y145DR^!CehpZt=xW+[IB,.%FGGp$Q,)iP|:Wf+8b@eK$Okd^c*.80,FN<BRt%&$YsBFi&lmQ$Lz@8A5H*EJZ8984Tq7*sCs:kd(&Dp>zcSzaVSLRt(zh$r.y)&q#nV4WiF2Dtgv!5Qge#iU&7!&(+<ruGx+&Ma5b3y=D1Ga[2Jq|bLAYKIY|wIa9I_pWA[;,E(>Th7;PUqBO$48aJoWEl%o;X_f_m8+2X9w#5zwgTtZ1w$0]ak,(JB,H_2^Cau;gS(.M$tOLkn^5Q55n?:?GDl.JO:G+2Q+3#5;]]C=iqI_YIExyvq7Uz(7so?mr_F6UO&wzts.y,VEU?Uz_%&n0bcnfdITT0N[BblGVK.DbbM&iO]*pkDk9D1mJNH|sZS[*@qDK1qbcyp!^&8=#r>*B9!0r7%bG(w?mYk5eL$<8?X<DuSACke^NI*=z#dO?lNqN:|a3lM(*^p@OFLm!%mAq>7o#SfQ[GU>NbuL&WsJUru2U(|(MoC4D>jt?O4&oMJYfUB<uyBe5_2OhjC<>x!&#uQPNf;0vHsN<Sk@X&2%WChwJH!;($N1KI44<L0b?vss*|.>&sd||$vl;y4sGuqJL<GmDD*AkNub#%@)>Tp+8SwC:#!KW4,z]q(R$4B,*[(_b4V?WITAC>_G=K)$.yZ3d;^qc@Q&ETOg:Y)6K#i5D=U7JdoH#<%7V.JKdX<[$qpsX[89pG?goJxY2Vd+vYeucW3:8U<f?CS^K2e(o.LqX&fU4yWp%oe.$*RHk,|LGU^3n)z_H7BvY4hyhjPnkN7oi(PIJPpPkaFUJY|n^(8ayhvF7:%XwTXu.Iv2FA]O_lP?oZ8UaL6hEH*=b]>Wi5ZtvHWDXt?qySX#jIZtzE?](M1n^2XpR<kTF?H|#8aR#bc&%9[o;?[=4fFS^vO]#]4bdI6w.$EA|>1ur(bikGuG?]hkuFh[X<(>#1lFUrAm0k5s_gK4<sdq7oND?&+le(otB[JU(1+#TJAwIN=_6wXvmjaz,r)[4m6(Ykei]rY1a@]fr>B00F7UJZS7)x,[sAwn(5m1<FDg3k5I1@u,MeX2&zte*5.2*UB;T&1D$YN1.tP|&tvq_bzn+xphjuLzUWEYX[0a:iCKrn,fQUBU3.6^%2NtFzpRs?rEeO*5jt0q[V8pURFEC#>2oPWrLG0?!lDV2a(##3lez]R[*tnLu!C=odw]8VNF;X=9lbu$YZH8@>(96Iw*Q%v(o60^fLy@u.wc>BY4nPnRDyHhfKf4&yE!4OIr3fSA73NOP2^:3@2@6Y^>PvbioK20F@ypgNGin!=IqLrCXT8ty%GoL<EdUbdNpB>tk:pqNtjBCwgeJI6Zd[4VLvSA^734AxVv9[PP.MeP^z!#CEi9z!>Zb,whDWF57<;hAn#vV9d5g8RRd5q1eTEH9)o9K5^ncM44=d%x|H:U3(W&SV4O^Na>><!w):,o^Z(fZ?6#K&u(!jv^qRR@$.@WHmnzhk3y%(=?]65bhF3+(0<as0:RvZI*[43ypF#hsdB;ez.WGRO:N|lvG1!Yaz&k]:GSujKJ#ylW0Fk3g!vGh_YZ)G.Yj!Q.#vI*lEe[?7SNj&FyL.dQ@.C62D;7#^KH&wH&yTECiuL7_8B*&9c_HFy)F4H:1cjRP!re)SvOcU!C@0bFF_nS$JzI[]hK^h@YJn#b0AM)IdieA:^dvl:#|Iv<a=IhFOMf;RGShQ2mw>?mh?gG8o8U2.mQbk?xt:5^6+wmOyK+kwt7X85uZj!1D:(JH$6MdWG(;sU<pJ<#s^i#xa[d9dh:+VP.@0@*!_[Ia6?,IGmt<Y<Ibril*DJOj!B*qK(S<OD3.Ec?_j(cD;1XRtlIS3Ms@?ME,wbdPQddZFN>9R,):g*4=jkK@!^oUfJE8GDg(#@K&eM&Znm]qK.&GL0Geo]zy<K.5>c2^!G9^cqAN#IQD9)9i5!^InR49n!<cq5PXK?_ZGqldb.RpWeu=N@FHjs.NFx5kuZbtJ>VI:fn4YJKX(yVIfzPMs,7dtk;Xue=*D7sMM70F?Gid5SBr$>cP,<!jcl,7bumoI;Wq*o44V9^lNxCVatTbk3aa97ZE46B_4GRZ1Bf:t%iFh<AgPs2^cZ9;OZofi6gDN:x_.mf4$Gy9FVIj_#FS%f1lw03L^D?(R1nNZ>fb?jmNH92k(uY7K]?+er^yr(JRm[<+H#ZH1AxmeE,0Y=Jm;fZg[[znlto4(_?CfLb01Zh.2[HmF5<,kB|q(mREl^K=*t4A:woDbFI]MiUH,R7Q45%zFLk^rJxJ&F[D#tuiyk+$vtTISHVm=7)UxH,@r.8SAe8NkeINSX^rfjJ&<l#BA+Pfe2%.QA^MdympHnt7lCAn|g?CwQQTN4zaxd?[TNgGI!b3eVMs81.GDH(hK(J6L:KXj5RHcq3!R,ZS?%(UTm97Vh(0dnp%>WYMkHrwWt@PSoaP=!D3SF@MC9@:@$Kgt^:diPbElTiif#b)#=A;&OV(mvRM?LeI42E[0U6|Ae,az>(p#w=yRY:fzbaIlv;hPAsD2ZHsvoyZ7V_O?9RYx@HZ=$@$lPouBm!VFKg)>&&cR@lFpB3g!uil*:.cFi8K%ldEIgS=Q.6;E;a5Sl)gjdW5Ru:>3Fb:Ei8D[|IW?=d*fVKD?pvcG*0C7pR5]QHiFJ(N*AaHlx3;^fo@XN()HU94qm>|8TmN+O.b=_6m<9UAmNtWu4n]CocL]c6oKJZp$aEwZ7wcPr!nMSnsB&_ees52m<162sQ4ehcu&fP%d+;lN0Ze>;XdgLCswp7wLChyiOL<JhvB592G7ML8#Jt(*0f]j|RD3b>4o^Am#0_m@;%5;%Bw5044&qjdAWPvVo!kq:jDwbl8VZk0OQv8*$Ndw3^aPr3eil$nrrgt!zH$e]FNDhK;uvJ>X[0ZWWFT*D3!1%>6H]b&$b.2(ROC9^(NjddlhpxdyWnB&8PB!;JsGvE9f+b[fsrKY:u|T!&jxC|;,cQ>dhXgJ6b!MjyqR@4hiRb!^u.6$4*KjKiLF@DasIBrtJOn7nwYT0zBqZW7d?=vo25?y[MCE0M^q(IM>KnzF%RQuXbVy#JG1|5$7#tQYBvjy@&_VTxP^;mPYpTj4ZaTLY2tkDwa!XUD=>|GZ!@bu.tq1y=HR_K)70r).hzSYK<D%UT+pN])R!i%WO6;L8Wp*&:8K$@b@6y2ffEA%a7nHd_+V)9,m:gcUMy*tV0:e[,2F.^@WCZRU8HOkrA3$p:H.Fi+mqg>%<O,Q+A_)$1a[Xr<@:hA4y%=g3j:r(9^@mHmHs1xZ4EG&b7hf@qXB%T:Wf*T|9@|9O#w<lvo.a9o[%NX^e.FkXlE.j2+^bf)@&?|S1BU)9.+%<J*#zG4bOLx)x9wWexf8%.&eII[%E_4|_73Hr[n*;3[h9UtBEv4k2D@p(C*E!Gu<s_qmFHWo>E>zI,Cb4[W*4U#K7ot54xxMP_^K@r&2IB?qZRrWmgOYo>C<.zpF;4Gk$K&Z;1r>5pmem=?H%&&!JKUq#_KOpqP>N&u8fiyCn[.b9Tnj]Vj+2r@2XdFl2GZe]8c[@%@PByJHn6DE$<^reOYMWd3h(pGXE%lk5E9ThQiLuL[B#x,G]8os>zZNTE5bZbkARO4IPi]Qgn@#2y#w;k.&u:)[0G8t%P[w[^aYw*:!8227goi7eq+XKv|rzy:^zRJvXj<tkRCs6OjcxIRlts+W^37SJq99L>S1]Tu!C^11PVxl8PyC5_s+Y!bN;qBcm%CGeQ+l6(Kt1L:|Gno_%=>DURs<94*cv2QX2f021o7Q>MOBly|>uHj(t=H.L_KWz^B3H>9Vw9vLw0v6Ox4&o_zqH3Wtx@st;obJ>@<eS;Ox.#H?$3SUF(WoV_ZSE?5*oa@BIo|0Aq:gR9PB&l+%0]+kMAa$)v)2]6]Q(a=0k7Me5etOTeA0[G+n+u8;b,Jx5$d+e>If$Xh^4Q9ve<ZOv3MsAlkfPYwC=7f[L5QDXrV79gf!zt:_ugq.k|KRzu%6qQo#Vs+3KTBCeB+T3tImrgTkHB;oN.ySFD85zt;NDz>h?&d<WSmpA>,oKJ$G,VX8BI:M^#8eI>yjuoE_anULSdg[eK1ytcfg+VFRU*w@AMqksgMtmP?S;Dou:FkcXF@*;Ns6(dA,5kGsZW$96$Gs4(Cr_MyNc).LtDRYsWYi1*%RWoPKm4xAn2GwPa!W7+HePwO9X%STZJ+,A;$tq*M3T+h!@Rdy[W0U._T)j;;3G)?ur<0*H.Z+)[7p?G$hf*v9vWfO^cQ4.UMG,8ztGcwQKIg*cgSFbkvamlKupp&BY,fzjmTqA@(k!82SMr0loCR)V>eI58PE)N<Y[]d1+gD#tl(w;:IP8Y(7!^Z3$WOT:Var%lx^Tg5moP7]HCch@(.Cw7uNO*84gMnJMl7)Jpf.I*3az=:sKotHM@6f6G]gOrUw|8deLfDf1C!P,8X:;(|*S32h.sP>+]tJ$;W;1I,6;GH&kd!ZiTxvj!h0[pKcoDQbqMWoS6%d9>PrHTEQb!tYS6gQ>oLMaTe0[Hl<62DoF5CdmCAZKnN%@de>;@0=F8)<MIPJjrHQ]D!C3Txc^d,+8[UM4Z[Rv#vEJ>b&hWC8WYQK56YV7vHeKTbw(3of2WANBcS7&o0p)nE97XbYt7KvuBehh[N>B<<ivjxW[rexUBIL?a#7KGJs=GJC5aQ[8i@SBlCO.sZwnqgJr=dKid55:]M30H0f^h@#V@Umi[ZBs]NHLR55r+exYFTs|R#sJbkQ6]:7hd9>]ga3=a_Hk:ypiZ0W0(!on.<9=|WeW08mkNW|uZDx%lyQm$wHb+w=!7W=O^iFex9l]?*=Ub_;FitQNoP2D5.vbE[E<SctsW%wgm..<Wpt)^1)G:,M_4R!?Sd%rr_.hL[4NGc=!in%F5|l@o[ok&ZH.O#kZA#d<3*eMRLSv2hmZq3E$7H3XGjmZ)ty0qs;eKRP|$4h3_Y%Fh9g>Mfbzw6CtfAjU%Gb_nI<@Uk!tB,6D7wP7QFcf5Y#G]96#L:VdTj5]!z?D_kY7bZfP+Gvd<Oh=i;!U>Rwz^aZN0vq.sc3)VFY,koetO?V?bUmPG]$AF)^CpN9_ic.^Zc1vVS79(m|@_zCR9Oy3z*,h7mTkah&:8$d2Z*Y|[RipPoYV6_oB)c@0x%K|e##[X^5?Fcu$m^I|v=,mzYcP[@c!LzVh^*ki^7%sd#MduaY@d)cquzyR]iSsq_vVwAJA<.jNwrAk#@XVFLN#07^[3f^j.:^+%ECDgq,|;n(ld#==o>[?ga;zw7GSSLC%Pv;ffYP;?F$ji?34)tpbAm(xr,bZ;_+H!_W2l<Ak2U?hhw5iMgHQBdUfrDQEAEL%n(El%.[.B5,1h)rES4|Z7k5W)$|dx.r)mH|.xZf((ty_&5_&*4?JB%M@D7mNJ)Pb:g6uxz=naBgwO[hTC;TB_$YR21lb.3(WZn.ADCrdOTVp%icDBRH>:*xgss_Ca:To3$*_LMk3sBB!nQ4a*O,5>Mu$unKbDSo$.9UDPAxXD*tCQ+SI<VD@+[uE(#U3Mz@;^A5*dOFJ$=C_NFQ9O#R>g[EP=NGA[Y]rDNC#di1f6#+2O*Xys@L;yP)7N=WTkgF+|.nv^w^m;nJ4+nJcw|&gLZ@Js;_t56CAwDLle_]o@a8,MVTV?Z[&sR,)Nw7bsO|JYHBBBRf4w2[6R5p[Eyh0@$i9>DOk8Xa[u4ir35!L2,[To2=GM@><n@[J|nPsAe^!#[yVU]*$iTRkEy1:sB5%m?)Hs091z,?a<7t#r2P4fLlCj4@bHIZJZMjPWv%c!ZpCFYnCYB)rVbA&([Yf8qdzvTmRNakQwH*oLsp$KA$?IH5@(L|;P*pa]Ofhx]8g=75R=+TU!l1kXi+97[s^i6O=kc1PR<YWI+vnSu|S(0Ec+^zW<D?CjUh|rtT%_?o^[H..7*TvJAQCfqkJSWVCeQg$EcWg%m)VH>gJ?BDTmI3wiK:=)NOXBO?rP%5sW[*ZM$_gX_&.xw8c]f?;zXrd)oc^6mr_*s<ix]#S5(ZhA%be)V@je6w?_9WG5MJmA!+Q)O(SeA>g+K6+#cvVW1C.9lX=Nr;kJM[^5ypm@%b3(qnug4o9w+H&J%;awn>0q[4:MunY2^CkU_0P2Lvrq|p^]&j9W#0=3Ihy,P6OjU5;#<L=0@dVz(V![HzEAVa1%ZzajWa<e|]5AexbV71mMS[ObdM8K[z1]=^6a?Kqq]s=K6TXd0ma>9z6Na!EBa5OF#!a1:t%FRIqC!dAQnbW3lA$F4<y9A_m=#[IJ[g$8UVNMkis=Bn>6|)S+1GS+fj@u>MLrU*^*Q[&aXsH]JAL+B?B<CQG(M%Gb0LWR_3Xk9v#0Z&4NEkd]65vH=fg=Sd$we|8$C0Iy0P#&HeSA7Z2pSG;lnq%!4zt$6025jun#U_nd]lRb3u!wn:1ejk$OwfQl0+1Ve9])rja6k5[+?NyJNw)ZZ8Kfz2%hz94QwZ18&oW&uxQ6V(9L[z3AxHL;K+kwk:iy(*#dF_B.&c,&2YA*Dwfz&5Ki&,hm>!G<*PA4.#QwS)q=|=IZlCN]MbxODzoNd7XHJRX.,r|c)azko(g+|BIDZtG,j9FNm[rJkxJ+]X4.]%eJsY5ATk4Zm0!8nmiXWMx|OF&Hoeb^7oQ*^+UQ=]DT|vrx9Lbfhb2pYf%i(]>dgyknpo8qpn#9)M(+?n4GDHKU0%0BmhhG3NJE:7A3B01;v_#|@@YcbaJmt<2P%[mJiT#nfk>HNO*Es.aC2N#t$dLH]vu5%_FB:<[h*.#b|7veCa+H8N!g=[CL+m7FawWJ]sik:XB*:Ia$4321gUtP10YmiE>r;r&0]k[rMKtUv)WQsw?cpvd!04Fqg@khVX?k*TE!!&>Y#ykt1T)F:Uca9iX1K<Ro<9i]]4++9oH:Rml1OEGUt%5=yswSN0%ywR5vNz%PM%68w8c=Mff*mSfoCb_;fb@JO,u6EI:iv(A:OL*etV5V;h$0EfB9WpS7705*TD^h_f=v?r1&SQ?,.,*C>6?aXNPy@NLzxFl7:Epg7:f+]$9#[<^Qu@I@o1f(K]tfbL!$6hAs2]miS_%1U.3Wg$qPr_[FAcIj+@$F;rfN*dOURtu4QvF#U??sI)A[i|[zKh)+==i?rt4TJgX;,S,E*Hz@g[I3v5a=dp|BWQk6ljX5DMhwoTrQa,[eF84cwpSC#8U|c&"
+set_option linter.all false
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 50000
+section
+namespace A156.VerifyHT.Tables
+open ShrincsGolf RiscvZkvm.Rv64 A156.Images A156.Flow
+def chunkNatsAux : Nat→ Nat→ List Nat
+ | 0,_=>[]
+ | m + 1,v=>(v % 0x10000000000000000) :: chunkNatsAux m (v / 0x10000000000000000)
+def chunksToNats : List Chunk→ List Nat
+ | []=>[]
+ | c :: cs=>chunkNatsAux (c.count / 8) c.value ++ chunksToNats cs
+theorem chunkNatsAux_length (m v : Nat) : (chunkNatsAux m v).length=m:=by
+ induction m generalizing v with
+ | zero=>rfl
+ | succ m ih=>simp [chunkNatsAux,ih]
+private theorem two64_eq : (0x10000000000000000 : Nat)=2 ^ 64:=by decide
+theorem chunkNatsAux_getElem? (m v k : Nat) (hk : k < m) :
+  (chunkNatsAux m v)[k]? = some ((v / 2 ^ (64 * k)) % 2 ^ 64):=by
+ induction m generalizing v k with
+ | zero=>exact False.elim (Nat.not_lt_zero k hk)
+ | succ m ih =>
+  cases k with
+  | zero =>
+   rw [chunkNatsAux,List.getElem?_cons_zero,Nat.mul_zero,Nat.pow_zero,Nat.div_one,two64_eq]
+  | succ k =>
+   rw [chunkNatsAux,List.getElem?_cons_succ,ih (v / 0x10000000000000000) k (Nat.lt_of_succ_lt_succ hk)]
+   congr 1; congr 1
+   rw [Nat.div_div_eq_div_mul,two64_eq,← Nat.pow_add,show 64 + 64 * k=64 * (k + 1) by omega]
+theorem chunksToNats_length (cs : List Chunk) :
+  (chunksToNats cs).length=(cs.map (fun c=>c.count / 8)).sum:=by
+ induction cs with
+ | nil=>rfl
+ | cons c cs ih=>simp [chunksToNats,chunkNatsAux_length,ih]
+private theorem bytesToWordLE_of_nat (v k : Nat) :
+   bytesToWordLE ((List.range 8).map fun j=>BitVec.ofNat 8 (v >>> (8 * (8 * k + j)))) =
+     BitVec.ofNat 64 ((v / 2 ^ (64 * k)) % 2 ^ 64):=by
+ have hb : ∀ t : Nat,t < 8→
+     ((BitVec.ofNat 8 (v >>> (8 * (8 * k + t)))).zeroExtend 64 <<< (BitVec.ofNat 64 (8 * t))).getLsbD
+       = fun i=>decide (8 * t ≤ i∧i < 8 * t + 8) && v.testBit (64 * k + i):=by
+   intro t ht
+   funext i
+   have hsh : (BitVec.ofNat 64 (8 * t)).toNat=8 * t:=by
+     rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
+   change ((BitVec.ofNat 8 (v >>> (8 * (8 * k + t)))).zeroExtend 64 <<< (BitVec.ofNat 64 (8 * t)).toNat).getLsbD i=_
+   rw [hsh]
+   simp only [BitVec.getLsbD_shiftLeft,BitVec.zeroExtend,BitVec.getLsbD_setWidth,
+     BitVec.getLsbD_ofNat,Nat.testBit_shiftRight]
+   by_cases h1 : i < 8 * t
+   · simp [h1,show ¬ (8 * t ≤ i) by omega]
+   · by_cases h2 : i < 8 * t + 8
+     · have hsub : i - 8 * t < 8 := by omega
+       have hsub64 : i - 8 * t < 64:=by omega
+       have h64 : i < 64:=by omega
+       have hsum : 8 * (8 * k + t) + (i - 8 * t)=64 * k + i:=by omega
+       simp [h1,hsub,hsub64,h64,show 8 * t ≤ i by omega,h2,hsum]
+     · have hsub : ¬ (i - 8 * t < 8) := by omega
+       simp [h1,hsub,h2]
+ apply BitVec.eq_of_getLsbD_eq
+ intro i hi
+ rw [show List.range 8=[0,1,2,3,4,5,6,7] from rfl]
+ simp only [bytesToWordLE,List.map_cons,List.map_nil,
+   List.getElem?_cons_zero,List.getElem?_cons_succ,Option.getD_some,
+   BitVec.getLsbD_or,BitVec.getLsbD_ofNat,Nat.testBit_mod_two_pow,
+   Nat.testBit_div_two_pow,hi,decide_true,Bool.true_and]
+ have h0 : ((BitVec.ofNat 8 (v >>> (8 * (8 * k + 0)))).zeroExtend 64).getLsbD i =
+     (decide (0 ≤ i∧i < 8) && v.testBit (64 * k + i)):=by
+   have:=congrFun (hb 0 (by decide)) i
+   simpa [show BitVec.ofNat 64 (8 * 0)=0#64 from rfl] using this
+ have h1:=congrFun (hb 1 (by decide)) i
+ have h2:=congrFun (hb 2 (by decide)) i
+ have h3:=congrFun (hb 3 (by decide)) i
+ have h4:=congrFun (hb 4 (by decide)) i
+ have h5:=congrFun (hb 5 (by decide)) i
+ have h6:=congrFun (hb 6 (by decide)) i
+ have h7:=congrFun (hb 7 (by decide)) i
+ rw [h0]
+ rw [show (8 : Word)=BitVec.ofNat 64 (8 * 1) from rfl,h1]
+ rw [show (16 : Word)=BitVec.ofNat 64 (8 * 2) from rfl,h2]
+ rw [show (24 : Word)=BitVec.ofNat 64 (8 * 3) from rfl,h3]
+ rw [show (32 : Word)=BitVec.ofNat 64 (8 * 4) from rfl,h4]
+ rw [show (40 : Word)=BitVec.ofNat 64 (8 * 5) from rfl,h5]
+ rw [show (48 : Word)=BitVec.ofNat 64 (8 * 6) from rfl,h6]
+ rw [show (56 : Word)=BitVec.ofNat 64 (8 * 7) from rfl,h7]
+ rw [Nat.add_comm i (64 * k)]
+ cases hv : v.testBit (64 * k + i)
+ · simp
+ · simp only [Bool.and_true]
+   have hcov : ∀ m < 64,
+       (decide (0 ≤ m∧m < 8) || decide (8 * 1 ≤ m∧m < 8 * 1 + 8) ||
+         decide (8 * 2 ≤ m∧m < 8 * 2 + 8) || decide (8 * 3 ≤ m∧m < 8 * 3 + 8) ||
+         decide (8 * 4 ≤ m∧m < 8 * 4 + 8) || decide (8 * 5 ≤ m∧m < 8 * 5 + 8) ||
+         decide (8 * 6 ≤ m∧m < 8 * 6 + 8) || decide (8 * 7 ≤ m∧m < 8 * 7 + 8))=true:=by
+     decide
+   exact hcov i hi
+private theorem drop_take_range_map {α : Type} (f : Nat→ α) (n off len : Nat) (h : off + len ≤ n) :
+    (((List.range n).map f).drop off).take len=(List.range len).map (fun j=>f (off + j)):=by
+  apply List.ext_getElem
+  · simp; omega
+  · intro j hj1 hj2
+    simp only [List.getElem_take,List.getElem_drop,List.getElem_map,List.getElem_range]
+theorem fields_chunk_word (cs : List Chunk) (h8 : ∀ c ∈ cs,c.count % 8=0)
+   (k : Nat) (hk : k < (chunksToNats cs).length) :
+   ∃ x,(chunksToNats cs)[k]? = some x∧x < 2 ^ 64 ∧
+     bytesToWordLE (((fields 8 cs).drop (8 * k)).take 8)=BitVec.ofNat 64 x:=by
+ induction cs generalizing k with
+ | nil=>simp [chunksToNats] at hk
+ | cons c cs ih =>
+   have hc8 : c.count % 8=0:=h8 c (List.mem_cons_self ..)
+   have hcs8 : ∀ c' ∈ cs, c'.count % 8 = 0 := fun c' hc' => h8 c' (List.mem_cons_of_mem c hc')
+   simp only [chunksToNats,List.length_append,chunkNatsAux_length] at hk
+   by_cases hlt : k < c.count / 8
+   · refine ⟨(c.value / 2 ^ (64 * k)) % 2 ^ 64, ?_, Nat.mod_lt _ (by decide), ?_⟩
+     · rw [chunksToNats, List.getElem?_append_left (by rw [chunkNatsAux_length]; exact hlt)]
+       exact chunkNatsAux_getElem? (c.count / 8) c.value k hlt
+     · unfold fields
+       rw [List.flatMap_cons]
+       have hlen : ((List.range c.count).map fun j=>BitVec.ofNat 8 (c.value >>> (8 * j))).length=c.count:=by
+         simp
+       rw [List.drop_append_of_le_length (by rw [hlen]; omega)]
+       rw [List.take_append_of_le_length (by simp [hlen]; omega)]
+       rw [drop_take_range_map (fun j=>BitVec.ofNat 8 (c.value >>> (8 * j))) c.count (8 * k) 8 (by omega)]
+       exact bytesToWordLE_of_nat c.value k
+   · have hk' : k - c.count / 8 < (chunksToNats cs).length := by omega
+     obtain ⟨x,hx1,hx2,hx3⟩:=ih hcs8 (k - c.count / 8) hk'
+     refine ⟨x,?_,hx2,?_⟩
+     · rw [chunksToNats, List.getElem?_append_right (by rw [chunkNatsAux_length]; omega)]
+       rw [chunkNatsAux_length]; exact hx1
+     · unfold fields
+       rw [List.flatMap_cons]
+       have hlen : ((List.range c.count).map fun j=>BitVec.ofNat 8 (c.value >>> (8 * j))).length=c.count:=by
+         simp
+       rw [List.drop_append,List.drop_eq_nil_of_le (by rw [hlen]; omega),List.nil_append]
+       rw [hlen,show 8 * k - c.count=8 * (k - c.count / 8) by omega]
+       exact hx3
+def checkZeroRow : List Nat→ Bool
+ | []=>true
+ | x :: xs=>(x == 0) && checkZeroRow xs
+def checkRow0 : List Nat→ Bool
+ | x :: xs=>(x == 1) && checkZeroRow xs
+ | []=>false
+def checkStepWarm (rem : Nat) (acc : Nat) : List Nat→ List Nat→ List Nat→ Bool
+ | [],[],_=>true
+ | p :: ps,c :: cs,orig =>
+   match rem with
+   | 0 =>
+     match orig with
+     | d :: ds =>
+       let acc' := acc + p - d
+       (c == acc') && checkStepWarm 0 acc' ps cs ds
+     | []=>false
+   | r + 1 =>
+     let acc' := acc + p
+     (c == acc') && checkStepWarm r acc' ps cs orig
+ | _,_,_=>false
+def splitRows (stride : Nat) : Nat→ List Nat→ List (List Nat) × List Nat
+ | 0,ws=>([],ws)
+ | n + 1,ws =>
+   let (row,rest):=ws.splitAt stride
+   let (rows,tail):=splitRows stride n rest
+   (row :: rows,tail)
+def checkCountsRows (w : Nat) : List (List Nat)→ Bool
+ | []=>false
+ | r0 :: rs=>checkRow0 r0 && go r0 rs
+where
+ go (prev : List Nat) : List (List Nat)→ Bool
+  | []=>true
+  | cur :: rest=>checkStepWarm w 0 prev cur prev && go cur rest
+def checkCumul (target : Nat) (rowA rowBRev : List Nat) (cum : List Nat) : Bool :=
+ match cum with
+ | lo0 :: hi0 :: rest=>(lo0 == 0) && (hi0 == 0) && go 0 rowA rowBRev rest
+ | _=>false
+where
+ go (acc : Nat) : List Nat→ List Nat→ List Nat→ Bool
+  | [],[],[]=>acc == target
+  | a :: as,b :: bs,lo :: hi :: rest =>
+    let acc' := acc + a * b
+    (lo == acc' % 0x10000000000000000) && (hi == acc' / 0x10000000000000000) && go acc' as bs rest
+  | _,_,_=>false
+def checkLayerSlice (w a b sum target : Nat) (chunkDrop wordDrop : Nat) (nChunks : Nat) : Bool :=
+ let ws:=(chunksToNats ((verifyImageData.drop chunkDrop).take nChunks)).drop wordDrop
+ let (rows,rest1):=splitRows (sum + 1) (a + 1) ws
+ let (cum,_):=rest1.splitAt (2 * (sum + 2))
+ match rows[a]?,rows[b]? with
+ | some rowA,some rowB =>
+   checkCountsRows w rows && checkCumul target rowA rowB.reverse cum
+ | _,_=>false
+theorem verifyImageData_chunk_counts :
+  verifyImageData.length=533 ∧
+  ((verifyImageData.take 532).all (fun c=>c.count == 512))=true ∧
+  (verifyImageData[532]?.map Chunk.count)=some 376 :=
+ ⟨rfl,rfl,rfl⟩
+theorem verifyImage_data_eq : verifyImage.data=fields 8 verifyImageData:=rfl
+theorem check_layer0_tables : checkLayerSlice 55 11 10 437 (nRanks 0) 153 0 96=true:=rfl
+theorem check_layer1_tables : checkLayerSlice 44 11 11 392 (nRanks 1) 249 0 86=true:=rfl
+theorem check_layer2_tables : checkLayerSlice 55 11 10 440 (nRanks 2) 335 0 97=true:=rfl
+theorem check_layer3_tables : checkLayerSlice 44 11 11 396 (nRanks 3) 432 0 88=true:=rfl
+attribute [local irreducible] verifyImage verifyImageData
+def dpVal (w sum : Nat) : Nat→ Nat→ Nat
+ | 0,j=>if j=0 then 1 else 0
+ | k + 1,j=>((List.range (min (j + 1) w)).map fun d=>dpVal w sum k (j - d)).sum
+private theorem count_tables_eq_dpVal (w sum : Nat) :
+   ∀ a k j,k ≤ a→ j ≤ sum→ count (tables w sum a) k j=dpVal w sum k j:=by
+ intro a
+ induction a with
+ | zero =>
+   intro k j hk hj
+   have hk0 : k=0:=by omega
+   subst hk0
+   cases j with
+   | zero=>rfl
+   | succ j=>simp [count,tables,dpVal]
+ | succ a ih =>
+   intro k j hk hj
+   have hlen : (tables w sum a).size=a + 1:=by
+     clear hk hj k j ih
+     induction a with
+     | zero=>rfl
+     | succ n ihn=>simp [tables,ihn]
+   by_cases hka : k ≤ a
+   · have hlt : k < (tables w sum a).size := by omega
+     unfold count tables
+     dsimp only
+     rw [Array.getElem?_push_lt hlt]
+     have hih:=ih k j hka hj
+     unfold count at hih
+     rw [Array.getElem?_eq_getElem hlt] at hih
+     exact hih
+   · have hkeq : k = a + 1 := by omega
+     subst hkeq
+     unfold count tables
+     dsimp only
+     rw [← hlen,Array.getElem?_push_size,hlen]
+     simp only [Option.getD_some,List.getElem?_toArray,List.getElem?_map,
+       List.getElem?_range (by omega : j < sum + 1),Option.map_some,dpVal]
+     congr 1
+     apply List.map_congr_left
+     intro d hd
+     rw [List.mem_range] at hd
+     exact ih a (j - d) (Nat.le_refl a) (by omega)
+private theorem window_sum_step (f : Nat→ Nat) (w j : Nat) (_hw : 0 < w) :
+   ((List.range (min (j + 2) w)).map fun d=>f (j + 1 - d)).sum +
+     (if j + 1 ≥ w then f (j + 1 - w) else 0) =
+   ((List.range (min (j + 1) w)).map fun d=>f (j - d)).sum + f (j + 1):=by
+ by_cases hlt : j + 1 < w
+ · have h1 : min (j + 2) w = (j + 1) + 1 := by omega
+   have h2 : min (j + 1) w=j + 1:=by omega
+   rw [if_neg (by omega),Nat.add_zero,h1,h2]
+   rw [List.range_succ_eq_map,List.map_cons,List.map_map,List.sum_cons,Nat.sub_zero]
+   have hmap : List.map ((fun d=>f (j + 1 - d)) ∘ Nat.succ) (List.range (j + 1)) =
+       List.map (fun d=>f (j - d)) (List.range (j + 1)):=by
+     apply List.map_congr_left; intro d _; simp
+   rw [hmap,Nat.add_comm]
+ · have h1 : min (j + 2) w = w := by omega
+   have h2 : min (j + 1) w=w:=by omega
+   rw [if_pos (by omega),h1,h2]
+   have hsplit1 : ((List.range (w + 1)).map fun d=>f (j + 1 - d)).sum =
+       ((List.range w).map fun d=>f (j + 1 - d)).sum + f (j + 1 - w):=by
+     rw [List.range_succ,List.map_append,List.map_singleton,List.sum_append,List.sum_singleton]
+   have hsplit2 : ((List.range (w + 1)).map fun d=>f (j + 1 - d)).sum =
+       f (j + 1) + ((List.range w).map fun d=>f (j - d)).sum:=by
+     rw [List.range_succ_eq_map,List.map_cons,List.map_map,List.sum_cons,Nat.sub_zero]
+     have hmap : List.map ((fun d=>f (j + 1 - d)) ∘ Nat.succ) (List.range w) =
+         List.map (fun d=>f (j - d)) (List.range w):=by
+       apply List.map_congr_left; intro d _; simp
+     rw [hmap]
+   omega
+private theorem checkZeroRow_sound (xs : List Nat) (h : checkZeroRow xs=true) :
+  ∀ j < xs.length,xs[j]! = 0:=by
+ induction xs with
+ | nil=>intro j hj; simp at hj
+ | cons x xs ih =>
+  simp only [checkZeroRow,Bool.and_eq_true,beq_iff_eq] at h
+  intro j hj
+  cases j with
+  | zero=>exact h.1
+  | succ j=>exact ih h.2 j (by simpa using hj)
+private theorem checkRow0_sound (xs : List Nat) (h : checkRow0 xs=true) :
+  ∀ j < xs.length,xs[j]! = if j=0 then 1 else 0:=by
+ cases xs with
+ | nil=>simp [checkRow0] at h
+ | cons x xs =>
+  simp only [checkRow0,Bool.and_eq_true,beq_iff_eq] at h
+  intro j hj
+  cases j with
+  | zero=>simp [h.1]
+  | succ j =>
+   simp only [Nat.succ_ne_zero,↓reduceIte]
+   exact checkZeroRow_sound xs h.2 j (by simpa using hj)
+private theorem checkStepWarm_sound (f : Nat→ Nat) (w : Nat) (hw : 0 < w)
+   (ps cs orig : List Nat) (j0 rem acc : Nat)
+   (hrem : rem=if j0 < w then w - j0 else 0)
+   (hacc : acc=if j0=0 then 0 else ((List.range (min j0 w)).map fun d=>f (j0 - 1 - d)).sum)
+   (hps : ∀ i < ps.length,ps[i]! = f (j0 + i))
+   (horig : j0 ≥ w→ ∀ i < ps.length,orig[i]? = some (f (j0 - w + i)))
+   (horig_lt : j0 < w→ ∀ i < orig.length,orig[i]! = f i)
+   (horig_len : j0 < w→ ps.length + j0 ≤ orig.length)
+   (hchk : checkStepWarm rem acc ps cs orig=true) :
+   ps.length=cs.length ∧
+   ∀ i < cs.length,cs[i]! = ((List.range (min (j0 + i + 1) w)).map fun d=>f (j0 + i - d)).sum:=by
+ induction ps generalizing cs orig j0 rem acc with
+ | nil =>
+   cases cs with
+   | nil=>exact ⟨rfl,fun i hi=>by simp at hi⟩
+   | cons _ _=>simp [checkStepWarm] at hchk
+ | cons p ps ih =>
+   cases cs with
+   | nil=>simp [checkStepWarm] at hchk
+   | cons c cs =>
+     have hp0 : p=f j0:=by simpa using hps 0 (by simp)
+     have hps' : ∀ i < ps.length, ps[i]! = f (j0 + 1 + i) := by
+       intro i hi
+       have:=hps (i + 1) (by simp; omega)
+       simpa [Nat.add_assoc,Nat.add_comm 1 i] using this
+     cases rem with
+     | zero =>
+       have hjw : j0 ≥ w:=by split at hrem <;> omega
+       cases orig with
+       | nil=>simp [checkStepWarm] at hchk
+       | cons d ds =>
+         simp only [checkStepWarm,Bool.and_eq_true,beq_iff_eq] at hchk
+         have hd0 : d=f (j0 - w):=by
+           have:=horig hjw 0 (by simp)
+           simpa using this
+         have hstep : ((List.range (min (j0 + 1) w)).map fun d=>f (j0 - d)).sum =
+             acc + p - d:=by
+           have hjpos : j0 ≠ 0:=by omega
+           rw [hacc,if_neg hjpos,hp0,hd0]
+           have hws:=window_sum_step f w (j0 - 1) hw
+           rw [show j0 - 1 + 1 = j0 by omega, show j0 - 1 + 2 = j0 + 1 by omega,
+               if_pos (by omega)] at hws
+           omega
+         have hc0 : c=((List.range (min (j0 + 1) w)).map fun d=>f (j0 - d)).sum:=by
+           rw [hchk.1,hstep]
+         have horig' : j0 + 1 ≥ w → ∀ i < ps.length, ds[i]? = some (f (j0 + 1 - w + i)) := by
+           intro _ i hi
+           have:=horig hjw (i + 1) (by simp; omega)
+           simpa [show j0 - w + (i + 1)=j0 + 1 - w + i by omega] using this
+         obtain ⟨hlen,htail⟩:=ih cs ds (j0 + 1) 0 (acc + p - d)
+           (by rw [if_neg (by omega)])
+           (by rw [if_neg (by omega),show j0 + 1 - 1=j0 by omega,hstep])
+           hps' horig' (fun h => by omega) (fun h => by omega) hchk.2
+         refine ⟨by simp [hlen],?_⟩
+         intro i hi
+         cases i with
+         | zero=>simpa using hc0
+         | succ i =>
+           have:=htail i (by simpa using hi)
+           simpa [Nat.add_assoc,Nat.add_comm 1 i] using this
+     | succ r =>
+       have hjlt : j0 < w:=by split at hrem <;> omega
+       have hr_eq : r=w - j0 - 1:=by rw [if_pos hjlt] at hrem; omega
+       simp only [checkStepWarm,Bool.and_eq_true,beq_iff_eq] at hchk
+       have hstep : ((List.range (min (j0 + 1) w)).map fun d=>f (j0 - d)).sum=acc + p:=by
+         cases j0 with
+         | zero =>
+           rw [hacc,if_pos rfl,Nat.zero_add,hp0,show min 1 w=1 by omega]
+           simp
+         | succ j0' =>
+           rw [hacc,if_neg (by omega),hp0]
+           have hws := window_sum_step f w j0' hw
+           rw [if_neg (by omega),Nat.add_zero] at hws
+           simpa [Nat.add_comm, show 1 + (j0' + 1) = j0' + 2 by omega] using hws
+       have hc0 : c=((List.range (min (j0 + 1) w)).map fun d=>f (j0 - d)).sum:=by
+         rw [hchk.1,hstep]
+       have horig' : j0 + 1 ≥ w → ∀ i < ps.length, orig[i]? = some (f (j0 + 1 - w + i)) := by
+         intro hge i hi
+         have hlen_o:=horig_len hjlt
+         have hlt_o : i < orig.length:=by simp at hlen_o; omega
+         rw [List.getElem?_eq_getElem hlt_o]
+         have hval:=horig_lt hjlt i hlt_o
+         have hget : orig[i]! = orig[i]:=by simp [hlt_o]
+         rw [← hget,hval,show j0 + 1 - w + i=i by omega]
+       have horig_len' : j0 + 1 < w → ps.length + (j0 + 1) ≤ orig.length := by
+         intro _; have:=horig_len hjlt; simp at this; omega
+       obtain ⟨hlen,htail⟩:=ih cs orig (j0 + 1) r (acc + p)
+         (by split <;> omega)
+         (by rw [if_neg (by omega),show j0 + 1 - 1=j0 by omega,hstep])
+         hps' horig' (fun _ => horig_lt hjlt) horig_len' hchk.2
+       refine ⟨by simp [hlen],?_⟩
+       intro i hi
+       cases i with
+       | zero=>simpa using hc0
+       | succ i =>
+         have:=htail i (by simpa using hi)
+         simpa [Nat.add_assoc,Nat.add_comm 1 i] using this
+private theorem checkCountsRows_go_sound (w sum : Nat) (hw : 0 < w) (k0 : Nat)
+  (prev : List Nat) (rs : List (List Nat))
+  (hprev_len : prev.length=sum + 1)
+  (hprev : ∀ j ≤ sum,prev[j]! = dpVal w sum k0 j)
+  (hgo : checkCountsRows.go w prev rs=true) :
+  ∀ m < rs.length,(rs[m]!).length=sum + 1 ∧ ∀ j ≤ sum,(rs[m]!)[j]! = dpVal w sum (k0 + 1 + m) j:=by
+ induction rs generalizing k0 prev with
+ | nil=>intro m hm; simp at hm
+ | cons cur rest ih =>
+  simp only [checkCountsRows.go,Bool.and_eq_true] at hgo
+  obtain ⟨hlen,hcur⟩:=checkStepWarm_sound (dpVal w sum k0) w hw prev cur prev 0 w 0
+   (by rw [if_pos hw]; omega) (by rw [if_pos rfl])
+   (fun i hi=>by simpa using hprev i (by omega))
+   (fun h=>by omega)
+   (fun _ i hi=>hprev i (by omega))
+   (fun _=>by omega)
+   hgo.1
+  have hcur_len : cur.length=sum + 1:=by omega
+  have hcur_eq : ∀ j ≤ sum,cur[j]! = dpVal w sum (k0 + 1) j:=by
+   intro j hj
+   have:=hcur j (by omega)
+   simpa [dpVal] using this
+  intro m hm
+  cases m with
+  | zero=>exact ⟨hcur_len,hcur_eq⟩
+  | succ m =>
+   have:=ih (k0 + 1) cur hcur_len hcur_eq hgo.2 m (by simpa using hm)
+   refine ⟨this.1,fun j hj => ?_⟩
+   have h2:=this.2 j hj
+   rw [show k0 + 1 + 1 + m=k0 + 1 + (m + 1) by omega] at h2
+   exact h2
+def cumSpecAux (w a b sum : Nat) : Nat→ Nat
+ | 0=>0
+ | j + 1=>cumSpecAux w a b sum j + dpVal w sum a j * dpVal w sum b (sum - j)
+private theorem checkCumul_go_sound (w a b sum target : Nat)
+  (as bs cum : List Nat) (j0 acc : Nat)
+  (hacc : acc=cumSpecAux w a b sum j0)
+  (has : ∀ i < as.length,as[i]! = dpVal w sum a (j0 + i))
+  (hbs : ∀ i < bs.length,bs[i]! = dpVal w sum b (sum - (j0 + i)))
+  (hlen_ab : as.length=bs.length)
+  (hgo : checkCumul.go target acc as bs cum=true) :
+  cum.length=2 * as.length ∧
+  cumSpecAux w a b sum (j0 + as.length)=target ∧
+  ∀ i < as.length,
+   cum[2 * i]! + 2 ^ 64 * cum[2 * i + 1]! = cumSpecAux w a b sum (j0 + i + 1):=by
+ induction as generalizing bs cum j0 acc with
+ | nil =>
+  cases bs with
+  | cons _ _=>simp at hlen_ab
+  | nil =>
+   cases cum with
+   | nil =>
+    simp only [checkCumul.go,beq_iff_eq] at hgo
+    exact ⟨rfl,by simpa [hacc] using hgo,fun i hi=>by simp at hi⟩
+   | cons _ _=>simp [checkCumul.go] at hgo
+ | cons x xs ih =>
+  cases bs with
+  | nil=>simp at hlen_ab
+  | cons y ys =>
+   cases cum with
+   | nil=>simp [checkCumul.go] at hgo
+   | cons lo rest1 =>
+    cases rest1 with
+    | nil=>simp [checkCumul.go] at hgo
+    | cons hi rest =>
+     simp only [checkCumul.go,Bool.and_eq_true,beq_iff_eq] at hgo
+     have hx0 : x=dpVal w sum a j0:=by simpa using has 0 (by simp)
+     have hy0 : y=dpVal w sum b (sum - j0):=by simpa using hbs 0 (by simp)
+     have hacc' : acc + x * y = cumSpecAux w a b sum (j0 + 1) := by
+      rw [hacc,hx0,hy0,cumSpecAux]
+     have hpair : lo + 2 ^ 64 * hi=cumSpecAux w a b sum (j0 + 1):=by
+      rw [hgo.1.1,hgo.1.2,← hacc']
+      have:=Nat.mod_add_div (acc + x * y) (2 ^ 64)
+      have hpow : (0x10000000000000000 : Nat)=2 ^ 64:=by decide
+      rw [hpow]; omega
+     obtain ⟨hclen,htot,hrest⟩:=ih ys rest (j0 + 1) (acc + x * y) hacc'
+      (fun i hi=>by simpa [Nat.add_assoc,Nat.add_comm 1 i] using has (i + 1) (by simp; omega))
+      (fun i hi=>by simpa [Nat.add_assoc,Nat.add_comm 1 i] using hbs (i + 1) (by simp; omega))
+      (by simpa using hlen_ab) hgo.2
+     refine ⟨by simp [hclen]; omega,by simpa [Nat.add_assoc,Nat.add_comm 1 xs.length] using htot,?_⟩
+     intro i hi
+     cases i with
+     | zero=>simpa using hpair
+     | succ i =>
+      have:=hrest i (by simpa using hi)
+      simpa [Nat.mul_add,Nat.add_assoc,Nat.add_comm 1 i] using this
+private theorem splitRows_spec (stride n : Nat) (ws : List Nat) (h : n * stride ≤ ws.length) :
+   (splitRows stride n ws).1.length=n ∧
+   (∀ k < n,((splitRows stride n ws).1[k]!).length=stride ∧
+     ∀ j < stride,((splitRows stride n ws).1[k]!)[j]! = ws[k * stride + j]!) ∧
+   (splitRows stride n ws).2=ws.drop (n * stride):=by
+ induction n generalizing ws with
+ | zero =>
+   simp [splitRows]
+ | succ n ih =>
+   rw [Nat.add_mul,Nat.one_mul] at h
+   have htake_len : (ws.take stride).length=stride:=by
+     rw [List.length_take]; omega
+   have hdrop_len : n * stride ≤ (ws.drop stride).length:=by
+     rw [List.length_drop]; omega
+   obtain ⟨hrlen,hrows,hrest⟩:=ih (ws.drop stride) hdrop_len
+   simp only [splitRows,List.splitAt_eq]
+   refine ⟨by simp [hrlen],?_,?_⟩
+   · intro k hk
+     cases k with
+     | zero =>
+       refine ⟨htake_len,fun j hj => ?_⟩
+       simp [List.getElem!_eq_getElem?_getD,List.getElem?_take_of_lt hj]
+     | succ k =>
+       obtain ⟨hlk,hgetk⟩:=hrows k (by omega)
+       refine ⟨by simpa using hlk,fun j hj => ?_⟩
+       have h1:=hgetk j hj
+       have hidx : stride + (k * stride + j)=(k + 1) * stride + j:=by
+         rw [Nat.add_mul,Nat.one_mul]; omega
+       simpa [List.getElem!_eq_getElem?_getD,List.getElem?_drop,hidx] using h1
+   · rw [hrest,List.drop_drop,show stride + n * stride=(n + 1) * stride by
+       rw [Nat.add_mul,Nat.one_mul,Nat.add_comm]]
+def countsWordBase : Layer→ Nat
+ | 0=>9792 | 1=>15936 | 2=>21440 | 3=>27648
+def cumulWordBase : Layer→ Nat
+ | 0=>15048 | 1=>20652 | 2=>26732 | 3=>32412
+def cumSpec (l : Layer) (j : Nat) : Nat :=
+ cumSpecAux (alphabet l) ((lengthAt l + 1) / 2) (lengthAt l / 2) (sumAt l) j
+private theorem verifyImageData_chunk_mod8 (c : Chunk) (hc : c ∈ verifyImageData) :
+   c.count % 8=0:=by
+ obtain ⟨hlen,hall,hlast⟩:=verifyImageData_chunk_counts
+ obtain ⟨idx,hidx,rfl⟩:=List.getElem_of_mem hc
+ by_cases hlt : idx < 532
+ · have hmem : verifyImageData[idx] ∈ verifyImageData.take 532:=by
+     rw [List.mem_iff_getElem]
+     exact ⟨idx,by simp [hlen]; omega,by simp⟩
+   have h512:=(List.all_eq_true.mp hall) _ hmem
+   simp only [beq_iff_eq] at h512
+   omega
+ · have heq : idx = 532 := by omega
+   subst heq
+   have h376 : verifyImageData[532]?.map Chunk.count=some verifyImageData[532].count:=by
+     simp [List.getElem?_eq_getElem hidx]
+   rw [h376] at hlast
+   have hval:=Option.some.inj hlast
+   omega
+private theorem verifyImageData_prefix_bytes (cd : Nat) (hcd : cd ≤ 532) :
+   (fields 8 (verifyImageData.take cd)).length=512 * cd:=by
+ obtain ⟨hlen,hall,_⟩:=verifyImageData_chunk_counts
+ rw [fields_length]
+ have hmap : (verifyImageData.take cd).map Chunk.count=List.replicate cd 512:=by
+   apply List.ext_getElem
+   · simp [hlen]; omega
+   · intro i hi1 hi2
+     rw [List.length_replicate] at hi2
+     simp only [List.getElem_map,List.getElem_take,List.getElem_replicate]
+     have hi397 : i < verifyImageData.length:=by omega
+     have hmem : verifyImageData[i]'hi397 ∈ verifyImageData.take 532:=by
+       rw [List.mem_iff_getElem]
+       exact ⟨i,by simp [hlen]; omega,by simp⟩
+     exact beq_iff_eq.mp ((List.all_eq_true.mp hall) _ hmem)
+ rw [hmap,List.sum_replicate,smul_eq_mul,Nat.mul_comm]
+private theorem fields_length_eq_eight_chunks (xs : List Chunk) (h8 : ∀ c ∈ xs,c.count % 8=0) :
+  (fields 8 xs).length=8 * (chunksToNats xs).length:=by
+ rw [fields_length,chunksToNats_length]
+ induction xs with
+ | nil=>rfl
+ | cons c cs ih =>
+  have hc8:=h8 c (List.mem_cons_self ..)
+  have hcs8 := fun c' hc' => h8 c' (List.mem_cons_of_mem c hc')
+  simp only [List.map_cons,List.sum_cons,ih hcs8,Nat.mul_add]
+  omega
+private theorem verifyImageData_slice_word (cd wd nc : Nat)
+  (hcd : cd ≤ 532) (_hsub : cd + nc ≤ 533)
+  (off : Nat) (hoff : wd + off < (chunksToNats ((verifyImageData.drop cd).take nc)).length) :
+  ∃ x,((chunksToNats ((verifyImageData.drop cd).take nc)).drop wd)[off]? = some x∧x < 2 ^ 64 ∧
+   bytesToWordLE ((verifyImage.data.drop (8 * (64 * cd + wd + off))).take 8)=BitVec.ofNat 64 x:=by
+ set sl:=(verifyImageData.drop cd).take nc
+ have hsl8 : ∀ c ∈ sl,c.count % 8=0:=fun c hc =>
+  verifyImageData_chunk_mod8 c (List.mem_of_mem_drop (List.mem_of_mem_take hc))
+ obtain ⟨x,hx1,hx2,hx3⟩:=fields_chunk_word sl hsl8 (wd + off) hoff
+ refine ⟨x,by rw [List.getElem?_drop]; exact hx1,hx2,?_⟩
+ have hdecomp : verifyImageData =
+   verifyImageData.take cd ++ sl ++ verifyImageData.drop (cd + nc):=by
+  rw [List.append_assoc]
+  have h1 : sl ++ verifyImageData.drop (cd + nc)=verifyImageData.drop cd:=by
+   dsimp only [sl]
+   rw [← List.drop_drop,List.take_append_drop]
+  rw [h1,List.take_append_drop]
+ rw [verifyImage_data_eq,hdecomp]
+ unfold fields
+ rw [List.flatMap_append,List.flatMap_append]
+ have hpre_len : (fields 8 (verifyImageData.take cd)).length=512 * cd :=
+  verifyImageData_prefix_bytes cd hcd
+ have hpre_eq : (List.flatMap (fun part=>(List.range part.count).map
+   fun j=>BitVec.ofNat 8 (part.value >>> (8 * j))) (verifyImageData.take cd)).length=512 * cd :=
+  hpre_len
+ rw [List.append_assoc,List.drop_append,List.drop_eq_nil_of_le (by rw [hpre_eq]; omega),List.nil_append]
+ rw [hpre_eq,show 8 * (64 * cd + wd + off) - 512 * cd=8 * (wd + off) by omega]
+ have hsl_len' : (List.flatMap (fun part => (List.range part.count).map
+   fun j=>BitVec.ofNat 8 (part.value >>> (8 * j))) sl).length=8 * (chunksToNats sl).length :=
+  fields_length_eq_eight_chunks sl hsl8
+ rw [List.drop_append_of_le_length (by rw [hsl_len']; omega)]
+ rw [List.take_append_of_le_length (by rw [List.length_drop,hsl_len']; omega)]
+ exact hx3
+private theorem slice_chunks_length (cd nc : Nat) (hcd : cd ≤ 532) (hsub : cd + nc ≤ 533) :
+   (chunksToNats ((verifyImageData.drop cd).take nc)).length =
+     if cd + nc ≤ 532 then 64 * nc else 64 * (nc - 1) + 47:=by
+ obtain ⟨hlen,hall,hlast⟩:=verifyImageData_chunk_counts
+ rw [chunksToNats_length]
+ have hlen_sl : ((verifyImageData.drop cd).take nc).length=nc:=by
+   rw [List.length_take,List.length_drop,hlen]; omega
+ by_cases hle : cd + nc ≤ 532
+ · rw [if_pos hle]
+   have hmap : ((verifyImageData.drop cd).take nc).map (fun c=>c.count / 8)=List.replicate nc 64:=by
+     apply List.ext_getElem
+     · simp [hlen]; omega
+     · intro i hi1 hi2
+       rw [List.length_replicate] at hi2
+       simp only [List.getElem_map,List.getElem_take,List.getElem_drop,List.getElem_replicate]
+       have hi397 : cd + i < verifyImageData.length:=by omega
+       have hmem : verifyImageData[cd + i]'hi397 ∈ verifyImageData.take 532:=by
+         rw [List.mem_iff_getElem]
+         exact ⟨cd + i,by simp [hlen]; omega,by simp⟩
+       have h512:=beq_iff_eq.mp ((List.all_eq_true.mp hall) _ hmem)
+       omega
+   rw [hmap,List.sum_replicate,smul_eq_mul,Nat.mul_comm]
+ · rw [if_neg hle]
+   have hnc_pos : 0 < nc:=by omega
+   have hlast_idx : cd + (nc - 1)=532:=by omega
+   have hsplit : (verifyImageData.drop cd).take nc =
+       (verifyImageData.drop cd).take (nc - 1) ++ [verifyImageData[532]'(by omega)]:=by
+     apply List.ext_getElem
+     · simp [hlen_sl,hlen]; omega
+     · intro i hi1 hi2
+       by_cases hlt : i < nc - 1
+       · rw [List.getElem_append_left (by simp [hlen]; omega)]
+         simp [List.getElem_take,List.getElem_drop]
+       · have hieq : i = nc - 1 := by simp [hlen_sl] at hi1; omega
+         rw [List.getElem_append_right (by simp [hlen]; omega)]
+         simp [List.getElem_take,List.getElem_drop,hieq,hlast_idx,hlen]
+   rw [hsplit,List.map_append,List.sum_append,List.map_singleton,List.sum_singleton]
+   have hpre : ((verifyImageData.drop cd).take (nc - 1)).map (fun c=>c.count / 8) =
+       List.replicate (nc - 1) 64:=by
+     apply List.ext_getElem
+     · simp [hlen]; omega
+     · intro i hi1 hi2
+       rw [List.length_replicate] at hi2
+       simp only [List.getElem_map,List.getElem_take,List.getElem_drop,List.getElem_replicate]
+       have hi397 : cd + i < verifyImageData.length:=by omega
+       have hmem : verifyImageData[cd + i]'hi397 ∈ verifyImageData.take 532:=by
+         rw [List.mem_iff_getElem]
+         exact ⟨cd + i,by simp [hlen]; omega,by simp⟩
+       have h512:=beq_iff_eq.mp ((List.all_eq_true.mp hall) _ hmem)
+       omega
+   rw [hpre,List.sum_replicate,smul_eq_mul,Nat.mul_comm]
+   have h376 : verifyImageData[532]?.map Chunk.count = some (verifyImageData[532]'(by omega)).count := by
+     simp [List.getElem?_eq_getElem (by omega : 532 < verifyImageData.length)]
+   rw [h376] at hlast
+   have hv:=Option.some.inj hlast
+   omega
+private theorem layer_slice_sound (w a b sum target cd wd nc : Nat)
+   (hw : 0 < w) (hba : b ≤ a) (hcd : cd ≤ 532) (hsub : cd + nc ≤ 533)
+   (hsize : wd + (a + 1) * (sum + 1) + 2 * (sum + 2) ≤
+     (chunksToNats ((verifyImageData.drop cd).take nc)).length)
+   (hchk : checkLayerSlice w a b sum target cd wd nc=true) :
+   (∀ k j,k ≤ a→ j ≤ sum→
+     bytesToWordLE ((verifyImage.data.drop (8 * (64 * cd + wd + k * (sum + 1) + j))).take 8) =
+       BitVec.ofNat 64 (count (tables w sum a) k j) ∧
+     count (tables w sum a) k j < 2 ^ 64) ∧
+   (∀ j,j ≤ sum + 1→
+     (bytesToWordLE ((verifyImage.data.drop (8 * (64 * cd + wd + (a + 1) * (sum + 1) + 2 * j))).take 8)).toNat +
+     2 ^ 64 * (bytesToWordLE ((verifyImage.data.drop (8 * (64 * cd + wd + (a + 1) * (sum + 1) + 2 * j + 1))).take 8)).toNat =
+       cumSpecAux w a b sum j) ∧
+   cumSpecAux w a b sum (sum + 1)=target:=by
+ set raw:=chunksToNats ((verifyImageData.drop cd).take nc)
+ set ws:=raw.drop wd
+ have hws_len : (a + 1) * (sum + 1) + 2 * (sum + 2) ≤ ws.length:=by
+   simp only [ws,List.length_drop]; omega
+ set sp:=splitRows (sum + 1) (a + 1) ws
+ have hspec:=splitRows_spec (sum + 1) (a + 1) ws (by omega)
+ change sp.1.length=a + 1 ∧
+   (∀ k < a + 1,(sp.1[k]!).length=sum + 1 ∧ ∀ j < sum + 1,(sp.1[k]!)[j]! = ws[k * (sum + 1) + j]!) ∧
+   sp.2=ws.drop ((a + 1) * (sum + 1)) at hspec
+ obtain ⟨hrows_len,hrows,hrest⟩:=hspec
+ have ha_lt : a < sp.1.length:=by omega
+ have hb_lt : b < sp.1.length:=by omega
+ unfold checkLayerSlice at hchk
+ dsimp only at hchk
+ change (match sp.1[a]?, sp.1[b]? with
+   | some rowA,some rowB =>
+       checkCountsRows w sp.1 && checkCumul target rowA rowB.reverse (sp.2.splitAt (2 * (sum + 2))).1
+   | _,_=>false)=true at hchk
+ rw [List.getElem?_eq_getElem ha_lt,List.getElem?_eq_getElem hb_lt] at hchk
+ simp only [Bool.and_eq_true] at hchk
+ obtain ⟨hcounts_chk,hcum_chk⟩:=hchk
+ cases hsp1 : sp.1 with
+ | nil=>rw [hsp1] at hrows_len; simp at hrows_len
+ | cons r0 rs =>
+   rw [hsp1] at hcounts_chk hrows_len
+   simp only [checkCountsRows,Bool.and_eq_true] at hcounts_chk
+   have hr0_info:=hrows 0 (by omega)
+   rw [hsp1] at hr0_info
+   have hr0_len : r0.length=sum + 1:=by simpa using hr0_info.1
+   have hr0_dp : ∀ j ≤ sum,r0[j]! = dpVal w sum 0 j:=by
+     intro j hj
+     exact checkRow0_sound r0 hcounts_chk.1 j (by omega)
+   have hgo_dp:=checkCountsRows_go_sound w sum hw 0 r0 rs hr0_len hr0_dp hcounts_chk.2
+   have hall_dp : ∀ k ≤ a,∀ j ≤ sum,ws[k * (sum + 1) + j]! = dpVal w sum k j:=by
+     intro k hk j hj
+     have hget:=(hrows k (by omega)).2 j (by omega)
+     rw [← hget,hsp1]
+     cases k with
+     | zero=>simpa using hr0_dp j hj
+     | succ k' =>
+       have hk'_lt : k' < rs.length := by simp at hrows_len; omega
+       have := (hgo_dp k' hk'_lt).2 j hj
+       simpa [Nat.add_comm 1 k'] using this
+   have hcounts_out : ∀ k j,k ≤ a→ j ≤ sum→
+       bytesToWordLE ((verifyImage.data.drop (8 * (64 * cd + wd + k * (sum + 1) + j))).take 8) =
+         BitVec.ofNat 64 (count (tables w sum a) k j) ∧
+       count (tables w sum a) k j < 2 ^ 64:=by
+     intro k j hk hj
+     have hoff : wd + (k * (sum + 1) + j) < raw.length:=by
+       have hmul : k * (sum + 1) + j < (a + 1) * (sum + 1):=by
+         have : k * (sum + 1) + (sum + 1) ≤ (a + 1) * (sum + 1):=by
+           rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ (by omega)
+         omega
+       omega
+     obtain ⟨x,hx1,hx2,hx3⟩:=verifyImageData_slice_word cd wd nc hcd hsub (k * (sum + 1) + j) hoff
+     have hx_ws : ws[k * (sum + 1) + j]! = x:=by
+       rw [List.getElem!_eq_getElem?_getD,show ws[k * (sum + 1) + j]? = some x from hx1]; rfl
+     have hdp:=hall_dp k hk j hj
+     have hct:=count_tables_eq_dpVal w sum a k j hk hj
+     rw [hct,← hdp,hx_ws]
+     refine ⟨?_,hx2⟩
+     simpa [Nat.add_assoc] using hx3
+   set cum:=(sp.2.splitAt (2 * (sum + 2))).1
+   have hcum_len : cum.length=2 * (sum + 2):=by
+     simp only [cum,List.splitAt_eq,List.length_take,hrest,List.length_drop]; omega
+   have hcum_get : ∀ t < 2 * (sum + 2),cum[t]! = ws[(a + 1) * (sum + 1) + t]! := by
+     intro t ht
+     simp only [cum,List.splitAt_eq,List.getElem!_eq_getElem?_getD,List.getElem?_take_of_lt ht,
+       hrest,List.getElem?_drop]
+   have hrowA_eq : (sp.1[a]'ha_lt).length=sum + 1 ∧
+       ∀ j ≤ sum,(sp.1[a]'ha_lt)[j]! = dpVal w sum a j:=by
+     have hi:=hrows a (by omega)
+     have hget : sp.1[a]! = sp.1[a]'ha_lt:=by simp [ha_lt]
+     rw [hget] at hi
+     exact ⟨hi.1,fun j hj=>by rw [hi.2 j (by omega)]; exact hall_dp a (Nat.le_refl a) j hj⟩
+   have hrowB_eq : (sp.1[b]'hb_lt).length=sum + 1 ∧
+       ∀ j ≤ sum,(sp.1[b]'hb_lt)[j]! = dpVal w sum b j:=by
+     have hi:=hrows b (by omega)
+     have hget : sp.1[b]! = sp.1[b]'hb_lt:=by simp [hb_lt]
+     rw [hget] at hi
+     exact ⟨hi.1,fun j hj=>by rw [hi.2 j (by omega)]; exact hall_dp b hba j hj⟩
+   have hrowBRev_eq : ∀ j < (sp.1[b]'hb_lt).reverse.length,
+       (sp.1[b]'hb_lt).reverse[j]! = dpVal w sum b (sum - j):=by
+     intro j hj
+     rw [List.length_reverse] at hj
+     have hlt : j < (sp.1[b]'hb_lt).reverse.length:=by rw [List.length_reverse]; exact hj
+     have hget : (sp.1[b]'hb_lt).reverse[j]! = (sp.1[b]'hb_lt).reverse[j]'hlt:=by
+       rw [List.getElem!_eq_getElem?_getD,List.getElem?_eq_getElem hlt]; rfl
+     rw [hget,List.getElem_reverse]
+     have hidx : (sp.1[b]'hb_lt).length - 1 - j=sum - j:=by omega
+     have hget2 : (sp.1[b]'hb_lt)[(sp.1[b]'hb_lt).length - 1 - j]'(by omega) =
+         (sp.1[b]'hb_lt)[sum - j]! := by
+       simp [hidx,show sum - j < (sp.1[b]'hb_lt).length by omega]
+     rw [hget2]
+     exact hrowB_eq.2 (sum - j) (by omega)
+   cases hcum_cases : cum with
+   | nil=>rw [hcum_cases] at hcum_len; simp at hcum_len
+   | cons lo0 rest0 =>
+     cases rest0 with
+     | nil=>rw [hcum_cases] at hcum_len; simp at hcum_len; omega
+     | cons hi0 cumRest =>
+       rw [hcum_cases] at hcum_chk
+       simp only [checkCumul,Bool.and_eq_true,beq_iff_eq] at hcum_chk
+       obtain ⟨⟨hlo0,hhi0⟩,hgo_cum⟩:=hcum_chk
+       obtain ⟨_,htot,hcum_vals⟩:=checkCumul_go_sound w a b sum target
+         (sp.1[a]'ha_lt) (sp.1[b]'hb_lt).reverse cumRest 0 0 rfl
+         (fun i hi=>by simpa using hrowA_eq.2 i (by omega))
+         (fun i hi=>by simpa using hrowBRev_eq i hi)
+         (by rw [List.length_reverse,hrowA_eq.1,hrowB_eq.1])
+         hgo_cum
+       refine ⟨hcounts_out,?_,by simpa [hrowA_eq.1] using htot⟩
+       intro j hj
+       have hoff0 : wd + ((a + 1) * (sum + 1) + 2 * j) < raw.length:=by omega
+       have hoff1 : wd + ((a + 1) * (sum + 1) + 2 * j + 1) < raw.length:=by omega
+       obtain ⟨x0,hx0_1,hx0_2,hx0_3⟩ :=
+         verifyImageData_slice_word cd wd nc hcd hsub ((a + 1) * (sum + 1) + 2 * j) hoff0
+       obtain ⟨x1,hx1_1,hx1_2,hx1_3⟩ :=
+         verifyImageData_slice_word cd wd nc hcd hsub ((a + 1) * (sum + 1) + 2 * j + 1) hoff1
+       have hlo_eq : (bytesToWordLE ((verifyImage.data.drop
+           (8 * (64 * cd + wd + (a + 1) * (sum + 1) + 2 * j))).take 8)).toNat=x0:=by
+         rw [show 64 * cd + wd + (a + 1) * (sum + 1) + 2 * j =
+           64 * cd + wd + ((a + 1) * (sum + 1) + 2 * j) by omega,hx0_3,
+           BitVec.toNat_ofNat,Nat.mod_eq_of_lt hx0_2]
+       have hhi_eq : (bytesToWordLE ((verifyImage.data.drop
+           (8 * (64 * cd + wd + (a + 1) * (sum + 1) + 2 * j + 1))).take 8)).toNat=x1:=by
+         rw [show 64 * cd + wd + (a + 1) * (sum + 1) + 2 * j + 1 =
+           64 * cd + wd + ((a + 1) * (sum + 1) + 2 * j + 1) by omega,hx1_3,
+           BitVec.toNat_ofNat,Nat.mod_eq_of_lt hx1_2]
+       rw [hlo_eq,hhi_eq]
+       have hws0 : cum[2 * j]! = x0:=by
+         rw [hcum_get (2 * j) (by omega), List.getElem!_eq_getElem?_getD,
+             show ws[(a + 1) * (sum + 1) + 2 * j]? = some x0 from hx0_1]; rfl
+       have hws1 : cum[2 * j + 1]! = x1:=by
+         rw [hcum_get (2 * j + 1) (by omega), List.getElem!_eq_getElem?_getD,
+             show ws[(a + 1) * (sum + 1) + (2 * j + 1)]? = some x1 by
+               rw [show (a + 1) * (sum + 1) + (2 * j + 1)=(a + 1) * (sum + 1) + 2 * j + 1 by omega]
+               exact hx1_1]; rfl
+       cases j with
+       | zero =>
+         rw [hcum_cases] at hws0 hws1
+         simp only [Nat.mul_zero,Nat.zero_add,List.getElem!_cons_zero,List.getElem!_cons_succ] at hws0 hws1
+         rw [← hws0,← hws1,hlo0,hhi0]; rfl
+       | succ j' =>
+         have hj'_lt : j' < (sp.1[a]'ha_lt).length := by omega
+         have hv := hcum_vals j' hj'_lt
+         rw [hcum_cases] at hws0 hws1
+         have h0' : cumRest[2 * j']! = x0 := by
+           simpa [Nat.mul_add,Nat.add_assoc] using hws0
+         have h1' : cumRest[2 * j' + 1]! = x1 := by
+           simpa [Nat.mul_add,Nat.add_assoc] using hws1
+         rw [← h0',← h1']
+         simpa using hv
+theorem verifyImage_tables_all (l : Layer) :
+   (∀ k j,k ≤ (lengthAt l + 1) / 2→ j ≤ sumAt l→
+     bytesToWordLE ((verifyImage.data.drop (8 * (countsWordBase l + k * (sumAt l + 1) + j))).take 8) =
+       BitVec.ofNat 64 (count (tables (alphabet l) (sumAt l) ((lengthAt l + 1) / 2)) k j) ∧
+     count (tables (alphabet l) (sumAt l) ((lengthAt l + 1) / 2)) k j < 2 ^ 64) ∧
+   (∀ j,j ≤ sumAt l + 1→
+     (bytesToWordLE ((verifyImage.data.drop (8 * (cumulWordBase l + 2 * j))).take 8)).toNat +
+     2 ^ 64 * (bytesToWordLE ((verifyImage.data.drop (8 * (cumulWordBase l + 2 * j + 1))).take 8)).toNat =
+       cumSpec l j) ∧
+   cumSpec l (sumAt l + 1)=nRanks l:=by
+ fin_cases l
+ · have hlen := slice_chunks_length 153 96 (by decide) (by decide)
+   simpa [countsWordBase,cumulWordBase,cumSpec,alphabet,lengthAt,sumAt] using
+     layer_slice_sound 55 11 10 437 (nRanks 0) 153 0 96 (by decide) (by decide) (by decide) (by decide)
+       (by rw [hlen]; decide) check_layer0_tables
+ · have hlen := slice_chunks_length 249 86 (by decide) (by decide)
+   simpa [countsWordBase,cumulWordBase,cumSpec,alphabet,lengthAt,sumAt] using
+     layer_slice_sound 44 11 11 392 (nRanks 1) 249 0 86 (by decide) (by decide) (by decide) (by decide)
+       (by rw [hlen]; decide) check_layer1_tables
+ · have hlen := slice_chunks_length 335 97 (by decide) (by decide)
+   simpa [countsWordBase,cumulWordBase,cumSpec,alphabet,lengthAt,sumAt,nRanks] using
+     layer_slice_sound 55 11 10 440 (nRanks 2) 335 0 97 (by decide) (by decide) (by decide) (by decide)
+       (by rw [hlen]; decide) check_layer2_tables
+ · have hlen := slice_chunks_length 432 88 (by decide) (by decide)
+   simpa [countsWordBase,cumulWordBase,cumSpec,alphabet,lengthAt,sumAt] using
+     layer_slice_sound 44 11 11 396 (nRanks 3) 432 0 88 (by decide) (by decide) (by decide) (by decide)
+       (by rw [hlen]; decide) check_layer3_tables
+theorem cumSpec_succ (l : Layer) (j : Nat) (hj : j ≤ sumAt l) :
+  let c:=tables (alphabet l) (sumAt l) ((lengthAt l + 1) / 2)
+  cumSpec l (j + 1)=cumSpec l j +
+   count c ((lengthAt l + 1) / 2) j * count c (lengthAt l / 2) (sumAt l - j):=by
+ dsimp only [cumSpec,cumSpecAux]
+ have h1:=count_tables_eq_dpVal (alphabet l) (sumAt l) ((lengthAt l + 1) / 2) ((lengthAt l + 1) / 2) j (Nat.le_refl _) hj
+ have h2:=count_tables_eq_dpVal (alphabet l) (sumAt l) ((lengthAt l + 1) / 2) (lengthAt l / 2) (sumAt l - j) (by fin_cases l <;> decide) (by omega)
+ rw [h1,h2]
+theorem cumSpec_zero (l : Layer) : cumSpec l 0=0:=rfl
+theorem count_tables_recurrence (w sum a k j : Nat) (hk : k < a) (hj : j ≤ sum) :
+  count (tables w sum a) (k + 1) j =
+   ((List.range (min (j + 1) w)).map fun d=>count (tables w sum a) k (j - d)).sum:=by
+ rw [count_tables_eq_dpVal w sum a (k + 1) j (by omega) hj,dpVal]
+ congr 1
+ apply List.map_congr_left
+ intro d hd
+ rw [List.mem_range] at hd
+ exact (count_tables_eq_dpVal w sum a k (j - d) (by omega) (by omega)).symm
+theorem count_tables_zero (w sum a j : Nat) (hj : j ≤ sum) :
+  count (tables w sum a) 0 j=if j=0 then 1 else 0:=by
+ exact count_tables_eq_dpVal w sum a 0 j (Nat.zero_le a) hj
+end A156.VerifyHT.Tables
+end

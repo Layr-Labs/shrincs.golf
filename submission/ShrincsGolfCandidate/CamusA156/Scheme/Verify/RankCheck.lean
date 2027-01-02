@@ -13,7 +13,7 @@ open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 abbrev Data (s : MachineState) :=
- ∀ k,8*k < 272768→ s.getMem (word (0xfbd680 + 8*k)) =
+ ∀ k,8*k < 272760→ s.getMem (word (0xfbd680 + 8*k)) =
   bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)
 theorem ordinary_book : consume halfRead 4 0 (c52List.map foldDigits) (jumpBytes 78184)=true:=by
  decide +kernel

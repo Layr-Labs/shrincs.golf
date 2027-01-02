@@ -306,7 +306,7 @@ theorem getWord32_setByte_disjoint (s : MachineState) {a b : Word}
       omega
   · rw [MachineState.getMem_setMem_ne hwa]
 theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2738) (k : Nat) (hk : 8 * k < 272768) :
+  (sig : Bytes 2738) (k : Nat) (hk : 8 * k < 272760) :
   (before_read key sign m pk sig).getMem (word (0xfbd680 + 8 * k)) =
    bytesToWordLE ((verifyImage.data.drop (8 * k)).take 8):=by
  let s:=start key sign m pk sig

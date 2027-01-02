@@ -198,10 +198,10 @@ namespace A156.VerifyWalk
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 def digestInit : SymState :=
- { SymState.init with regs:=SymState.init.regs.set .x2 (.c (word 0xfe9130)) }
+ { SymState.init with regs:=SymState.init.regs.set .x2 (.c (word 0xfbc250)) }
 shrincs_block put_digest:=pathRun {} verifyImage 0 104 0x10b4 digestInit
 def digestState (s : MachineState):=put_digest.res.toState s
-theorem digest_body (s : MachineState) (pc : s.pc=0x10b4) (sp : s.getReg .x2=word 0xfe9130) :
+theorem digest_body (s : MachineState) (pc : s.pc=0x10b4) (sp : s.getReg .x2=word 0xfbc250) :
    Steps verifyImage s 103 103 (digestState s) ∧
    fetch verifyImage (digestState s)=some (.base .ECALL):=by
  have proof:=pathRun_sound {} verifyImage 0 s _ _ _ _ put_digest
@@ -212,17 +212,17 @@ theorem digest_body (s : MachineState) (pc : s.pc=0x10b4) (sp : s.getReg .x2=wor
    rw [setReg_of_ne _ _ (by decide)]
    apply MachineState.ext' <;> try rfl
    funext i
-   change (if i = .x2 then word 0xfe9130 else s.regs i)=s.regs i
+   change (if i = .x2 then word 0xfbc250 else s.regs i)=s.regs i
    split
    · subst i; exact sp.symm
    · rfl
  rw [eq] at proof
  exact ⟨proof.1,proof.2.2 rfl⟩
 theorem digest_regs (s : MachineState) :
-  (digestState s).pc=0x1250∧(digestState s).getReg .x2=word 0xfe9130 ∧
+  (digestState s).pc=0x1250∧(digestState s).getReg .x2=word 0xfbc250 ∧
   (digestState s).getReg .x8=s.getReg .x8∧(digestState s).getReg .x5=0 ∧
-  (digestState s).getReg .x10=word 0xfe92f0∧(digestState s).getReg .x11=64 ∧
-  (digestState s).getReg .x12=word 0xfe92d0 :=
+  (digestState s).getReg .x10=word 0xfbc410∧(digestState s).getReg .x11=64 ∧
+  (digestState s).getReg .x12=word 0xfbc3f0 :=
  ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 theorem digest_admissible (s : MachineState) :
   hashArgumentsValid (digestState s)=true:=by
@@ -233,7 +233,7 @@ theorem digest_admissible (s : MachineState) :
 private theorem on_nil (P : Addr × E→ Prop) : (∀ x ∈ ([] : List (Addr × E)),P x) ↔ True:=by
  simp
 theorem digest_protect (s : MachineState) :
-  Entry.Outside 0xfe92f0 0xfe9330 s (digestState s):=by
+  Entry.Outside 0xfbc410 0xfbc450 s (digestState s):=by
  apply Entry.framed put_digest.res
  simp only [put_digest.res,List.forall_mem_cons,on_nil,Addr.eval]
  decide +kernel
@@ -244,41 +244,41 @@ namespace A156.VerifyWalk.Paths
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 theorem stack_init {pc : Word} {s : MachineState} (start : s.pc=pc)
-    (sp : s.getReg .x2=word 0xfe9130) : digestInit.toState s pc=s:=by
+    (sp : s.getReg .x2=word 0xfbc250) : digestInit.toState s pc=s:=by
   unfold digestInit
   rw [← start,← SymState.toState_setReg,SymState.init_toState]
   rw [setReg_of_ne _ _ (by decide)]
   apply MachineState.ext' <;> try rfl
   funext i
-  change (if i = .x2 then word 0xfe9130 else s.regs i)=s.regs i
+  change (if i = .x2 then word 0xfbc250 else s.regs i)=s.regs i
   split
   · subst i; exact sp.symm
   · rfl
 theorem stack_path {stop pc : Word} {n : Nat} {r : Result}
     (path : pathRun {} verifyImage stop n pc digestInit=some r)
-    {s : MachineState} (start : s.pc=pc) (sp : s.getReg .x2=word 0xfe9130)
+    {s : MachineState} (start : s.pc=pc) (sp : s.getReg .x2=word 0xfbc250)
     (valid : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s):=by
   have proof:=(pathRun_sound {} verifyImage stop s _ _ _ _ path
     ((Oblig.all_iff _ _).mp valid)).1
   rwa [stack_init start sp] at proof
 shrincs_block picks:=pathRun {} verifyImage 0x13b4 33 0x1334 digestInit
 def atPicks (s : MachineState):=picks.res.toState s
-theorem picks_steps {s : MachineState} (pc : s.pc=0x1334) (sp : s.getReg .x2=word 0xfe9130) :
+theorem picks_steps {s : MachineState} (pc : s.pc=0x1334) (sp : s.getReg .x2=word 0xfbc250) :
     Steps verifyImage s 32 44 (atPicks s) :=
   stack_path picks pc sp (by change Oblig.all s [];trivial)
 theorem nil_addr (P : Addr × E→ Prop) : (∀ x ∈ ([] : List (Addr × E)),P x) ↔ True:=by
  simp
 theorem picks_mem (s : MachineState) :
-  Entry.Outside 0xfe91b8 0xfe91f8 s (atPicks s):=by
+  Entry.Outside 0xfbc2d8 0xfbc318 s (atPicks s):=by
  apply Entry.framed picks.res
  simp only [picks.res,List.forall_mem_cons,nil_addr,Addr.eval]
  decide +kernel
 theorem picks_saved (s : MachineState) :
-  (atPicks s).getMem (word 0xfe91b8)=s.getReg .x6 ∧
-  (atPicks s).getMem (word 0xfe91c0)=s.getReg .x17 ∧
-  (atPicks s).getMem (word 0xfe91c8)=s.getReg .x16 ∧
-  (atPicks s).getMem (word 0xfe91f0) =
-   StoreKind.w.merge (s.getMem (word 0xfe91f0)) 0 ((s.getMem (word 0xfe92d0)) &&& 511#64) :=
+  (atPicks s).getMem (word 0xfbc2d8)=s.getReg .x6 ∧
+  (atPicks s).getMem (word 0xfbc2e0)=s.getReg .x17 ∧
+  (atPicks s).getMem (word 0xfbc2e8)=s.getReg .x16 ∧
+  (atPicks s).getMem (word 0xfbc310) =
+   StoreKind.w.merge (s.getMem (word 0xfbc310)) 0 ((s.getMem (word 0xfbc3f0)) &&& 511#64) :=
  ⟨rfl,rfl,rfl,rfl⟩
 theorem coeff_bytes :
   bytesToWordLE ((verifyImage.data.drop (8*8)).take 8)=0x2e8ba2e8ba2e8ba3#64 ∧

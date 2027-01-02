@@ -39,7 +39,7 @@ structure Home (a s : MachineState) (p : Params) (i : Nat) : Prop extends PairBa
  leftOffset : s.getReg .x12=word p.left
  cols : s.getReg .x13=word p.cols
  rightOffset : s.getReg .x14=word p.right
- mask : s.getReg .x15=524287
+ mask : s.getReg .x15=65535
  chosen : s.getReg .x16=8447336
  bank : s.getReg .x17=2107048
 variable {a : MachineState} {p : Params} {o : Nat} {v : Word}
@@ -342,7 +342,7 @@ theorem nextID (h : Line a s p i x j n) (pc : s.pc=word 6440)
 theorem compareEntry (h : Line a s p i x j n) (pc : s.pc=word 6456)
   (v : Rec a (s.getReg .x29) y.val) :
   ∃ t,Steps keygenImage s 6 6 t ∧
-   t.pc=(if agree 19 x.val y.val then word 6496 else word 6480) ∧
+   t.pc=(if agree 16 x.val y.val then word 6496 else word 6480) ∧
    Line a t p i x j n∧Rec a (t.getReg .x29) y.val:=by
  have ok : k6456.res.obligs s:=by
   change accessValid (s.getReg .x17 + (s.getReg .x29 <<< (5:Nat)) + 0#64) 8=true
@@ -350,14 +350,14 @@ theorem compareEntry (h : Line a s p i x j n) (pc : s.pc=word 6456)
  have check : (s6456 s).pc=if (((s.getMem (s.getReg .x17 + (s.getReg .x29 <<< (5:Nat))) ^^^
    s.getReg .x6) &&& s.getReg .x15) == 0) then word 6496 else word 6480:=rfl
  rw [h.bank,entryRead v h.same,h.lowX,h.mask] at check
- change (s6456 s).pc=if lowMatch 19 (splitNode x.val).x (splitNode y.val).x then word 6496 else
+ change (s6456 s).pc=if lowMatch 16 (splitNode x.val).x (splitNode y.val).x then word 6496 else
   word 6480 at check
- rw [lowMatch_ok 19 (by decide)] at check
+ rw [lowMatch_ok 16 (by decide)] at check
  exact ⟨_,step6456 pc ok,check,⟨⟨⟨h.stackEq,h.left,h.right⟩,h.same,h.rows,h.index,h.leftOffset,h.cols,h.rightOffset,h.mask,h.chosen,h.bank⟩,h.item,h.lowX,h.col,h.count⟩,v⟩
 theorem probe (h : Line a s p i x j n) (pc : s.pc=word 6440)
   (lst : Segment a j (y::Y)) :
   ∃ t,Steps keygenImage s 10 10 t ∧
-   t.pc=(if agree 19 x.val y.val then word 6496 else word 6480) ∧
+   t.pc=(if agree 16 x.val y.val then word 6496 else word 6480) ∧
    Line a t p i x j n∧Rec a (t.getReg .x29) y.val:=by
  obtain ⟨_,u,e,k,v⟩:=nextID h pc lst
  obtain ⟨_,w,q,g,b⟩:=compareEntry k e v
@@ -433,13 +433,13 @@ open A156.Frozen hiding small
 theorem inner (saved : Saved a) (lst : Segment a j Y) (non : Y ≠ [])
    (h : Line a s p i x j Y.length) (pc : s.pc=word 6440) :
    ∃ t n,Steps keygenImage s n n t∧n ≤ 13 * Y.length + 5 ∧
-     Verdict a t p i (firstRight 19 x Y):=by
+     Verdict a t p i (firstRight 16 x Y):=by
  induction Y generalizing j s with
  | nil=>contradiction
  | cons y Y ih =>
    obtain ⟨t,r,e,k,b⟩:=probe h pc lst
    rw [first_cons]
-   by_cases hit : agree 19 x.val y.val=true
+   by_cases hit : agree 16 x.val y.val=true
    · rw [if_pos hit] at e ⊢
      obtain ⟨u,w,f⟩:=commit e k.toPairBase (savedSame k.same saved)
        (recSame k.item k.same) (recSame b k.same)
@@ -519,7 +519,7 @@ variable {a : MachineState} {p : Params} {o m n : Nat} {v w : Word}
 open A156.Frozen hiding small
 theorem row (h : Home a s p i) (pc : s.pc=word 6396) (sv : Saved a)
    (left : Segment a (p.left+i) (x::X)) (right : Segment a p.right Y) (eq : p.cols=Y.length) :
-   ∃ t n,Steps keygenImage s n n t∧n ≤ 16+13*Y.length∧Verdict a t p i (firstRight 19 x Y):=by
+   ∃ t n,Steps keygenImage s n n t∧n ≤ 16+13*Y.length∧Verdict a t p i (firstRight 16 x Y):=by
  have size : p.cols≤51918:=by have:=right.fits;omega
  obtain ⟨t,w,c,k⟩:=chooseRow h pc size
  by_cases zero : Y=[]
@@ -563,13 +563,13 @@ theorem outer (h : Home a s p i) (pc : s.pc=word 6396) (sv : Saved a)
    (left : Segment a (p.left+i) X) (right : Segment a p.right Y)
    (live : X ≠ []) (rows : i+X.length=p.rows) (cols : p.cols=Y.length) :
    ∃ t n,Steps keygenImage s n n t∧n ≤ X.length*(18+13*Y.length) ∧
-     Finish.Decided t (pairs 19 X Y).head? := by
+     Finish.Decided t (pairs 16 X Y).head? := by
  induction X generalizing s i with
  | nil=>contradiction
  | cons x X ih =>
    obtain ⟨t,n,w,cost,k⟩:=row h pc sv left right cols
    rw [pairs_cons]
-   cases hit : firstRight 19 x Y with
+   cases hit : firstRight 16 x Y with
    | some xy =>
      rw [hit] at k
      exact ⟨_,_,w,by rw [List.length_cons,Nat.succ_mul];omega,k⟩
@@ -614,7 +614,7 @@ structure Lists (a : MachineState) (l r : Nat) (X Y : List VT) : Prop where
  rightOffset : cursorField a 3 6=small r
  rows : cursorField a 2 10=small X.length
  cols : cursorField a 3 10=small Y.length
- mask : cursorField a 1 3=small 524287
+ mask : cursorField a 1 3=small 65535
 structure Fallback (s : MachineState) (X Y : List VT) : Prop extends PairBase s where
  pc : s.pc=word 6332
  save : Saved s
@@ -655,7 +655,7 @@ theorem initFields (f : Fallback a X Y) (r : Lists a l m X Y) :
   rw [r.rightOffset,widenSigned (by omega)]
  have t : (cursorField a 3 10).zeroExtend 64=word Y.length:=by
   rw [r.cols];exact widen (by omega)
- have mask : (cursorField a 1 3).zeroExtend 64=524287:=by rw [r.mask];rfl
+ have mask : (cursorField a 1 3).zeroExtend 64=65535:=by rw [r.mask];rfl
  exact ⟨⟨f.stackEq,f.left,f.right⟩,rfl,(checkLeft f r).2.1,rfl,p,t,q,mask,rfl,rfl⟩
 end A156.KG.Root
 end
@@ -675,7 +675,7 @@ variable {a : MachineState} {p : Params} {o m n : Nat} {v w : Word}
 open A156.Frozen hiding small
 theorem selection (f : Fallback a X Y) :
    ∃ t n,Steps keygenImage a n n t∧n ≤ 14 + X.length*(18 + 13*Y.length) ∧
-     Finish.Decided t (pairs 19 X Y).head? := by
+     Finish.Decided t (pairs 16 X Y).head? := by
  obtain ⟨l,r,data⟩:=f.layout
  obtain ⟨ptr,_,table⟩:=checkLeft f data
  have e:=step6332 f.pc
@@ -713,18 +713,18 @@ theorem watch_bind {A B : Type} (h : Hash) (p : CoreJob A) (k : A→ CoreJob B) 
   play_link p.run (fun x=>(k x).run) h
 theorem watch_pure {A : Type} (h : Hash) (x : A) : watch h (pure x)=([],x):=rfl
 def initialFill (c : Ctx) (l r : Tr) :=
- fillM 19 (nextM c l 8 0) (nextM c r 8 1) (l.cap+r.cap)
+ fillM 16 (nextM c l 8 0) (nextM c r 8 1) (l.cap+r.cap)
   ⟨St.init l,St.init r,[],[],[]⟩
 def completeLists (h : Hash) (c : Ctx) (l r : Tr) (e : Half) : Paid.Log × Option Pick :=
  let left:=watch h (batchM c l 8 0 e.l)
  let right:=watch h (batchM c r 8 1 e.r)
- (left.1 ++ right.1,(pairs 19 left.2.2 right.2.2).head?)
+ (left.1 ++ right.1,(pairs 16 left.2.2 right.2.2).head?)
 def decided (h : Hash) (c : Ctx) (l r : Tr) (e : Half) : Paid.Log × Option Pick :=
  match e.q with
  | p :: _=>([],some p)
  | []=>completeLists h c l r e
 theorem search (h : Hash) (c : Ctx) (l r : Tr) :
-   watch h (searchM c (.join 19 1 l r) 9) =
+   watch h (searchM c (.join 16 1 l r) 9) =
      let f:=watch h (initialFill c l r)
      let u:=decided h c l r f.2.2
      (f.1 ++ u.1,u.2):=by
@@ -735,7 +735,7 @@ theorem search (h : Hash) (c : Ctx) (l r : Tr) :
            | []=>do
              let L ← batchM c l 8 0 w.2.2.l
              let R ← batchM c r 8 1 w.2.2.r
-             pure (pairs 19 L.2 R.2).head?)
+             pure (pairs 16 L.2 R.2).head?)
          (w.1 ++ f.1,f.2))=_
  generalize watch h (initialFill c l r)=z
  obtain ⟨t,_,v⟩:=z
@@ -748,8 +748,8 @@ theorem search (h : Hash) (c : Ctx) (l r : Tr) :
 def side (j : Nat):=shape 3 156 7 1 j
 def context (xs : List Node):=treeCtx 3 0 xs
 def front (h : Hash) (xs : List Node):=watch h (initialFill (context xs) (side 0) (side 1))
-theorem entry_expansion (xs : List Node) : topMatch xs=searchM (context xs) (.join 19 1 (side 0) (side 1)) 9:=by
- have e : htShape 3 = .join 19 1 (side 0) (side 1):=by rfl
+theorem entry_expansion (xs : List Node) : topMatch xs=searchM (context xs) (.join 16 1 (side 0) (side 1)) 9:=by
+ have e : htShape 3 = .join 16 1 (side 0) (side 1):=by rfl
  rw [topMatch,e,show ht 3=9 by rfl]
  rfl
 attribute [local irreducible] watch searchM play side initialFill context
@@ -840,9 +840,9 @@ variable {s t u : MachineState} {k j d i b : Nat}
 variable {x y : Frozen.VT} {X Y : List Frozen.VT}
 variable {a : MachineState} {p : Params} {o m n : Nat} {v w : Word}
 open A156.Frozen hiding small
-def allowed:=68597871620
+def allowed:=68596927468
 def rowCap (X Y : List VT):=14 + X.length*(18+13*Y.length)
-def finalPair (X Y : List VT):=(pairs 19 X Y).head?
+def finalPair (X Y : List VT):=(pairs 16 X Y).head?
 def TwoCalls (h : Hash) (s : MachineState) (fee : Nat) (L R : Paid.Log) (X Y : List VT) :=
  ∃ u t i d b j f k,
   Walk keygenImage h (batchLeft s) u L i d b∧ReturnAt u 6320 ∧
@@ -1128,7 +1128,7 @@ theorem right (a : enough l r e fuel) (empty : e.q=[]) (ne : e.xs.length≠e.ys.
    obtain ⟨log,o,s⟩:=d
    cases o <;> rfl
 theorem root_go (h : Hash) (xs : List Node) :
-  front h xs=go h (context xs) 19 (side 0) (side 1) 9 0 ((side 0).cap+(side 1).cap)
+  front h xs=go h (context xs) 16 (side 0) (side 1) 9 0 ((side 0).cap+(side 1).cap)
    ⟨St.init (side 0),St.init (side 1),[],[],[]⟩:=rfl
 end A156.KG.Fill
 end

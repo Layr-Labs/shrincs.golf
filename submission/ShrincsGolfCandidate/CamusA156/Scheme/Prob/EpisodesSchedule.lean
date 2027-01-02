@@ -1475,7 +1475,7 @@ def meanAllowance : Nat :=
 def marginAllowance : Nat :=
  0x375c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c2
 def excessAllowance : Nat :=
- 0x7e5c28f5c28f5c28f5c28f5c28f5c28cca08f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c28f5c
+ 0x5f30f27bb2fec56d5cfaacd9e83e42585c431f8a0902de00d1b71758e219652bd3c36113404ea4a8c154c985f06f694467381d7dbf487fcb923a29c779a6b50b0f27bb2fec56d5cfaacd9e83e425aee631f8a0902de00d
 def ExactFloor (n : Nat) (cost bound : Rat) : Prop :=
  (n : Rat) * cost ≤ bound∧bound < ((n+1 : Nat) : Rat) * cost
 theorem mean_floor : ExactFloor meanAllowance ownerUnit Frozen.capMean:=by

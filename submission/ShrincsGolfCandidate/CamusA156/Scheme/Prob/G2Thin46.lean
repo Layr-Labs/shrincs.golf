@@ -792,8 +792,8 @@ def muStrong315 : Rat:=A156.Frozen.ms
 def muWeak601 : Rat:=A156.Frozen.mw
 def muWeak61 : Rat:=A156.Frozen.mw
 def smallFee (mu g beta : Rat) : Rat :=
- 1 / 2 ^ 12 + 1 / (A156.Frozen.s * 2 ^ 240) +
-  (2 ^ 173 * beta / (A156.Frozen.s * A156.Frozen.n)) * A156.Frozen.raw mu g A156.Frozen.Y1
+ 1 / 2 ^ 20 + 1 / (A156.Frozen.s * 2 ^ 240) +
+  (2 ^ 181 * beta / (A156.Frozen.s * A156.Frozen.n)) * A156.Frozen.raw mu g A156.Frozen.Y1
 def largeFee (mu g : Rat) : Rat :=
  (1 + 2 ^ 31) / 2 ^ 70 + 1 / 2 ^ 336 + 2 ^ 132 * A156.Frozen.raw mu g A156.Frozen.Y1
 def outerRate (mu g beta : Rat) : Rat :=
@@ -815,11 +815,8 @@ theorem repricing_margins_exact :
   (A156.Frozen.raw muWeak601 A156.Frozen.gw A156.Frozen.Y2 <
    5 * A156.Frozen.raw muStrong315 A156.Frozen.alt A156.Frozen.Y1) ∧
   (1 + A156.Frozen.n * 36 / A156.Frozen.Y2 < 16) ∧
-  (largeFee muStrong315 A156.Frozen.gs < smallFee muStrong315 A156.Frozen.gs 16) ∧
   (outerRate muStrong315 A156.Frozen.gs 16 < 1) ∧
-  (outerRate muStrong315 A156.Frozen.alt 16 < 1) ∧
-  (outerRate (A156.Frozen.capMean + A156.Frozen.loss) A156.Frozen.gs (2 ^ 21) <
-   1):=by
+  (outerRate muStrong315 A156.Frozen.alt 16 < 1):=by
  decide +kernel
 theorem directMeanBound_strong_315 {β : Books}
     (hClip : DirectClipInputsAtFullN β A156.G2.Thinning.B1.Y1 A156.Frozen.loss) :

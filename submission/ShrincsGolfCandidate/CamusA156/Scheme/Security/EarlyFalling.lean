@@ -102,7 +102,7 @@ theorem link_blocks (p : Plan Query Answer A) (k : A→ Plan Query Answer B) (h 
    blocks (play h p).1 + blocks (play h (k (play h p).2)).1:=by
  simp [blocks,play_link]
 abbrev Message:=BitVec (8 * 32)
-abbrev Signature:=BitVec (8 * 2740)
+abbrev Signature:=BitVec (8 * 2739)
 structure Record where
  message : Message
  output : Option Signature
@@ -310,20 +310,20 @@ def poly (x : Nat) : Nat→ Nat→ Nat
  | n+1,a=>(a%prime+x*poly x n (a/prime))%prime
 def start (v lf j : Nat) : Node:=BitVec.ofNat 129 (poly (22*(lf%4)+j+1) 9 v)
 def ordinary (v lf j : Nat) :=
- chain (fun i a=>circuit 0 3 0 lf j i [a]) 42 0 (start v lf j)
+ chain (fun i a=>circuit 0 3 0 lf j i [a]) 43 0 (start v lf j)
 def absorb (v lf : Nat) (xs : List Node) (j : Nat) :=
  chain (fun i a =>
-  let k:=2*((41-i)%8)
-  circuit 1 3 0 lf j i [a,xs.getD k 0,xs.getD (k+1) 0]) 42 0 (start v lf j)
+  let k:=2*((42-i)%8)
+  circuit 1 3 0 lf j i [a,xs.getD k 0,xs.getD (k+1) 0]) 43 0 (start v lf j)
 def topPair (xs ms : List Node) (i : Nat) : Node × Node :=
- let k:=41-i
+ let k:=42-i
  if k < 2 then (ms.getD (2*k) 0,ms.getD (2*k+1) 0) else
    let j:=2*((k-2)%8)
    (xs.getD j 0,xs.getD (j+1) 0)
 def topEnd (v lf : Nat) (xs ms : List Node) (j : Nat) :=
  chain (fun i a =>
   let z:=topPair xs ms i
-  circuit 1 3 0 lf j i [a,z.1,z.2]) 42 0 (start v lf j)
+  circuit 1 3 0 lf j i [a,z.1,z.2]) 43 0 (start v lf j)
 def topLeaf (v lf : Nat) : Job Node :=
  link (series (ordinary v lf) 15 0) fun xs =>
   link (series (absorb v lf xs) 4 15) fun ms =>
@@ -334,29 +334,29 @@ def topGroup (s : Key) (g : Nat) : Job (List Node) :=
   series (fun j=>topLeaf (joinRaw xs) (4*g+j)) 4 0
 def topRows (s : Key) : Job (List Node) :=
  link (series (topGroup s) 103 0) fun gs => .done gs.flatten
-theorem ordinary_size (v lf j : Nat) : Exact (ordinary v lf j) 42 42 :=
+theorem ordinary_size (v lf j : Nat) : Exact (ordinary v lf j) 43 43 :=
  chain_size _ (fun _ _=>rfl) _ _ _
 theorem absorb_size (v lf : Nat) (xs : List Node) (j : Nat) :
-  Exact (absorb v lf xs j) 42 42:=chain_size _ (fun _ _=>rfl) _ _ _
+  Exact (absorb v lf xs j) 43 43:=chain_size _ (fun _ _=>rfl) _ _ _
 theorem topEnd_size (v lf : Nat) (xs ms : List Node) (j : Nat) :
-  Exact (topEnd v lf xs ms j) 42 42:=chain_size _ (fun _ _=>rfl) _ _ _
-theorem leaf_size (v lf : Nat) : Exact (topLeaf v lf) 925 925:=by
+  Exact (topEnd v lf xs ms j) 43 43:=chain_size _ (fun _ _=>rfl) _ _ _
+theorem leaf_size (v lf : Nat) : Exact (topLeaf v lf) 947 947:=by
  unfold topLeaf
- refine exact_link (m:=295) (v:=295) (exact_series _ _ _ _ _ (ordinary_size v lf)) ?_
+ refine exact_link (m:=302) (v:=302) (exact_series _ _ _ _ _ (ordinary_size v lf)) ?_
  intro xs
- refine exact_link (m:=127) (v:=127) (exact_series _ _ _ _ _ (absorb_size v lf xs)) ?_
+ refine exact_link (m:=130) (v:=130) (exact_series _ _ _ _ _ (absorb_size v lf xs)) ?_
  intro ms
  refine exact_link (m:=1) (v:=1) (exact_series _ _ _ _ _ (topEnd_size v lf xs ms)) ?_
  intro ys h
  simp only [play,blocks,List.length_cons,List.length_nil,List.map_cons,List.sum_cons,
   List.map_nil,List.sum_nil,circuit_length]
  decide
-theorem group_size (s : Key) (g : Nat) : Exact (topGroup s g) 3705 3705:=by
+theorem group_size (s : Key) (g : Nat) : Exact (topGroup s g) 3793 3793:=by
  unfold topGroup
- refine exact_link (n:=5) (u:=5) (m:=3700) (v:=3700) ?_ ?_
+ refine exact_link (n:=5) (u:=5) (m:=3788) (v:=3788) ?_ ?_
  · exact exact_series _ 5 0 1 1 (fun j=>exact_query (groupKey s 3 0 g j))
- · exact fun xs=>exact_series _ 4 0 925 925 (fun j=>leaf_size (joinRaw xs) (4*g+j))
-theorem table_size (s : Key) : Exact (topRows s) 381615 381615 :=
+ · exact fun xs=>exact_series _ 4 0 947 947 (fun j=>leaf_size (joinRaw xs) (4*g+j))
+theorem table_size (s : Key) : Exact (topRows s) 390679 390679 :=
  exact_link (exact_series _ 103 0 _ _ (group_size s)) (fun _=>exact_done _)
 end A156.Flow
 end
@@ -1826,7 +1826,7 @@ namespace A156.Flow
 open A156.Trace A156.Sampling A156.Paid A156.Window A156.Digest
 open A156.Codec (CodecValue Slot)
 abbrev Layer:=Fin 4
-def nRanks : Layer→ Nat | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xa0746084304fbb4d0189825df491
+def nRanks : Layer→ Nat | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xd38183f831c43c5c57ce6076ccf8
 def layerSlot : Layer→ Slot
  | 0 => .layer0 | 1 => .layer1 | 2 => .layer2 | _ => .layer3
 def low144 (z : Answer):=z.toNat % 2^144
@@ -1842,17 +1842,17 @@ structure Top where
  first : Fin 412→ Node
  last : Fin 412→ Node
 def Top.target (top : Top) (lf : Fin 412) : Fin T :=
- ⟨(top.last lf).toNat / 2^19 % T,Nat.mod_lt _ (by decide)⟩
-def alphabet : Layer→ Nat | 0=>55 | 1=>44 | 2=>55 | _=>43
+ ⟨(top.last lf).toNat / 2^16 % T,Nat.mod_lt _ (by decide)⟩
+def alphabet : Layer→ Nat | 0=>55 | 1=>44 | 2=>55 | _=>44
 def lengthAt : Layer→ Nat | 0=>21 | 1=>22 | 2=>21 | _=>22
-def sumAt : Layer→ Nat | 0=>437 | 1=>391 | 2=>438 | _=>398
+def sumAt : Layer→ Nat | 0=>437 | 1=>391 | 2=>438 | _=>397
 def foldRange (ds : List Nat) (a n t : Nat) : Bool :=
  (List.range n).any fun j=>decide (t ≤ ds.getD (a+j) 0)
 def foldOK (l : Layer) (ds : List Nat) : Bool :=
  let a:=lengthAt l - 7
  let t:=(a+1)/2
  foldRange ds (a+4) 3 2 &&
-     (foldRange ds a 4 t || foldRange ds (a+4) 3 (t+2))
+   (foldRange ds a 4 t || foldRange ds (a+4) 3 (t+2))
 def usable (l : Layer) (ds : List Nat) : Bool :=
  foldOK l ds && decide (ds.count (alphabet l - 1) ≤ 2)
 abbrev Counts:=Array (Array Nat)
@@ -1883,7 +1883,7 @@ def unrank (l : Layer) (r : Nat) : List Nat :=
  let q:=select (fun j=>count c a j * count c b (u-j)) u 0 r
  let right:=count c b (u-q.1)
  half c w a q.1 (q.2/right) ++ half c w b (u-q.1) (q.2%right)
-def limit : Layer→ Nat | 0=>775120 | 1=>1011686 | 2=>1114583 | _=>1697973
+def limit : Layer→ Nat | 0=>775120 | 1=>1011686 | 2=>1114583 | _=>1287692
 instance (l : Layer) (z : Answer) : Decidable (below l z):=by unfold below; infer_instance
 inductive Decision where
  | take | refuse | miss
@@ -2278,10 +2278,9 @@ def record (h : World) (sk : Secret) (msg : Message) : Record :=
 attribute [local irreducible] topRows scan attempt search
 theorem prefix_floor {A : Type} (k : Key) (f : Tab→ Job A) (h : World) :
     381615 ≤ (play h (link (table s k) f)).1.length ∧
-    381615 ≤ blocks (play h (link (table s k) f)).1:=by
+    382027 ≤ blocks (play h (link (table s k) f)).1:=by
   rw [link_calls,link_blocks,table,link_calls,link_blocks,(table_size k h).1,(table_size k h).2]
-  exact ⟨Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _),
-         Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _)⟩
+  omega
 def ValidSalt (r : Salt) (u : Nat ⊕ CodecValue) : Prop :=
  ∀ v,u = .inr v→ v.salt=r.toFin
 theorem stage_salt (k : Key) (top : Top) (d : Draw) (l : Layer) (x : M)

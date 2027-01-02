@@ -475,7 +475,7 @@ abbrev BUDGET_KEYGEN : Nat:=395263
 abbrev TARGET_MGF : Nat:=65536
 abbrev REJ_CAP : Nat:=25
 abbrev FUEL_LIMIT : Nat:=67108864
-abbrev KEYGEN_TOP_BLOCKS : Nat:=394542
+abbrev KEYGEN_TOP_BLOCKS : Nat:=395035
 abbrev zSignHiNum : Nat:=0x1000031af0c2a228eb560
 abbrev zKeyHiNum : Nat:=0x10001d6be98a2b0a7fc3e
 def zSignHi : Rat:=(zSignHiNum : Rat) / (BASE_SCALE : Rat)
@@ -505,18 +505,18 @@ theorem zKeyHi_keygen_le : zKeyHi ^ (KEYGEN_TOP_BLOCKS + 1) ≤ (TARGET_MGF : Ra
  Rat.le_of_lt zKeyHi_keygen_lt
 def a156RowBlocks (i : Fin 16) : Nat :=
  match i.val with
- | 0=>394509
- | 1=>763136
- | 2=>782407
- | 3=>819908
- | 4=>615609
- | 5=>969757
- | 6=>610917
- | 7=>930
- | 8=>806793
- | 9=>1643479
- | 10=>2131412
- | 11=>2337878
+ | 0=>395032
+ | 1=>766555
+ | 2=>785567
+ | 3=>822643
+ | 4=>622129
+ | 5=>976243
+ | 6=>595472
+ | 7=>952
+ | 8=>822341
+ | 9=>1665219
+ | 10=>2150456
+ | 11=>1947517
  | 12=>1140
  | 13=>952
  | 14=>1140
@@ -524,18 +524,18 @@ def a156RowBlocks (i : Fin 16) : Nat :=
  | _=>0
 def a156RowBound (i : Fin 16) : Rat :=
  match i.val with
- | 0=>(321649069373 : Rat) / (100000000000 : Rat)
- | 1=>(239561755237 : Rat) / (25000000000 : Rat)
- | 2=>(40580940781 : Rat) / (4000000000 : Rat)
- | 3=>(1133685421897 : Rat) / (100000000000 : Rat)
- | 4=>(309536173149 : Rat) / (50000000000 : Rat)
- | 5=>(1766912261317 : Rat) / (100000000000 : Rat)
- | 6=>(610529948899 : Rat) / (100000000000 : Rat)
- | 7=>(783404593 : Rat) / (781250000 : Rat)
- | 8=>(272624716609 : Rat) / (25000000000 : Rat)
- | 9=>(12992602392623 : Rat) / (100000000000 : Rat)
- | 10=>(27555104998631 : Rat) / (50000000000 : Rat)
- | 11=>(10157111628529 : Rat) / (10000000000 : Rat)
+ | 0=>(322147625933 : Rat) / (100000000000 : Rat)
+ | 1=>(60499907139 : Rat) / (6250000000 : Rat)
+ | 2=>(1024061950199 : Rat) / (100000000000 : Rat)
+ | 3=>(1142904848727 : Rat) / (100000000000 : Rat)
+ | 4=>(315570829693 : Rat) / (50000000000 : Rat)
+ | 5=>(112573642009 : Rat) / (6250000000 : Rat)
+ | 6=>(583234211241 : Rat) / (100000000000 : Rat)
+ | 7=>(100282321119 : Rat) / (100000000000 : Rat)
+ | 8=>(1141883163967 : Rat) / (100000000000 : Rat)
+ | 9=>(2771316920017 : Rat) / (20000000000 : Rat)
+ | 10=>(58307545605381 : Rat) / (100000000000 : Rat)
+ | 11=>(31968533482777 : Rat) / (100000000000 : Rat)
  | 12=>(5016908389 : Rat) / (5000000000 : Rat)
  | 13=>(100282321119 : Rat) / (100000000000 : Rat)
  | 14=>(5016908389 : Rat) / (5000000000 : Rat)
@@ -553,15 +553,15 @@ def a156pL (i : Fin 4) : Rat :=
  | 0=>(0x20000000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
  | 1=>(0x2000000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
  | 2=>(0x100000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
- | 3=>(0x4050647d9d044558 : Rat) / (0x1000000000000000000000000 : Rat)
+ | 3=>(0x4000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
  | _=>0
 def a156Affine (i : Fin 5) : Rat :=
  match i.val with
- | 0=>(25204894599169 : Rat) / (20000000000 : Rat)
- | 1=>(3348649 : Rat) / (50000000000 : Rat)
- | 2=>(4228040043950669 : Rat) / (20000000000 : Rat)
- | 3=>(5727153408989 : Rat) / (4000000000 : Rat)
- | 4=>(976715714983 : Rat) / (100000000000 : Rat)
+ | 0=>(7820353369019 : Rat) / (6250000000 : Rat)
+ | 1=>(6369749 : Rat) / (100000000000 : Rat)
+ | 2=>(22991728609298911 : Rat) / (100000000000 : Rat)
+ | 3=>(159818862403449 : Rat) / (100000000000 : Rat)
+ | 4=>(986398697637 : Rat) / (100000000000 : Rat)
  | _=>0
 def a156SibC (i : Fin 3) : Nat :=
  match i.val with
@@ -583,68 +583,68 @@ def a156RdC (i : Fin 3) : Nat :=
  | _=>0
 def a156FtsSearchExp (i : Fin 3) : Nat :=
  match i.val with
- | 0=>10000
- | 1=>11111
- | 2=>12292
+ | 0=>13419
+ | 1=>14271
+ | 2=>15027
  | _=>0
 def a156TreeSearchExp (i : Fin 3) : Nat :=
  match i.val with
- | 0=>33848
- | 1=>29092
- | 2=>29156
+ | 0=>40368
+ | 1=>35578
+ | 2=>13711
  | _=>0
 def a156TreeHardPre (i : Fin 3) : Nat :=
  match i.val with
- | 0=>1061718
- | 1=>1190747
- | 2=>1756117
+ | 0=>1083458
+ | 1=>1209791
+ | 2=>1365756
  | _=>0
-abbrev a156OpC : Nat:=930
-abbrev a156FtsHardPre : Nat:=806792
+abbrev a156OpC : Nat:=952
+abbrev a156FtsHardPre : Nat:=822340
 def a156U : Nat→ Rat
- | 0=>(1017558208651 : Rat) / (50000000 : Rat)
- | 1=>(2556071248809 : Rat) / (125000000 : Rat)
- | 2=>(10273456317821 : Rat) / (500000000 : Rat)
- | 3=>(20646205691613 : Rat) / (1000000000 : Rat)
- | 4=>(10373231502687 : Rat) / (500000000 : Rat)
- | 5=>(10423849347137 : Rat) / (500000000 : Rat)
- | 6=>(5237481788161 : Rat) / (250000000 : Rat)
- | 7=>(21053163058631 : Rat) / (1000000000 : Rat)
- | 8=>(21157421381227 : Rat) / (1000000000 : Rat)
- | 9=>(21262717387511 : Rat) / (1000000000 : Rat)
- | 10=>(21369066650103 : Rat) / (1000000000 : Rat)
- | 11=>(21476485054857 : Rat) / (1000000000 : Rat)
- | 12=>(21584988808767 : Rat) / (1000000000 : Rat)
- | 13=>(10847297224067 : Rat) / (500000000 : Rat)
- | 14=>(2725664855871 : Rat) / (125000000 : Rat)
- | 15=>(21917179225659 : Rat) / (1000000000 : Rat)
- | 16=>(2203019315991 : Rat) / (100000000 : Rat)
- | 17=>(22144378589953 : Rat) / (1000000000 : Rat)
- | 18=>(22259753830049 : Rat) / (1000000000 : Rat)
- | 19=>(1398521098643 : Rat) / (62500000 : Rat)
- | 20=>(22494148926703 : Rat) / (1000000000 : Rat)
- | 21=>(11306603685789 : Rat) / (500000000 : Rat)
- | 22=>(22733532801199 : Rat) / (1000000000 : Rat)
- | 23=>(22855141189709 : Rat) / (1000000000 : Rat)
- | 24=>(22977266454081 : Rat) / (1000000000 : Rat)
- | 25=>(11481706594139 : Rat) / (500000000 : Rat)
+ | 0=>(20341721517899 : Rat) / (1000000000 : Rat)
+ | 1=>(10219588994477 : Rat) / (500000000 : Rat)
+ | 2=>(10268786350003 : Rat) / (500000000 : Rat)
+ | 3=>(20636919268371 : Rat) / (1000000000 : Rat)
+ | 4=>(4147446315243 : Rat) / (200000000 : Rat)
+ | 5=>(2083852377703 : Rat) / (100000000 : Rat)
+ | 6=>(20940810302291 : Rat) / (1000000000 : Rat)
+ | 7=>(10522052934161 : Rat) / (500000000 : Rat)
+ | 8=>(4229685096671 : Rat) / (200000000 : Rat)
+ | 9=>(21253784454811 : Rat) / (1000000000 : Rat)
+ | 10=>(21360198396787 : Rat) / (1000000000 : Rat)
+ | 11=>(2683460404723 : Rat) / (125000000 : Rat)
+ | 12=>(21576255228657 : Rat) / (1000000000 : Rat)
+ | 13=>(677685342213 : Rat) / (31250000 : Rat)
+ | 14=>(10898363662337 : Rat) / (500000000 : Rat)
+ | 15=>(10954330809179 : Rat) / (500000000 : Rat)
+ | 16=>(11010875728343 : Rat) / (500000000 : Rat)
+ | 17=>(691750463451 : Rat) / (31250000 : Rat)
+ | 18=>(22251470105873 : Rat) / (1000000000 : Rat)
+ | 19=>(279601700433 : Rat) / (12500000 : Rat)
+ | 20=>(22486031763877 : Rat) / (1000000000 : Rat)
+ | 21=>(22605176846561 : Rat) / (1000000000 : Rat)
+ | 22=>(11362795610593 : Rat) / (500000000 : Rat)
+ | 23=>(2284728980377 : Rat) / (100000000 : Rat)
+ | 24=>(4593875389219 : Rat) / (200000000 : Rat)
+ | 25=>(1147230122833 : Rat) / (50000000 : Rat)
  | 26=>(1 : Rat) / (1 : Rat)
  | _=>1
 theorem a156Row_le (i : Fin 16) : zSignHi ^ a156RowBlocks i ≤ a156RowBound i:=by
  rcases i with ⟨i,hi⟩
  match i with
- | 0=>exact pow_le_of_dyadicUp (n:=394509) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 1=>exact pow_le_of_dyadicUp (n:=763136) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 2=>exact pow_le_of_dyadicUp (n:=782407) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 3=>exact pow_le_of_dyadicUp (n:=819908) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 4=>exact pow_le_of_dyadicUp (n:=615609) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 5=>exact pow_le_of_dyadicUp (n:=969757) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 6=>exact pow_le_of_dyadicUp (n:=610917) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 7=>exact pow_le_of_dyadicUp (n:=930) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 8=>exact pow_le_of_dyadicUp (n:=806793) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 9=>exact pow_le_of_dyadicUp (n:=1643479) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 10=>exact pow_le_of_dyadicUp (n:=2131412) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
- | 11=>exact pow_le_of_dyadicUp (n:=2337878) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 0=>exact pow_le_of_dyadicUp (n:=395032) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 1=>exact pow_le_of_dyadicUp (n:=766555) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 2=>exact pow_le_of_dyadicUp (n:=785567) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 3=>exact pow_le_of_dyadicUp (n:=822643) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 4=>exact pow_le_of_dyadicUp (n:=622129) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 5=>exact pow_le_of_dyadicUp (n:=976243) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 6=>exact pow_le_of_dyadicUp (n:=595472) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 7=>exact pow_le_of_dyadicUp (n:=952) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 8=>exact pow_le_of_dyadicUp (n:=822341) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 9=>exact pow_le_of_dyadicUp (n:=1665219) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 10=>exact pow_le_of_dyadicUp (n:=2150456) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 11=>exact pow_le_of_dyadicUp (n:=1947517) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 12=>exact pow_le_of_dyadicUp (n:=1140) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 13=>exact pow_le_of_dyadicUp (n:=952) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  | 14=>exact pow_le_of_dyadicUp (n:=1140) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
@@ -1874,7 +1874,7 @@ end
 section
 namespace A156.Usable
 open A156.Flow A156.Poly
-def nUsable : Layer→ Nat | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa012310f0957b19761a0f77f4aa7
+def nUsable : Layer→ Nat | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xd31fb0cf44a7b80c1fffa5223f16
 def threshold (l : Layer):=(lengthAt l - 7 + 1)/2
 def pairs : Nat→ Nat | 0=>0 | n+1=>pairs n + n
 def limited (a d : Nat) : Nat→ Nat→ Nat
@@ -1916,8 +1916,8 @@ def combinedCount (l : Layer) (u : Nat) :=
    (Poly.poly (threshold l)^4 * Poly.poly u^3)) (sumAt l)
 
 def noFold (l : Layer) :=
-   dig (weight (alphabet l) (lengthAt l - 7 + 4) 2 * Poly.poly 2^3) (sumAt l) +
-   combinedCount l (threshold l + 2) - combinedCount l 2
+ dig (weight (alphabet l) (lengthAt l - 7 + 4) 2 * Poly.poly 2^3) (sumAt l) +
+ combinedCount l (threshold l + 2) - combinedCount l 2
 theorem numbers : ∀ l : Layer,
   passed l - noFold l=nUsable l∧threshold l < alphabet l ∧
   7 ≤ lengthAt l∧nUsable l ≤ nRanks l:=by

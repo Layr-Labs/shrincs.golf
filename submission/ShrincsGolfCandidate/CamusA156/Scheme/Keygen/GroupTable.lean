@@ -17,7 +17,7 @@ structure Produced (z : Site) (i n : Nat) (h : Hash) (s t : MachineState) (a : L
  run : Walk z.image h s t a q c b
  keep : RegsPreserved (finalRegs z) s t
  mem : Shield z i n s t
-def cost (z : Site):=242638 + extra z + more z
+def cost (z : Site):=246710 + extra z + more z
 variable {z : Site} {s t u : MachineState} {g v i j n m q c b f d k : Nat} {h : Hash} {a l : Log}
 theorem Produced.trans (p : Produced z i n h s t a q c b)
   (r : Produced z (i+n) m h t u l f d k) :
@@ -32,7 +32,7 @@ theorem Produced.pre (p : Produced z i n h t u a q c b) (r : Steps z.image s f d
   fun x hx ex=>(p.mem x hx ex).trans (mem x hx)⟩
 theorem advance (a : Ready z s g v j) (hj : j<4) (h : Hash) :
   let r:=play h (topLeaf v (4*g+j))
-  ∃ t q c,Produced z (4*g+j) 1 h s t r.1 q c 925∧c ≤ cost z ∧
+  ∃ t q c,Produced z (4*g+j) 1 h s t r.1 q c 947∧c ≤ cost z ∧
    Ready z t g v (j+1)∧loadAt t (rowAt z (4*g+j))=splitNode r.2:=by
  obtain ⟨r,k,m,p⟩:=setup a hj
  obtain ⟨t,q,c,w,cap,pc,count,keep,out⟩ :=
@@ -59,7 +59,7 @@ def groupCost (z : Site):=11 + cost z * 4
 variable {z : Site} {s t u : MachineState} {g v i j n : Nat}
 theorem chain (a : Ready z s g v j) (hj : j+n≤4) (h : Hash) :
    let r:=play h (series (leaves g v) n j)
-   ∃ t q c,Produced z (4*g+j) n h s t r.1 q c (925*n)∧c ≤ cost z*n ∧
+   ∃ t q c,Produced z (4*g+j) n h s t r.1 q c (947*n)∧c ≤ cost z*n ∧
      Ready z t g v (j+n)∧ResultRows z t (4*g+j) n r.2:=by
  induction n generalizing s j with
  | zero =>
@@ -72,13 +72,13 @@ theorem chain (a : Ready z s g v j) (hj : j+n≤4) (h : Hash) :
    have e : 4*g+(j+1)=4*g+j+1:=by omega
    rw [e] at rest rows
    have run:=w.trans rest
-   rw [Nat.add_comm 1,Nat.add_comm 925,← Nat.mul_succ] at run
+   rw [Nat.add_comm 1,Nat.add_comm 947,← Nat.mul_succ] at run
    rw [show j+1+n=j+(n+1) by omega] at finish
    rw [series_cons]
    exact ⟨_,_,_,run,by rw [Nat.mul_succ];omega,finish,rows.add rest.mem row (by omega)⟩
 theorem full_group (a : AtGroup z s g v) (h : Hash) :
   let r:=play h (series (leaves g v) 4 0)
-  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3700∧c ≤ groupCost z ∧
+  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3788∧c ≤ groupCost z ∧
    t.pc=z.addr 4304∧t.getMem (cell z 64)=BitVec.ofNat 64 g ∧
    Core z t∧ResultRows z t (4*g) 4 r.2:=by
  obtain ⟨r,k,m,ready⟩:=preamble a
@@ -133,7 +133,7 @@ theorem increment (a : Core z s) (pc : s.pc=z.addr 4304)
    atPC,inc,by cases z <;> rfl⟩⟩
 theorem group_next (a : AtGroup z s g v) (h : Hash) :
   let r:=play h (series (leaves g v) 4 0)
-  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3700∧c ≤ groupCost z + 5 ∧
+  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3788∧c ≤ groupCost z + 5 ∧
    Current z t (g+1)∧ResultRows z t (4*g) 4 r.2:=by
  obtain ⟨u,n,c,w,cap,pc,k,b,rows⟩:=full_group a h
  obtain ⟨step,keep,mem,last⟩:=increment b pc k a.bound
@@ -190,7 +190,7 @@ theorem into_group (a : Feed z s g) (loc : z.pc 4936 t) (kept : RegsPreserved z.
   (kept _ (by cases z <;> decide)).trans a.index,a.bound,dg⟩,stable,mem⟩
 theorem from_words (a : Feed z s g) (answers : read s (rowBank z) 20=v) (h : Hash) :
   let r:=play h (series (leaves g v) 4 0)
-  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3700∧c ≤ fromWords z ∧
+  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3788∧c ≤ fromWords z ∧
    Current z t (g+1)∧ResultRows z t (4*g) 4 r.2:=by
  have par : Params z s (rowBank z) (bank z) :=
   ⟨⟨a.rows,a.const.modulus,a.const.unit⟩,a.dst,a.pitch,a.nine⟩
@@ -199,7 +199,7 @@ theorem from_words (a : Feed z s g) (answers : read s (rowBank z) 20=v) (h : Has
  obtain ⟨e,k,m⟩:=into_group (v:=v) a pc keep out dg
  obtain ⟨t,q,c,w,cap,last,rows⟩:=group_next e h
  exact ⟨_,_,_,w.pre run k m,Nat.add_le_add lim cap,last,rows⟩
-theorem limits : fromWords .key=1172135∧fromWords .scan=1172155:=by decide
+theorem limits : fromWords .key=1188423∧fromWords .scan=1188443:=by decide
 end A156.KG.Group
 end
 section
@@ -211,7 +211,7 @@ open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain A156.KG.Leaf
 attribute [local irreducible] keygenImage scanImage
 open A156.KeyPrefix A156.KeyBytes
-theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=72) :
+theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=80) :
    (s.writeBytesAsWords sp bs).getMem sp=bytesToWordLE (bs.take 8):=by
  cases bs with
  | nil=>contradiction
@@ -317,7 +317,7 @@ def firstRows (h : Hash) (sk : SecretKey):=series (leaves 0 (firstValues h sk)) 
 theorem first_from_coeffs (h : Hash) (sk : SecretKey) (s : MachineState) (m : Nat)
   (first : First h sk s m) :
   let r:=play h (firstRows h sk)
-  ∃ t q c,Produced .key 0 4 h s t r.1 q c 3700∧c ≤ 970568 ∧
+  ∃ t q c,Produced .key 0 4 h s t r.1 q c 3788∧c ≤ 986856 ∧
    Current .key t 1∧ResultRows .key t 0 4 r.2 ∧
    (∀ x,safe .key x→ s.getMem x=(done4 h sk).getMem x):=by
  obtain ⟨e,_,mem⟩:=into_group (v:=firstValues h sk) (initial_feed h sk)
@@ -837,7 +837,7 @@ theorem Trip.then_rows (p : Trip z h s t l n c b)
  ⟨p.run.trans q.run,fun x hx=>(q.keep x hx).trans (p.keep.mono (io_ok z) x hx),
   fun x hx ex=>(q.mem x hx ex).trans (p.mem x hx)⟩
 def due (z : Site):=737 + fromWords z
-theorem limits : due .key=1172872∧due .scan=1172892:=by decide
+theorem limits : due .key=1189160∧due .scan=1189180:=by decide
 end A156.KG.Table
 end
 section
@@ -887,10 +887,10 @@ theorem with_queries (seed : Seeded z s sk) (hg : g < 103) (h : Hash)
      ∃ t,Trip z h s t a.1 92 737 5∧Feed z t g∧read t (rowBank z) 20=joinRaw a.2)
    (rest : ∀ u ys,Feed z u g→ read u (rowBank z) 20=joinRaw ys→
      let a:=play h (k ys)
-     ∃ t q c,Produced z (4*g) 4 h u t a.1 q c 3700∧c ≤ fromWords z ∧
+     ∃ t q c,Produced z (4*g) 4 h u t a.1 q c 3788∧c ≤ fromWords z ∧
        Current z t (g+1)∧ResultRows z t (4*g) 4 a.2) :
    let r:=play h (link p k)
-   ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3705∧c ≤ due z ∧
+   ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3793∧c ≤ due z ∧
      Current z t (g+1)∧Seeded z t sk∧ResultRows z t (4*g) 4 r.2:=by
  obtain ⟨u,a,e,w⟩:=first
  obtain ⟨t,q,c,r,cap,last,rows⟩:=rest u _ e w
@@ -899,7 +899,7 @@ theorem with_queries (seed : Seeded z s sk) (hg : g < 103) (h : Hash)
  exact ⟨_,_,_,path,Nat.add_le_add_left cap 737,last,seed.kept path.mem (by omega),rows⟩
 theorem group (a : Current z s g) (seed : Seeded z s sk) (hg : g < 103) (h : Hash) :
   let r:=play h (topGroup (seedOf sk) g)
-  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3705∧c ≤ due z ∧
+  ∃ t q c,Produced z (4*g) 4 h s t r.1 q c 3793∧c ≤ due z ∧
    Current z t (g+1)∧Seeded z t sk∧ResultRows z t (4*g) 4 r.2:=by
  have entry:=a.pc
  rw [edge,if_neg (show g≠103 by omega)] at entry
@@ -921,7 +921,7 @@ attribute [local irreducible] topGroup topLeaf
 variable {z : Site} {s t u : MachineState} {sk : SecretKey} {g n : Nat}
 theorem sweep (a : Current z s g) (seed : Seeded z s sk) (hg : g+n ≤ 103) (h : Hash) :
    let r:=play h (series (topGroup (seedOf sk)) n g)
-   ∃ t q c,Produced z (4*g) (4*n) h s t r.1 q c (3705*n)∧c ≤ due z*n ∧
+   ∃ t q c,Produced z (4*g) (4*n) h s t r.1 q c (3793*n)∧c ≤ due z*n ∧
      Current z t (g+n)∧Seeded z t sk∧ResultRows z t (4*g) (4*n) r.2.flatten:=by
  induction n generalizing g s with
  | zero =>
@@ -934,7 +934,7 @@ theorem sweep (a : Current z s g) (seed : Seeded z s sk) (hg : g+n ≤ 103) (h :
    have p:=w.trans r
    have y:=rows_union rows xs r.mem (by omega)
    rw [Nat.add_comm 4,← Nat.mul_succ] at p y
-   rw [Nat.add_comm 3705,← Nat.mul_succ] at p
+   rw [Nat.add_comm 3793,← Nat.mul_succ] at p
    rw [show g+1+n=g+(n+1) by omega] at end'
    rw [sequence_next]
    exact ⟨_,_,_,p,by rw [Nat.mul_succ];omega,end',e',y⟩
@@ -969,7 +969,7 @@ structure BeforeMatch (h : Hash) (sk : SecretKey) (t : MachineState) (xs : List 
 theorem from_coeffs (h : Hash) (sk : SecretKey) (s : MachineState) (m : Nat)
   (first : First h sk s m) :
   let r:=afterFiveRows h sk
-  ∃ t q c,Produced .key 0 412 h s t r.1 q c 381610∧c ≤ 120603512 ∧
+  ∃ t q c,Produced .key 0 412 h s t r.1 q c 390674∧c ≤ 122281176 ∧
    BeforeMatch h sk t r.2:=by
  obtain ⟨u,n,a,w,cap,cur,rows,mem⟩:=first_from_coeffs h sk s m first
  have e:=((first_seed h sk).saved mem).kept w.mem (by decide)
@@ -1085,7 +1085,7 @@ def Matcher : Prop := ∀ (h : Hash) (sk : SecretKey) (t : MachineState),
  BeforeMatch h sk t rows→
   let r:=picked h rows
   ∃ u n c b,Walk keygenImage h t u r.1 n c b∧KeyExit.Frame u (pairOf r.2) ∧
-   c ≤ 68597937025
+   c ≤ 68596992873
 theorem after_table (a : Matcher) : FromCoeffs:=by
  intro h sk s m first
  obtain ⟨t,n,c,w,cap,ready⟩:=from_coeffs h sk s m first

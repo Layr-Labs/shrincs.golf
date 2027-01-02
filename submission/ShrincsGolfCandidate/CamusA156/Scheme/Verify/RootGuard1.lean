@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Scheme.Verify.RootPages
 set_option autoImplicit false
-set_option maxHeartbeats 18000000
+set_option maxHeartbeats 2100000
 set_option maxRecDepth 110000
 namespace A156.VerifyWalk.Ranks
 theorem guard_0_512 : page 0 2 512 512=true:=by

@@ -47,27 +47,27 @@ theorem before_steps {n c : Nat} (path : Steps verifyImage s n c t)
   before_walk (.ordinary path) done
 private theorem cut_cycles {s : MachineState}
     (pc : s.pc=4096) (d : Disciplined h verifyImage s)
-    (bound : blocks x.1 ≤ 2247)
+    (bound : blocks x.1 ≤ 2246)
     (pre : ∃ rest,x.1 =
       (Cached.observe h (execute verifyImage CYCLE_LIMIT s) [] 0 0).1 ++ rest) :
-    (Cached.observe h (execute verifyImage CYCLE_LIMIT s) [] 0 0).2.cycles ≤ 548000:=by
+    (Cached.observe h (execute verifyImage CYCLE_LIMIT s) [] 0 0).2.cycles ≤ 547800:=by
   let p:=execute verifyImage CYCLE_LIMIT s
   obtain ⟨rest,eq⟩:=pre
   change x.1=Yukon.log h p ++ rest at eq
   have price:=local_price (im:=verifyImage) rfl h CYCLE_LIMIT s pc d
-  change (evalWithAnswerFn h p).cycles ≤ 91686 + 203 * (evalWithAnswerFn h p).compressions at price
+  change (evalWithAnswerFn h p).cycles ≤ 91856 + 203 * (evalWithAnswerFn h p).compressions at price
   have paid : (evalWithAnswerFn h p).compressions=blocks (Yukon.log h p) :=
     (Yukon.interpreter h verifyImage CYCLE_LIMIT s).1
-  have log_le : blocks (Yukon.log h p) ≤ 2247:=by
+  have log_le : blocks (Yukon.log h p) ≤ 2246:=by
     rw [eq] at bound
     simp only [blocks,List.map_append,List.sum_append] at bound
     exact Nat.le_trans (Nat.le_add_right _ _) bound
   rw [paid] at price
   simp only [Cached.observe,Execution.charge,Nat.zero_add]
-  change (evalWithAnswerFn h p).cycles ≤ 548000
+  change (evalWithAnswerFn h p).cycles ≤ 547800
   omega
 theorem settle_cut (pc : s.pc=4096) (d : Disciplined h verifyImage s)
-  (bound : blocks x.1 ≤ 2247) (done : Settles h s x) :
+  (bound : blocks x.1 ≤ 2246) (done : Settles h s x) :
   resultAt h CYCLE_LIMIT s=x:=by
  obtain ⟨k,last⟩:=done
  have many:=more_fuel verifyImage h CYCLE_LIMIT k s [] 0 0
@@ -79,7 +79,7 @@ theorem settle_cut (pc : s.pc=4096) (d : Disciplined h verifyImage s)
   exact many.1
  have small:=cut_cycles pc d bound pre
  exact (congrArg finished (many.2 (Nat.lt_of_le_of_lt small
-  (by decide : 548000 < 0+CYCLE_LIMIT)))).trans eq
+  (by decide : 547800 < 0+CYCLE_LIMIT)))).trans eq
 def Eventual : Prop :=
  ∀ m pk sig h,Settles h (reading m pk sig) (play h (Port.reference (.verify m pk sig)))
 theorem discharge (reads : ReadContract (Assembly.candidate scanImage))
@@ -103,11 +103,11 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon A156.Pa
 open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Local A156.Cached A156.KeyExit OracleComp
 attribute [local irreducible] keygenImage scanImage verifyImage Riscv.execute A156.Port.reference A156.Trace.play
 variable {s t : MachineState} {m : ShrincsGolf.Message}
-  {pk : PublicKey} {sig : Bytes 2740} {v : Codec.CodecValue}
+  {pk : PublicKey} {sig : Bytes 2739} {v : Codec.CodecValue}
 def answer (s : MachineState) : Option Unit :=
  if s.getReg .x10=0 then some () else none
 theorem leave_result (h : Hash) (pc : s.pc=0x1070)
-   (sp : s.getReg .x2=word 0xfe9130) (fuel : Nat) :
+   (sp : s.getReg .x2=word 0xfbc250) (fuel : Nat) :
    resultAt h (fuel+19) s=([],answer s):=by
  obtain ⟨path,hf⟩:=leave_steps s pc sp
  have regs:=leave_regs s
@@ -119,23 +119,23 @@ theorem leave_result (h : Hash) (pc : s.pc=0x1070)
  · rw [if_neg zero,answer,if_neg zero]; rfl
 theorem exit_walk {h : Hash} {qs : Log} {n c b : Nat}
     (path : Walk verifyImage h s t qs n c b)
-    (pc : t.pc=0x1070) (sp : t.getReg .x2=word 0xfe9130) :
+    (pc : t.pc=0x1070) (sp : t.getReg .x2=word 0xfbc250) :
     Settles h s (qs,answer t):=by
   have done : Settles h t ([],answer t):=⟨19,leave_result h pc sp⟩
   simpa only [prepend,List.append_nil] using before_walk path done
 theorem malformed (h : Hash) (pc : s.pc=0x1064)
-   (sp : s.getReg .x2=word 0xfe9130) (bad : s.getReg .x10 ≠ 0) (fuel : Nat) :
+   (sp : s.getReg .x2=word 0xfbc250) (bad : s.getReg .x10 ≠ 0) (fuel : Nat) :
    resultAt h (fuel+22) s=([],none):=by
  obtain ⟨addr,ptr,status,_⟩:=parsed_reg s
  rw [if_neg bad] at addr
  rw [show fuel+22 = fuel+19+3 by omega, silent (parsed_steps s pc),
    leave_result h addr (ptr.trans sp),answer,status,if_neg (by decide : (10:Word) ≠ 0)]
 theorem parsed_good (pc : s.pc=0x1064)
-  (sp : s.getReg .x2=word 0xfe9130) (ok : s.getReg .x10=0)
+  (sp : s.getReg .x2=word 0xfbc250) (ok : s.getReg .x10=0)
   (keep : Entry.Kept s m pk sig) :
   Steps verifyImage s 3 3 (parsedState s) ∧
   (parsedState s).pc=0x10b4 ∧
-  (parsedState s).getReg .x2=word 0xfe9130 ∧
+  (parsedState s).getReg .x2=word 0xfbc250 ∧
   Entry.Kept (parsedState s) m pk sig∧(parsedState s).getMem=s.getMem:=by
  obtain ⟨addr,ptr,_,mem⟩:=parsed_reg s
  rw [if_pos ok] at addr
@@ -143,14 +143,14 @@ theorem parsed_good (pc : s.pc=0x1064)
  exact keep.keep (lo:=2828) (hi:=2828) (fun a _=>congrFun mem a) (by decide) (by decide)
 def DecodePath (Payload : Codec.CodecValue→ MachineState→ Prop) : Prop :=
  ∀ m pk sig,∃ t n c,Steps verifyImage (reading m pk sig) n c t ∧
-  t.pc=0x1064∧t.getReg .x2=word 0xfe9130 ∧
+  t.pc=0x1064∧t.getReg .x2=word 0xfbc250 ∧
   match Codec.decode sig with
   | none=>t.getReg .x10 ≠ 0
-  | some v=>t.getReg .x10=0∧t.getReg .x8=word 0xfe9330∧Entry.Kept t m pk sig∧Payload v t
+  | some v=>t.getReg .x10=0∧t.getReg .x8=word 0xfbc450∧Entry.Kept t m pk sig∧Payload v t
 def GoodPath (Payload : Codec.CodecValue→ MachineState→ Prop) : Prop :=
  ∀ m pk sig v,Codec.decode sig=some v→
-  ∀ s : MachineState,s.pc=0x10b4→ s.getReg .x2=word 0xfe9130→
-   s.getReg .x8=word 0xfe9330→ Entry.Kept s m pk sig→ Payload v s→
+  ∀ s : MachineState,s.pc=0x10b4→ s.getReg .x2=word 0xfbc250→
+   s.getReg .x8=word 0xfbc450→ Entry.Kept s m pk sig→ Payload v s→
    ∀ h,Settles h s (play h (Port.reference (.verify m pk sig)))
 theorem split_parser {Payload : Codec.CodecValue→ MachineState→ Prop}
     (read_mem : ∀ v s t,Payload v s→ t.getMem=s.getMem→ Payload v t)
@@ -182,7 +182,7 @@ theorem verify_prefix (key sign : Image) (v : A156.Assembly.VerifySimulation) :
  exact ⟨[],(List.append_nil _).trans eq⟩
 theorem verify_bounds (key sign : Image) (b : StoreBound key sign)
   (v : A156.Assembly.VerifySimulation) :
-  (submitted (impl key sign verifyImage)).VerificationCycles 548000 ∧
+  (submitted (impl key sign verifyImage)).VerificationCycles 547800 ∧
   (submitted (impl key sign verifyImage)).VerificationCompressionLimit :=
  resources key sign b (verify_prefix key sign v)
 end A156.Clock.Local.Layer
@@ -193,8 +193,8 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon
 open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Ratio A156.DirectMeter
 open A156.EntryReads A156.Clock.Local.Flow
 attribute [local irreducible] keygenImage scanImage verifyImage
-private theorem base_lt {x n : Nat} (h : 0xfe91c0 ≤ x∧x+n ≤ 0xfea560)
-    (hp : 0 < n) : 0xfe91c0 ≤ x∧x < 0xfea560 :=
+private theorem base_lt {x n : Nat} (h : 0xfbc2e0 ≤ x∧x+n ≤ 0xfbd680)
+    (hp : 0 < n) : 0xfbc2e0 ≤ x∧x < 0xfbd680 :=
   ⟨h.1,Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right hp) h.2⟩
 theorem all_stores (key sign : Image) : StoreBound key sign:=by
  intro m pk sig h s l hr rs off mem
@@ -219,7 +219,7 @@ theorem all_reads (key sign : Image) :
 theorem scan_reads : ReadContract (A156.Assembly.candidate scanImage) :=
  all_reads keygenImage scanImage
 theorem scan_cost (v : A156.Assembly.VerifySimulation) :
-  (A156.Assembly.candidate scanImage).VerificationCycles 548000 ∧
+  (A156.Assembly.candidate scanImage).VerificationCycles 547800 ∧
   (A156.Assembly.candidate scanImage).VerificationCompressionLimit :=
  verify_bounds keygenImage scanImage (all_stores keygenImage scanImage) v
 end A156.Clock.Local.Layer
@@ -231,12 +231,12 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Ratio A156.DirectMeter
 open A156.EntryReads A156.Clock.Local.Flow
 attribute [local irreducible] verifyImage
 def StaticData (s : MachineState) : Prop :=
- ∀ k,8*k < 88728→ s.getMem (word (0xfea560 + 8*k)) =
+ ∀ k,8*k < 272768→ s.getMem (word (0xfbd680 + 8*k)) =
   bytesToWordLE ((verifyImage.data.drop (8*k)).take 8)
-theorem aligned_data (k : Nat) (hk : 8*k < 88728) :
-   let a:=word (0xfea560 + 8*k)
-   alignToDword a=a∧0xfea560 ≤ a.toNat:=by
- have eq : (word (0xfea560 + 8*k)).toNat=0xfea560 + 8*k:=by
+theorem aligned_data (k : Nat) (hk : 8*k < 272768) :
+   let a:=word (0xfbd680 + 8*k)
+   alignToDword a=a∧0xfbd680 ≤ a.toNat:=by
+ have eq : (word (0xfbd680 + 8*k)).toNat=0xfbd680 + 8*k:=by
    rw [word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
  constructor
  · apply BitVec.eq_of_toNat_eq
@@ -244,15 +244,15 @@ theorem aligned_data (k : Nat) (hk : 8*k < 88728) :
    omega
  · rw [eq];omega
 theorem static_frame {s t : MachineState} (keep : StaticData s)
-    (outer : Entry.Outside 0xfe92d0 0xfe9330 s t) : StaticData t:=by
+    (outer : Entry.Outside 0xfbc3f0 0xfbc450 s t) : StaticData t:=by
   intro k hk
   have h:=(aligned_data k hk).2
   exact (outer _ (.inr (by omega))).trans (keep k hk)
 variable (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2740) (h : Hash) {s t : MachineState} {l : Nat}
+  (sig : Bytes 2739) (h : Hash) {s t : MachineState} {l : Nat}
 theorem ordinary_readonly {i : Instruction} {a : Word}
     (path : Reach h verifyImage (Data.start key sign m pk sig) s l)
-    (large : 0xfea560 ≤ a.toNat) (normal : ordinaryStep s i=some t)
+    (large : 0xfbd680 ≤ a.toNat) (normal : ordinaryStep s i=some t)
     (hc : plan.check s.pc i=true) (acts : action s.pc (classify i)=true) :
     t.getMem a=s.getMem a:=by
   have ex : ∃ u,classify i=some u:=by

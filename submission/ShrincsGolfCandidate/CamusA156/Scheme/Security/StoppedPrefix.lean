@@ -686,12 +686,12 @@ theorem loggedGame_accepted_forgery_witness (sk : Secret) (h : World) (A : Key�
      run.2.verified=true ∧
      ¬ LogContains run.2.signLog m_star sig_star ∧
      (play h (verify concreteVerifier pk m_star sig_star)).2=true ∧
-     ((play h (verify concreteVerifier pk m_star sig_star)).1.length=2247 ∧
-      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2247) ∧
+     ((play h (verify concreteVerifier pk m_star sig_star)).1.length=2246 ∧
+      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2246) ∧
      (∀ q ∈ (play h (verify concreteVerifier pk m_star sig_star)).1.map Prod.fst,
        q ∈ run.1.map Prod.fst) ∧
      ∃ (v : Codec.CodecValue) (a b c d final : Pair),
-       (Codec.emit sig_star).length=2740 ∧
+       (Codec.emit sig_star).length=2739 ∧
        Codec.decode sig_star=some v ∧
        Codec.encode v=sig_star ∧
        Codec.decodeBytes (Codec.emit sig_star)=some v ∧
@@ -1130,7 +1130,7 @@ theorem sameLayer_of_fullCap {a : Atlas} {xs : List World} {r : Renderer} {sk : 
       simpa only [hl2] using h2 p rs
     · simp only [schedules,List.mem_singleton] at hc
       subst hc
-      have hl3 : limit 3=1697973:=by unfold Flow.limit; rfl
+      have hl3 : limit 3=1287692:=by unfold Flow.limit; rfl
       simpa only [hl3] using h3 p rs
 theorem shared_sameLayer_of_fullCap (pack : Packer) (sk : Secret) (u : Verifier)
   (z z₀ : World) (a : Atlas)

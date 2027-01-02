@@ -249,7 +249,7 @@ def Search : Prop := ∀ (h : Hash) (sk : SecretKey) (t : MachineState),
  BeforeMatch h sk t rows→
   let r:=picked h rows
   ∃ u n c b,Walk keygenImage h t u r.1 n c b∧Decided u r.2 ∧
-   c + tailFee r.2 ≤ 68597937025
+   c + tailFee r.2 ≤ 68596992873
 theorem matcher (a : Search) : Table.Matcher:=by
  intro h sk s rows ready
  obtain ⟨u,n,c,b,k,d,fee⟩:=a h sk s ready
@@ -574,7 +574,7 @@ theorem bytes_ok (z : Site) (c : Bool) :
   chunkMatchAt 8 (dataChunks z) (8*atIndex z c) (paramBytes c)=true:=by
  cases z <;> cases c <;> decide +kernel
 theorem length_data (z : Site) :
-  z.image.data.length=(match z with | .key=>72 | .scan=>203568):=by
+  z.image.data.length=(match z with | .key=>80 | .scan=>203568):=by
  rw [payload,fields_length]
  cases z <;> decide +kernel
 theorem config_prefix (z : Site) (c : Bool) :
@@ -1122,14 +1122,14 @@ attribute [local irreducible] keygenImage scanImage
 def leafAt (d i : Nat) : Bool:=decide (d=8∨d=7∧156 ≤ 2*i)
 def bitCount (d i : Nat) :=
  if leafAt d i || decide (d=7∨d=6∧156 ≤ 4*i) then 0 else param false d
-def limitAt (d i : Nat):=if leafAt d i then 12 else param true d
+def limitAt (d i : Nat):=if leafAt d i then 11 else param true d
 def maskAt (d i : Nat):=2 ^ bitCount d i - 1
 def increase (d i : Nat):=if d=0 then 0 else limitAt d i
 def reserve (d i : Nat):=(if leafAt d i then 1 else 3) * increase d i
 def structureAt : Nat→ Nat→ Nat→ Frozen.Tr
- | 0,_,_ => .tip 12
+ | 0,_,_ => .tip 11
  | m+1,d,i =>
-   if leafAt d i then .tip 12
+   if leafAt d i then .tip 11
    else .join (bitCount d i) (limitAt d i)
       (structureAt m (d+1) (2*i)) (structureAt m (d+1) (2*i+1))
 theorem correspondence {m d : Nat} (h : m+d=8) (i : Nat) :
@@ -1413,8 +1413,8 @@ def total (f : Nat→ Nat→ Nat) : Nat→ Nat→ Nat→ Nat
   if leafAt d i then f d i
   else f d i + total f m (d+1) (2*i) + total f m (d+1) (2*i+1)
 theorem total_size : size 8 0 0=411:=by decide +kernel
-theorem total_store : total reserve 8 0 0=150810:=by decide +kernel
-theorem total_order : total increase 8 0 0=51918:=by decide +kernel
+theorem total_store : total reserve 8 0 0=82618:=by decide +kernel
+theorem total_order : total increase 8 0 0=29050:=by decide +kernel
 theorem chart_count (m d i : Nat) (a : Tape) :
    (chart m d i a).base=a.base + small (total reserve m d i) ∧
    (chart m d i a).off=a.off + small (total increase m d i):=by
@@ -1430,7 +1430,7 @@ theorem chart_count (m d i : Nat) (a : Tape) :
    rw [b₂,o₂,b₁,o₁]
    simp only [Tape.emit,small,BitVec.ofNat_add,BitVec.add_assoc,and_self]
 theorem chart_zero (a : Tape) (l : a.base=0) (r : a.off=0) :
-  (chart 8 0 0 a).base=150810∧(chart 8 0 0 a).off=51918:=by
+  (chart 8 0 0 a).base=82618∧(chart 8 0 0 a).off=29050:=by
  obtain ⟨p,q⟩:=chart_count 8 0 0 a
  rw [p,q,total_store,total_order,l,r]
  exact ⟨rfl,rfl⟩
@@ -1456,8 +1456,8 @@ structure Installed (z : Site) (s t : MachineState) (xs : List Node) : Prop wher
  mem : Outer z s t
  rows : ResultRows z t 0 412 xs
  tape_eq : tape z t=chart 8 0 0 (tape z s)
- last : low (t.getMem (rowBank z))=150810
- order : low (t.getMem (srcBuf z))=51918
+ last : low (t.getMem (rowBank z))=82618
+ order : low (t.getMem (srcBuf z))=29050
 variable {z : Site} {s t u : MachineState} {b d i : Nat}
 variable {xs : List Node}
 theorem Outer.rows (r : Outer z s t) (a : ResultRows z s 0 412 xs) :

@@ -12,116 +12,25 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-shrincs_block move0:=pathRun {} verifyImage 0x174c 52 0x1680 digestInit
+shrincs_block move0:=pathRun {} verifyImage 0x1778 63 0x1680 digestInit
 def span0 (s : MachineState):=move0.res.toState s
 def before0 (s : MachineState) (_q : Payload):=span0 s
-def keyIndex (s : MachineState) := (span0 s).getReg .x16
-def selectedState (s : MachineState) :=
- takeRow (span0 s) .x8 (bookHalf (selectorAt (keyIndex s))) 0x1750
-shrincs_block pairPath:=pathRun {} verifyImage 0x175c 4 0x1750 digestInit
-def atPair (s : MachineState) := pairPath.res.toState (selectedState s)
-def pairState (s : MachineState) :=
- takeRow (atPair s) .x8 (bookWord (pairAt (keyIndex s))) 0x1760
-shrincs_block suffixPath:=pathRun {} verifyImage 0x176c 4 0x1760 digestInit
-def atSuffix (s : MachineState) := suffixPath.res.toState (pairState s)
-def suffixState (s : MachineState) :=
- takeRow (atSuffix s) .x16 (bookHalf (suffixAt (keyIndex s))) 0x1770
-shrincs_block joinPath:=pathRun {} verifyImage 0x1778 3 0x1770 digestInit
-def atJoin (s : MachineState) := joinPath.res.toState (suffixState s)
 def row0 (s : MachineState) (q : Payload) :=
- takeRow (atJoin s) .x8 (q 0) 0x177c
+ takeRow (before0 s q) .x8 (q 0) 0x177c
 def chk0 (s : MachineState) (q : Payload) :=
- Data (before0 s q) ∧ bookOK ((before0 s q).getReg .x16) (q 0) = true
-
+ Check (before0 s q) .w .x16 (q 0)
 theorem span0_steps (s : MachineState) (hp : s.pc=0x1680)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 42 66 (span0 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 53 77 (span0 s) :=
  stack_path move0 hp sp (by change Oblig.all s [];trivial)
 theorem preserved0 (s : MachineState) : Marked s (span0 s) :=
  fun _ _ _=>rfl
 theorem mark0 (s : MachineState) (q : Payload) : Marked s (before0 s q) :=
- preserved0 s
-theorem selected_reg (s : MachineState) :
- (span0 s).getReg .x8 = selectorAt (keyIndex s) := rfl
-/-- Abstract the three fetched words before reducing any register expressions. -/
-private def pairRegs (t : MachineState) (a : Word) :=
- pairPath.res.toState (takeRow t .x8 a 0x1750)
-private def suffixRegs (t : MachineState) (a b : Word) :=
- suffixPath.res.toState (takeRow (pairRegs t a) .x8 b 0x1760)
-private def joinRegs (t : MachineState) (a b c : Word) :=
- joinPath.res.toState (takeRow (suffixRegs t a b) .x16 c 0x1770)
-private theorem pair_value (t : MachineState) (a : Word) :
- (pairRegs t a).getReg .x8 =
-   ((a + t.getReg .x16) &&& 0xfffffffffffffff8#64) + t.getReg .x6 := rfl
-private theorem suffix_value (t : MachineState) (a b : Word) :
- (suffixRegs t a b).getReg .x16 =
-   (t.getReg .x16 <<< (1:Nat)) + (b >>> (8:Nat)) := rfl
-private theorem join_value (t : MachineState) (a b c : Word) :
- (joinRegs t a b c).getReg .x16 + (joinRegs t a b c).getReg .x8 =
-   (c <<< (8:Nat)) + (b &&& 255#64) := rfl
-private theorem pair_base (s : MachineState) :
- (span0 s).getReg .x6 = 0xfe4000#64 := rfl
-theorem pair_reg (s : MachineState) :
- (atPair s).getReg .x8 = pairAt (keyIndex s) := by
- unfold atPair selectedState pairAt
- have h := pair_value (span0 s) (bookHalf (selectorAt (keyIndex s)))
- rw [pair_base] at h
- exact h
-theorem suffix_reg (s : MachineState) :
- (atSuffix s).getReg .x16 = suffixAt (keyIndex s) := by
- unfold atSuffix pairState atPair selectedState suffixAt
- exact suffix_value (span0 s) (bookHalf (selectorAt (keyIndex s))) (bookWord (pairAt (keyIndex s)))
-theorem joined_regs (s : MachineState) :
- (atJoin s).getReg .x16 + (atJoin s).getReg .x8 = rejoin (keyIndex s) := by
- unfold atJoin suffixState atSuffix pairState atPair selectedState rejoin
- exact join_value (span0 s) (bookHalf (selectorAt (keyIndex s)))
-   (bookWord (pairAt (keyIndex s))) (bookHalf (suffixAt (keyIndex s)))
-
-theorem finish_root {u : MachineState} {v : Word} (hp : u.pc=0x1778)
- (he : u.getReg .x16 + u.getReg .x8 = v) :
- Steps verifyImage u 1 1 (takeRow u .x8 v 0x177c) := by
- have hf : fetch verifyImage u=some (.base (.ADD .x8 .x16 .x8)) := by
-   unfold fetch; rw [hp]; rfl
- refine Steps.step hf ?_ (Steps.refl _)
- rw [classify_sound (m:= .alu .x8 .add (.reg .x16) (.reg .x8)) rfl]
- simp only [Micro.exec,Src.eval,BinOp.eval,he,hp] <;> rfl
-
+ (preserved0 s)
 theorem row0_steps (s : MachineState) (q : Payload) (h : chk0 s q) :
-  Steps verifyImage (before0 s q) 12 12 (row0 s q) := by
-  have hd : Data (span0 s) := h.1
-  have ok : bookOK (keyIndex s) (q 0) = true := h.2
-  simp only [bookOK,Bool.and_eq_true,beq_iff_eq] at ok
-  have sel : Steps verifyImage (span0 s) 1 1 (selectedState s) := by
-    refine read_more (s:=span0 s) (r:=.x8) (out:=.x8) (pc:=0x174c)
-      (x:=bookHalf (selectorAt (keyIndex s))) rfl ?_ ?_
-    · unfold fetch; rw [show (span0 s).pc=0x174c by rfl]; rfl
-    · unfold Check
-      rw [selected_reg]
-      exact ⟨book_access ok.1,book_half hd _ ok.1⟩
-  have p1 : Steps verifyImage (selectedState s) 3 3 (atPair s) :=
-    stack_path pairPath rfl rfl (by change Oblig.all _ [];trivial)
-  have hd1 : Data (atPair s) := fun k hk => hd k hk
-  have pair : Steps verifyImage (atPair s) 1 1 (pairState s) := by
-    refine read_pair (s:=atPair s) (r:=.x8) (out:=.x8) (pc:=0x175c)
-      (x:=bookWord (pairAt (keyIndex s))) rfl ?_ ?_
-    · unfold fetch; rw [show (atPair s).pc=0x175c by rfl]; rfl
-    · unfold Check
-      rw [pair_reg]
-      exact ⟨book_access ok.2.1,book_double hd1 _ ok.2.1⟩
-  have p2 : Steps verifyImage (pairState s) 3 3 (atSuffix s) :=
-    stack_path suffixPath rfl rfl (by change Oblig.all _ [];trivial)
-  have hd2 : Data (atSuffix s) := fun k hk => hd k hk
-  have suffix : Steps verifyImage (atSuffix s) 1 1 (suffixState s) := by
-    refine read_more (s:=atSuffix s) (r:=.x16) (out:=.x16) (pc:=0x176c)
-      (x:=bookHalf (suffixAt (keyIndex s))) rfl ?_ ?_
-    · unfold fetch; rw [show (atSuffix s).pc=0x176c by rfl]; rfl
-    · unfold Check
-      rw [suffix_reg]
-      exact ⟨book_access ok.2.2.1,book_half hd2 _ ok.2.2.1⟩
-  have p3 : Steps verifyImage (suffixState s) 2 2 (atJoin s) :=
-    stack_path joinPath rfl rfl (by change Oblig.all _ [];trivial)
-  have joined : Steps verifyImage (atJoin s) 1 1 (row0 s q) :=
-    finish_root (u:=atJoin s) (v:=q 0) rfl ((joined_regs s).trans ok.2.2.2)
-  exact ((((((sel.trans p1).trans pair).trans p2).trans suffix).trans p3).trans joined)
+  Steps verifyImage (before0 s q) 1 1 (row0 s q) :=
+ read_first (pc:=0x1778) (out:=.x8) rfl
+  (show fetch verifyImage (before0 s q)=some (.base (.LW .x8 .x16 0)) by
+   unfold fetch; rw [show (before0 s q).pc=0x1778 by rfl];rfl) h
 shrincs_block move1:=pathRun {} verifyImage 0x1804 35 0x177c digestInit
 def span1 (s : MachineState):=move1.res.toState s
 def before1 (s : MachineState) (q : Payload):=span1 (row0 s q)
@@ -130,7 +39,7 @@ def row1 (s : MachineState) (q : Payload) :=
 def chk1 (s : MachineState) (q : Payload) :=
  Check (before1 s q) .hu .x15 (q 1)
 theorem span1_steps (s : MachineState) (hp : s.pc=0x177c)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 34 46 (span1 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 34 46 (span1 s) :=
  stack_path move1 hp sp (by change Oblig.all s [];trivial)
 theorem preserved1 (s : MachineState) : Marked s (span1 s):=by
  intro a avoid outside
@@ -155,7 +64,7 @@ def row2 (s : MachineState) (q : Payload) :=
 def chk2 (s : MachineState) (q : Payload) :=
  Check (before2 s q) .hu .x7 (q 2)
 theorem span2_steps (s : MachineState) (hp : s.pc=0x1808)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 15 18 (span2 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 15 18 (span2 s) :=
  stack_path move2 hp sp (by change Oblig.all s [];trivial)
 theorem preserved2 (s : MachineState) : Marked s (span2 s):=by
  intro a avoid outside
@@ -181,7 +90,7 @@ def row3 (s : MachineState) (q : Payload) :=
 def chk3 (s : MachineState) (q : Payload) :=
  Check (before3 s q) .hu .x30 (q 3)
 theorem span3_steps (s : MachineState) (hp : s.pc=0x1848)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 16 22 (span3 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 16 22 (span3 s) :=
  stack_path move3 hp sp (by change Oblig.all s [];trivial)
 theorem preserved3 (s : MachineState) : Marked s (span3 s):=by
  intro a avoid outside
@@ -215,7 +124,7 @@ def row4 (s : MachineState) (q : Payload) :=
 def chk4 (s : MachineState) (q : Payload) :=
  Check (before4 s q) .hu .x15 (q 4)
 theorem span4_steps (s : MachineState) (hp : s.pc=0x188c)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 19 25 (span4 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 19 25 (span4 s) :=
  stack_path move4 hp sp (by change Oblig.all s [];trivial)
 theorem preserved4 (s : MachineState) : Marked s (span4 s):=by
  intro a avoid outside
@@ -241,7 +150,7 @@ def row5 (s : MachineState) (q : Payload) :=
 def chk5 (s : MachineState) (q : Payload) :=
  Check (before5 s q) .hu .x29 (q 5)
 theorem span5_steps (s : MachineState) (hp : s.pc=0x18dc)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 18 27 (span5 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 18 27 (span5 s) :=
  stack_path move5 hp sp (by change Oblig.all s [];trivial)
 theorem preserved5 (s : MachineState) : Marked s (span5 s):=by
  intro a avoid outside
@@ -266,7 +175,7 @@ def row6 (s : MachineState) (q : Payload) :=
 def chk6 (s : MachineState) (q : Payload) :=
  Check (before6 s q) .hu .x15 (q 6)
 theorem span6_steps (s : MachineState) (hp : s.pc=0x1928)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 18 27 (span6 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 18 27 (span6 s) :=
  stack_path move6 hp sp (by change Oblig.all s [];trivial)
 theorem preserved6 (s : MachineState) : Marked s (span6 s):=by
  intro a avoid outside
@@ -292,7 +201,7 @@ def row7 (s : MachineState) (q : Payload) :=
 def chk7 (s : MachineState) (q : Payload) :=
  Check (before7 s q) .hu .x17 (q 7)
 theorem span7_steps (s : MachineState) (hp : s.pc=0x1974)
-  (sp : s.getReg .x2=word 0xfe9130) : Steps verifyImage s 20 29 (span7 s) :=
+  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 20 29 (span7 s) :=
  stack_path move7 hp sp (by change Oblig.all s [];trivial)
 theorem preserved7 (s : MachineState) : Marked s (span7 s):=by
  intro a avoid outside

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
--- Decoder fragment for 2741_14_0. Derived from LocalUnrank and Stage2Branch.
+-- Decoder fragment for 2739_14_0. Derived from LocalUnrank and Stage2Branch.
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.CodecMachine
 import ShrincsGolfCandidate.Upstream.Rv64Machine
 import Mathlib.Tactic.Ring
@@ -7,7 +7,7 @@ set_option autoImplicit false
 set_option maxHeartbeats 4500000
 set_option maxRecDepth 30000
 set_option exponentiation.threshold 23000
-namespace Alternative2741
+namespace Alternative2739
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.CodecMachine
@@ -272,7 +272,7 @@ theorem accessValid_word {a w : Nat} (ha : a + w ≤ MEMORY_BYTES) (hal : a % w=
   exact ⟨ha,hal⟩
 end A156.LinkedDecode
 namespace A156.LinkedDecode.Fetch
-theorem _root_.Alternative2741.A156.LinkedDecode.getReg_setReg_ite (s : MachineState) (r r' : Reg) (v : Word) :
+theorem _root_.Alternative2739.A156.LinkedDecode.getReg_setReg_ite (s : MachineState) (r r' : Reg) (v : Word) :
    (s.setReg r v).getReg r' = if r' = .x0 then 0 else if r' = r then v else s.getReg r' := by
  by_cases h0 : r' = .x0
  · subst h0; simp [MachineState.getReg]
@@ -281,9 +281,9 @@ theorem _root_.Alternative2741.A156.LinkedDecode.getReg_setReg_ite (s : MachineS
    · rw [if_neg h0,if_neg he,getReg_setReg_ne s (Ne.symm he) v]
 
 def decodeSlice : List (BitVec 32):=[
- 0xffc62283#32,0x00062303#32,0x00b2d29b#32,0x01531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
+ 0xffc62283#32,0x00062303#32,0x0002d29b#32,0x02031313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
  0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
- 0x00fea2b7#32,0x6082b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
+ 0x00fbd2b7#32,0x7282b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
  0x900e8e93#32,0x00001f37#32,0x746f0f1b#32,0x0b000f93#32,0x00410413#32,0x313d04b7#32,0x88048493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
  0x0259bab3#32,0x01cada93#32,0x026a8b33#32,0x015a2023#32,0xffca0a13#32,0x416989b3#32,0xfd0a1ee3#32,0x02099a13#32,
@@ -291,7 +291,8 @@ def decodeSlice : List (BitVec 32):=[
  0x011c5c13#32,0x03fc0cb3#32,0x419989bb#32,0x01740bb3#32,0x013b8023#32,0x018b80a3#32,0x002a9a93#32,0x033ad993#32,
  0x03e989b3#32,0x0119d993#32,0x03f989b3#32,0x413b09bb#32,0x013b8123#32,0x029a39b3#32,0x0349d993#32,0x013b81a3#32,
  0x00160613#32,0xf1288893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
- 0x03f80833#32,0x01180833#32,0x5d86b283#32,0x00100613#32,0x4502e263#32]
+ 0x03f80833#32,0x01180833#32,0x5d86b283#32,0x00100613#32,0x4502e263#32
+]
 theorem decodeSlice_length : decodeSlice.length=85:=rfl
 class HasDecode (im : Image) : Prop where
   here : CodeAt im 0x3544#64 decodeSlice
@@ -336,24 +337,24 @@ theorem codeAt_stage2_setup : CodeAt verifyImage 0x3578#64 slice_stage2_setup:=c
 shrincs_block blk_stage2_setup:=symRun {} slice_stage2_setup 0x3578#64 20
 end A156.LinkedDecode.Fetch
 namespace A156.LinkedDecode.Stage1
-structure Post1 (s0 : MachineState) (sig : Bytes 2740) (s : MachineState) : Prop where
+structure Post1 (s0 : MachineState) (sig : Bytes 2739) (s : MachineState) : Prop where
  pc : s.pc=0x3578#64
- sp : s.getReg .x2=word 0xfe8f90
+ sp : s.getReg .x2=word 0xfbc0b0
  ra : s.getReg .x1=word 0x1064
- t2 : s.getReg .x7=word 0xfe9b2f
- s0r : s.getReg .x8=word 0xfe9330
+ t2 : s.getReg .x7=word 0xfbcc4f
+ s0r : s.getReg .x8=word 0xfbc450
  a0 : s.getReg .x10=word 80
- a1 : s.getReg .x11=word 0xfe9330
+ a1 : s.getReg .x11=word 0xfbc450
  a2 : s.getReg .x12=word 0
- a3 : s.getReg .x13=word 0xfe9fa0
+ a3 : s.getReg .x13=word 0xfbd0c0
  a4 : s.getReg .x14=word 2600
  a5 : s.getReg .x15=word 2127
- out : Outside 0xfe9038 0xfe90e0 s0 s
- vals : ∀ i < 41,(s.getWord32 (word (0xfe903c + 4 * i))).toNat =
+ out : Outside 0xfbc158 0xfbc200 s0 s
+ vals : ∀ i < 41,(s.getWord32 (word (0xfbc15c + 4 * i))).toNat =
           (initLimbs (srcWord (A156.Codec.emit sig))).getD i 0
 end A156.LinkedDecode.Stage1
 namespace A156.LinkedDecode
 def DecodeConsts (s : MachineState) : Prop :=
- s.getMem (word 0xfea608)=0x479e80b9c31de1d3#64 ∧ s.getMem (word 0xfea578)=24402386023335935#64
+ s.getMem (word 0xfbd728)=0x479e80b9c31de1d3#64 ∧ s.getMem (word 0xfbd698)=344275011331891199#64
 end A156.LinkedDecode
-end Alternative2741
+end Alternative2739

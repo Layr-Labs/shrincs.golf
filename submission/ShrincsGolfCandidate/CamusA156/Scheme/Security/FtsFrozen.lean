@@ -1425,7 +1425,7 @@ theorem honest_fts_forest (h : World) (seed : Key) (d : Draw) (v : CodecValue)
      exact hchains ⟨i,hi⟩)
 inductive ValidOwnerVT (h : World) (p : Position) (tops : List Pair) :
    Nat→ Nat→ VT→ Prop where
- | low {i n : Nat} (hn : n < 22) :
+ | low {i n : Nat} (hn : n < 25) :
      ValidOwnerVT h p tops 0 i
        (.low (project 120 (h (topOwnerQ (positionWord p) i n
          (tops.getD i (0,0)).1 (tops.getD i (0,0)).2))) n)
@@ -1544,7 +1544,7 @@ private theorem vt_path_climb (h : World) (d : Draw) (v : CodecValue) (tops : Li
      let fullIdx:=idx * 2 ^ k + o
      let res:=t.path (A156.Frozen.route k o)
      res.1.length=k ∧
-     res.2 < 22 ∧
+     res.2 < 25 ∧
      (∀ j < k,(res.1.getD j 0).toNat < 176 * 2 ^ 120) ∧
      ((hku : k ≤ uLog d.pos - 1)→
        (∀ j (hj : j < k),

@@ -14,7 +14,7 @@ open A156.Frozen
 def strong : Rat:=315/1000
 def coarseWeak : Rat:=6/5
 def shortFee (mu : Rat) : Rat :=
- 1/2^12 + 1/(s*2^240) + (2^173*16/(s*n)) * raw mu gs Y1
+ 1/2^20 + 1/(s*2^240) + (2^181*16/(s*n)) * raw mu gs Y1
 def longFee (mu : Rat) : Rat :=
  (1+2^31)/2^70 + 1/2^336 + 2^132 * raw mu gs Y1
 def fee (mu : Rat) : Rat :=

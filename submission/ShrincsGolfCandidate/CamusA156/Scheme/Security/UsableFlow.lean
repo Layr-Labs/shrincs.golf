@@ -273,7 +273,7 @@ theorem extend {mode : Mode} {c a b d n : Nat}
   cases mode <;> simp only [test] at * <;> omega
 def priced {A : Type} (mode : Mode) (j : Job A) (c b : Nat) : Prop :=
   ∀ h : World,test mode (play h j).1.length c∧test mode (blocks (play h j).1) b
-def full : Nat × Nat:=(2247,2247)
+def full : Nat × Nat:=(2246,2246)
 def tracked (mode : Mode) (h : World) (j : Job Bool) (c b : Nat)
   (rows : List (Nat × Nat)) : Prop :=
  ∃ x ∈ rows,test mode (c+(play h j).1.length) x.1 ∧
@@ -363,12 +363,12 @@ theorem table (p : Position) :
   let s:=(f1 p).val
   let t:=(f3 p).val
   rows p=[(0,0),(1,1),(542+s+t,542+s+t),(989+s+t,989+s+t),
-   (1391+t,1391+t),(1839+t,1839+t),(2247,2247)]:=by
+   (1391+t,1391+t),(1839+t,1839+t),(2246,2246)]:=by
  simp only [rows,suffix,tick,next,first,ftsPrice,recoverCalls,recoverBlocks,leafBlocks,height,sumAt,
   full,List.cons.injEq,Prod.mk.injEq]
  constructor <;> repeat' first | constructor | omega
 theorem dominated (p : Position) {x : Nat × Nat} (hx : x ∈ rows p) :
-    x.1 ≤ 2247∧x.2 ≤ 2247:=by
+    x.1 ≤ 2246∧x.2 ≤ 2246:=by
   rw [table] at hx
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp only <;> omega
@@ -418,14 +418,14 @@ theorem all_cuts (h : World) (pk : Key) (m : Message) (sig : Signature) :
  exact ⟨p,x,hx,c,b,t⟩
 theorem all_inputs (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (verify u pk m sig)).1
-  log.length ≤ 2247∧blocks log ≤ 2247:=by
+  log.length ≤ 2246∧blocks log ≤ 2246:=by
  obtain ⟨p,x,hx,c,b,_⟩:=all_cuts hu h pk m sig
  exact ⟨Nat.le_trans (weaken c) (dominated p hx).1,Nat.le_trans (weaken b) (dominated p hx).2⟩
 omit hu in
 theorem accepted_exact (he : Contract .exact u) (h : World) (pk : Key) (m : Message)
   (sig : Signature) (yes : (play h (verify u pk m sig)).2=true) :
   let log:=(play h (verify u pk m sig)).1
-  log.length=2247∧blocks log=2247:=by
+  log.length=2246∧blocks log=2246:=by
  obtain ⟨p,x,_,c,b,ok⟩:=all_cuts he h pk m sig
  rw [ok yes] at c b
  exact ⟨c,b⟩
@@ -568,7 +568,7 @@ structure FlowSignerAssumptions1 {M : Type} (sk : Secret) (msg : Message)
     (S : SignerSheet) (s : Signer M) : Type 1 where
   StateOK : Top→ Draw→ Layer→ M→ Prop
   PreOK : Top→ Draw→ Layer→ M→ Prop
-  h_top_split : 381615 ≤ S.rowBlocks 0
+  h_top_split : 390679 ≤ S.rowBlocks 0
   h_rejCap : S.rejCap=25
   init_ok : ∀ rows top d,StateOK top d 0 (s.init (seedOf sk) rows top d)
   prepare_ok : ∀ top d (l : Fin 3) x h,
@@ -585,7 +585,7 @@ structure FlowSignerAssumptions1 {M : Type} (sk : Secret) (msg : Message)
       (s.chooseTop rows)
   chooseTop_mgf : ∀ rows xs,
     (∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q)→
-    mgfLe S.z (s.chooseTop rows) xs (S.z ^ (S.rowBlocks 0 - 381615))
+    mgfLe S.z (s.chooseTop rows) xs (S.z ^ (S.rowBlocks 0 - 390679))
   prepare_reads : ∀ top d (l : Fin 3) x,
     Reads (flowQueryLayout1 sk msg).isPlain (s.prepare (seedOf sk) top d ⟨l.val,by omega⟩ x)
   prepare_blocks : ∀ top d (l : Fin 3) x h,
@@ -1540,7 +1540,7 @@ theorem flow_table_mgfLe1 {M : Type} {sk : Secret} {msg : Message}
   unfold table choose
   have h1 : mgfLe S.z (link (topRows (seedOf sk)) fun rows =>
       link (s.chooseTop rows) fun top => .done (rows,top)) xs
-      (S.z ^ 381615 * S.z ^ (S.rowBlocks 0 - 381615)):=by
+      (S.z ^ 390679 * S.z ^ (S.rowBlocks 0 - 390679)):=by
     refine mgfLe_link hz0 (topRows (seedOf sk))
       (fun rows=>link (s.chooseTop rows) fun top => .done (rows,top)) xs
       (rat_pow_nonneg hz0 _)
@@ -1787,9 +1787,9 @@ open A156.Flow
 def N : Nat→ Nat | 0=>512 | 1=>992 | 2=>512 | _=>412
 def deep : Nat→ Nat | 0=>512 | 1=>960 | 2=>512 | _=>312
 def ht : Nat→ Nat | 0=>9 | 1=>10 | 2=>9 | _=>9
-def mb : List (List Nat):=[[3,7,6,5,4,4,3],[3,7,6,5,4,3,2,4],[3,7,6,5,4,3,4],[19,8,7,6,4,4,4],[3,7,8,4,4]]
-def ls : List (List Nat):=[[2870,659,246,121,70,60,45],[3013,678,252,124,73,50,38,54],[3714,749,265,129,76,52,60],[7183,1492,543,274,134,115,112],[2512,617,465,111,67]]
-def R : Nat→ Nat | 0=>7 | 1=>8 | 2=>8 | 3=>12 | _=>22
+def mb : List (List Nat):=[[4,8,7,6,5,4,4],[4,8,7,6,5,4,3,3],[4,8,7,6,5,4,4],[16,6,5,3,3,3,3],[5,8,8,3,3]]
+def ls : List (List Nat):=[[4051,1090,426,205,113,69,60],[4254,1120,435,210,117,72,50,46],[4572,1162,445,215,120,75,66],[2574,492,200,105,95,94,94],[5011,1201,622,92,48]]
+def R : Nat→ Nat | 0=>8 | 1=>8 | 2=>9 | 3=>11 | _=>25
 def mNonce (t : Nat):=R t
 def mCap (t d : Nat):=(ls.getD t []).getD (d-1) 1
 def mBit (t d : Nat):=(mb.getD t []).getD (d-1) 0
@@ -2041,7 +2041,7 @@ theorem recovery_kinds (p : Position) (l : Layer) (z : Answer) :
  refine ⟨n,?_⟩
  change (pathKinds p l ds).length + (pathKinds p l ds).count 2=_
  rw [n,q,recoverCalls,recoverBlocks]
- have he : leafBlocks l=1:=rfl
+ have he : leafBlocks l=1:=(by decide : ∀ i:Layer,leafBlocks i=1) l
  omega
 end A156.Bills
 end

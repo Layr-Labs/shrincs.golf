@@ -404,18 +404,18 @@ attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 open A156.Trace
-def digitAddress (k : Nat):=word (0xfe9248+k)
-def chainBase (k : Nat):=word (0xfe9330 + 24*k)
-def entryAddr (k off : Nat):=word (0xfe9330 + off + 24*k)
+def digitAddress (k : Nat):=word (0xfbc368+k)
+def chainBase (k : Nat):=word (0xfbc450 + 24*k)
+def entryAddr (k off : Nat):=word (0xfbc450 + off + 24*k)
 structure ChainRow (s : MachineState) (k j : Nat) (y : Node) : Prop where
  dig : (s.getByte (digitAddress k)).zeroExtend 64=word j
  lo : s.getMem (entryAddr k 16) = y.extractLsb' 0 64
  mid : s.getMem (entryAddr k 24) = y.extractLsb' 64 64
  hi : s.getMem (entryAddr k 32)=highNode y
-theorem digit_num (k : Nat) (hk : k<46) : (digitAddress k).toNat=0xfe9248+k :=
+theorem digit_num (k : Nat) (hk : k<46) : (digitAddress k).toNat=0xfbc368+k :=
  word_num (by omega)
 theorem entry_num (k off : Nat) (hk : k<46) (ho : off≤32) :
-  (entryAddr k off).toNat=0xfe9330 + off + 24*k :=
+  (entryAddr k off).toNat=0xfbc450 + off + 24*k :=
  word_num (by omega)
 theorem digit_valid {k : Nat} (hk : k<46) : accessValid (digitAddress k) 1=true:=by
   simp only [accessValid,rangeValid,MEMORY_BYTES,digit_num k hk,Bool.and_eq_true,decide_eq_true_eq]
@@ -425,13 +425,13 @@ theorem entry_valid {k off : Nat} (hk : k<46) (hi : off=16∨off=24∨off=32) :
   simp only [accessValid,rangeValid,MEMORY_BYTES,entry_num k off hk (by omega),Bool.and_eq_true,decide_eq_true_eq]
   omega
 theorem digit_address (k : Nat) :
-  word 0xfe91f0 + word k + (88#12).signExtend 64=digitAddress k:=by
+  word 0xfbc310 + word k + (88#12).signExtend 64=digitAddress k:=by
  change word _ + word k + word 88=_
  rw [word_add,word_add]
  unfold digitAddress
  apply congrArg word;omega
-theorem chain_base (k : Nat) : word k * 24#64 + 16683824#64=chainBase k:=by
- change word k * word 24 + word 0xfe9330=_
+theorem chain_base (k : Nat) : word k * 24#64 + 16499792#64=chainBase k:=by
+ change word k * word 24 + word 0xfbc450=_
  unfold chainBase word
  rw [← BitVec.ofNat_mul,← BitVec.ofNat_add,Nat.mul_comm k 24,Nat.add_comm]
 theorem entry_address (k off : Nat) (hi : off=16∨off=24∨off=32) :
@@ -493,7 +493,7 @@ open A156.Trace
 variable {s : MachineState} {k j : Nat} {y : Node}
 def digIn (s : MachineState) (j : Nat) (_y : Node) :=
  take (digitPtr s) .x5 (word j) 0x2010
-theorem digIn_step (a : (digitPtr s).getReg .x31=word 0xfe91f0 + word k)
+theorem digIn_step (a : (digitPtr s).getReg .x31=word 0xfbc310 + word k)
   (hk : k < 46) (row : ChainRow s k j y) :
   Steps verifyImage (digitPtr s) 1 1 (digIn s j y):=by
  let u:=digitPtr s
@@ -548,14 +548,14 @@ theorem cHi_step (a : (digitPtr s).getReg .x12=chainBase k)
    unfold fetch;rw [show u.pc=0x2018 by rfl];rfl)
   ptr (entry_valid hk (by decide)) row.hi
 def bState (s : MachineState) (j : Nat) (y : Node):=Ring.readyB (cHi s j y)
-theorem loadedB (pc : s.pc=0x1ff8) (f : Pointers s) (b : s.getReg .x24=word 0xfe91f0)
+theorem loadedB (pc : s.pc=0x1ff8) (f : Pointers s) (b : s.getReg .x24=word 0xfbc310)
   (idx : s.getReg .x31=word k) (hk : k<46) (row : ChainRow s k j y) :
   Steps verifyImage s 15 18 (bState s j y):=by
- have a : (digitPtr s).getReg .x31=word 0xfe91f0 + word k:=by
+ have a : (digitPtr s).getReg .x31=word 0xfbc310 + word k:=by
   change s.getReg .x24 + s.getReg .x31=_
   rw [idx,b]
  have c : (digitPtr s).getReg .x12=chainBase k:=by
-  change s.getReg .x31 * 24#64 + 16683824#64=_
+  change s.getReg .x31 * 24#64 + 16499792#64=_
   rw [idx,chain_base]
  have p:=(digitPtr_steps pc f).trans (digIn_step a hk row)
  have q:=(p.trans (cLo_step c hk row)).trans (cMid_step c hk row)
@@ -617,15 +617,15 @@ theorem unpack_digest (r : BitVec 97) (m : ShrincsGolf.Message) (k : Nat) (hk : 
    rw [BitVec.getLsbD_extractLsb',BitVec.getLsbD_of_ge m _ (by omega)]
    simp
 structure SaltWords (s : MachineState) (r : BitVec 97) : Prop where
- lo : s.getMem (word 0xfe9330) = r.extractLsb' 0 64
- hi : s.getMem (word 0xfe9338) = r.extractLsb' 64 64
+ lo : s.getMem (word 0xfbc450) = r.extractLsb' 0 64
+ hi : s.getMem (word 0xfbc458) = r.extractLsb' 64 64
 theorem digest_cells {s : MachineState} {r : BitVec 97} {m : ShrincsGolf.Message}
     (salt : SaltWords s r) (msg : Data.Stored s 48 m) (k : Nat) (hk : k < 8) :
-    (digestState s).getMem (word 0xfe92f0 + BitVec.ofNat 64 (8*k)) =
+    (digestState s).getMem (word 0xfbc410 + BitVec.ofNat 64 (8*k)) =
       (digestBytes r m).extractLsb' (64*k) 64 := by
   rw [unpack_digest r m k hk]
   have msg4 (j : Nat) (hj : j < 4) :
-      (digestState s).getMem (word (0xfe9308+8*j)) = m.extractLsb' (64*j) 64 :=
+      (digestState s).getMem (word (0xfbc428+8*j)) = m.extractLsb' (64*j) 64 :=
     (packed_writes s j hj).trans ((msg j (by omega)).trans (Data.raw_eq m j))
   interval_cases k
   · rfl
@@ -755,7 +755,7 @@ open A156.VerifyWalk.Ring
 variable {s : MachineState} {k j : Nat} {y : Node}
 def digIn (s : MachineState) (j : Nat) (_y : Node) :=
  take (digitPtr s) .x11 (word j) 0x21f4
-theorem digIn_step (a : (digitPtr s).getReg .x11=word 0xfe91f0 + word k)
+theorem digIn_step (a : (digitPtr s).getReg .x11=word 0xfbc310 + word k)
   (hk : k < 46) (row : ChainRow s k j y) :
   Steps verifyImage (digitPtr s) 1 1 (digIn s j y):=by
  let u:=digitPtr s
@@ -810,11 +810,11 @@ theorem cHi_step (a : (digitPtr s).getReg .x10=chainBase k)
    unfold fetch;rw [show u.pc=0x21fc by rfl];rfl)
   ptr (entry_valid hk (by decide)) row.hi
 def bState (s : MachineState) (j : Nat) (y : Node):=readyB (cHi s j y)
-theorem loadedB (pc : s.pc=0x21e4) (f : Pointers s) (b : s.getReg .x15=word 0xfe91f0)
-  (idx : s.getReg .x6=word k) (w : s.getReg .x26=word 0xfe9330)
+theorem loadedB (pc : s.pc=0x21e4) (f : Pointers s) (b : s.getReg .x15=word 0xfbc310)
+  (idx : s.getReg .x6=word k) (w : s.getReg .x26=word 0xfbc450)
   (size : s.getReg .x22=24#64) (hk : k<46) (row : ChainRow s k j y) :
   Steps verifyImage s 13 16 (bState s j y):=by
- have a : (digitPtr s).getReg .x11=word 0xfe91f0 + word k:=by
+ have a : (digitPtr s).getReg .x11=word 0xfbc310 + word k:=by
   change s.getReg .x15 + s.getReg .x6=_
   rw [idx,b]
  have c : (digitPtr s).getReg .x10=chainBase k:=by
@@ -949,7 +949,7 @@ def initial (s : MachineState):=initialCode.res.toState s
 theorem initial_steps (pc : s.pc=0x20f8) (f : Pointers s) :
   Steps verifyImage s 17 17 (initial s) :=
  ptr_steps initialCode pc f (by change Oblig.all s [];trivial)
-theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfe91a0) :
+theorem initial_preserve (s : MachineState) (a : Word) (h : a ≠ word 0xfbc2c0) :
   (initial s).getMem a=s.getMem a:=by
  apply memEval_frame
  intro p hp

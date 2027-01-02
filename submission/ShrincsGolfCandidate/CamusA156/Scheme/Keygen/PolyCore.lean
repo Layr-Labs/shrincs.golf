@@ -1551,13 +1551,13 @@ theorem addr_eq (lf j i : Nat) (hf : lf<412) :
  apply congrArg (BitVec.ofNat 64)
  unfold lowAddr
  omega
-theorem stitch_header (lf j i h : Nat) (hf : lf<412) (hj : j<22) (hi : i<42) :
+theorem stitch_header (lf j i h : Nat) (hf : lf<412) (hj : j<22) (hi : i<43) :
   fld h 40 ||| fld (lowAddr lf j i) 16=fld (lowAddr lf j i + h*2^24) 16:=by
  have r : lowAddr lf j i < 2^24:=by unfold lowAddr;omega
  rw [show fld (lowAddr lf j i) 16=BitVec.ofNat 64 (lowAddr lf j i*2^16) by rfl,join_at _ _ _ (by omega),fld]
  apply congrArg (BitVec.ofNat 64)
  omega
-theorem simple_eq (x : Node) (lf j i : Nat) (hf : lf<412) (hj : j<22) (hi : i<42) :
+theorem simple_eq (x : Node) (lf j i : Nat) (hf : lf<412) (hj : j<22) (hi : i<43) :
   simple (splitNode x).z (fld i 33) (fld lf 16) (fld j 28) =
    BitVec.ofNat 64 (frame 0 lf j i [x]):=by
  have hh : Flow.hi [x] < 2^24:=by
@@ -1569,7 +1569,7 @@ theorem simple_eq (x : Node) (lf j i : Nat) (hf : lf<412) (hj : j<22) (hi : i<42
  unfold frame hdr lowAddr
  rw [Nat.mod_eq_of_lt hh]
  omega
-theorem multi_eq (x y z : Node) (lf j i : Nat) (hf : lf<412) (hj : j<22) (hi : i<42) :
+theorem multi_eq (x y z : Node) (lf j i : Nat) (hf : lf<412) (hj : j<22) (hi : i<43) :
    multi (splitNode x).z (splitNode y).z (splitNode z).z (fld i 33) (fld lf 16)
      (fld j 28) 12289=BitVec.ofNat 64 (frame 1 lf j i [x,y,z]):=by
  have hh : Flow.hi [x,y,z] < 2^24:=by
@@ -1633,19 +1633,19 @@ structure Layout (z : Site) (s : MachineState) (lf j : Nat) (xs : List Node) : P
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  absorbed : 15 ≤ j→ Rows z s xs j
-def select (i : Nat) : Word:=2 - BitVec.ofNat 64 (2*i)
+def select (i : Nat) : Word:=4 - BitVec.ofNat 64 (2*i)
 def pick (j i : Nat):=
- if j<19 then 2*((41-i)%8)
- else if 41-i<2 then 15+2*(41-i) else 2*((41-i-2)%8)
+ if j<19 then 2*((42-i)%8)
+ else if 42-i<2 then 15+2*(42-i) else 2*((42-i-2)%8)
 def nextRow (xs : List Node) (k : Nat) := if k=14 then (0 : Node) else xs.getD (k+1) 0
-def pcAt (i : Nat):=if i=42 then 5376 else 6052
+def pcAt (i : Nat):=if i=43 then 5376 else 6052
 def choose (lf j : Nat) (xs : List Node) (i : Nat) (x : Node) :=
  if j<15 then request 0 lf j i [x]
  else request 1 lf j i [x,xs.getD (pick j i) 0,nextRow xs (pick j i)]
 structure At (z : Site) (s : MachineState) (i j : Nat) : Prop where
  phase : index z s=fld i 33
  mask : Poly.mask z s=fld j 28
- left : s.getReg (leftReg z)=BitVec.ofNat 64 (42-i)
+ left : s.getReg (leftReg z)=BitVec.ofNat 64 (43-i)
  sel : s.getReg (loopReg z)=select i
 structure Live (z : Site) (s : MachineState) (lf j : Nat) (xs : List Node) (i : Nat) (a : Node) :
   Prop extends Layout z s lf j xs,At z s i j where
@@ -1808,19 +1808,19 @@ theorem project_reply (ly : Layout z s lf j xs) (ans : Reply z s a) :
  dsimp only [u,v,w]
  rw [b,c,d]
  rfl
-theorem increment (i : Nat) (hi : i<42) :
+theorem increment (i : Nat) (hi : i<43) :
   fld i 33 + 8589934592=fld (i+1) 33 ∧
-  prev (BitVec.ofNat 64 (42-i))=BitVec.ofNat 64 (42-(i+1)) ∧
+  prev (BitVec.ofNat 64 (43-i))=BitVec.ofNat 64 (43-(i+1)) ∧
   select i + 0xfffffffffffffffe#64=select (i+1) ∧
-  ((BitVec.ofNat 64 (42-(i+1)) == 0)=true ↔ i+1=42):=by
- have h : ∀ n : Fin 42,
+  ((BitVec.ofNat 64 (43-(i+1)) == 0)=true ↔ i+1=43):=by
+ have h : ∀ n : Fin 43,
    fld n.val 33 + 8589934592=fld (n.val+1) 33 ∧
-   prev (BitVec.ofNat 64 (42-n.val))=BitVec.ofNat 64 (42-(n.val+1)) ∧
+   prev (BitVec.ofNat 64 (43-n.val))=BitVec.ofNat 64 (43-(n.val+1)) ∧
    select n.val + 0xfffffffffffffffe#64=select (n.val+1) ∧
-   ((BitVec.ofNat 64 (42-(n.val+1)) == 0)=true ↔ n.val+1=42):=by decide +kernel
+   ((BitVec.ofNat 64 (43-(n.val+1)) == 0)=true ↔ n.val+1=43):=by decide +kernel
  exact h ⟨i,hi⟩
 theorem advance (pc : Here z 5984 s) (ly : Layout z s lf j xs)
-   (pos : At z s i j) (hi : i<42) (ans : Reply z s a) :
+   (pos : At z s i j) (hi : i<43) (ans : Reply z s a) :
    Still z s (st5984 z s) 17 23∧Live z (st5984 z s) lf j xs (i+1) (project 121 a):=by
  let t:=st5984 z s
  have r:=run5984 pc ly.ptr
@@ -1839,7 +1839,7 @@ theorem advance (pc : Here z 5984 s) (ly : Layout z s lf j xs)
  refine ⟨r,ly.keep r.keep r.mem,⟨u,f.trans pos.mask,v,w⟩,?_,project_reply ly ans⟩
  change t.pc=point z (pcAt (i+1))
  rw [e,pcAt]
- by_cases h : i+1=42
+ by_cases h : i+1=43
  · rw [if_pos h,if_pos (zero.mpr h)]
  · rw [if_neg h,if_neg (mt zero.mp h)]
 end A156.KG.Chain
@@ -1919,7 +1919,7 @@ def third (z : Site) (s : MachineState) : Triple :=
  ⟨s.getReg (copyReg z),s.getReg .x5,s.getReg .x7⟩
 variable {z : Site} {s : MachineState} {lf j i : Nat} {xs : List Node} {x y b : Node}
 theorem post_one (pc : Here z 5904 s) (ly : Layout z s lf j xs)
-   (atS : At z s i j) (cur : acc s=splitNode x) (ij : j<15) (hi : i<42) :
+   (atS : At z s i j) (cur : acc s=splitNode x) (ij : j<15) (hi : i<43) :
    Prepare z s (st5904 z s) 19 19 ∧
    Posted z (st5904 z s) (request 0 lf j i [x]) 5980:=by
  let t:=st5904 z s
@@ -1944,7 +1944,7 @@ theorem post_one (pc : Here z 5904 s) (ly : Layout z s lf j xs)
  all_goals cases z <;> rfl
 theorem post_three (pc : Here z 6128 s) (ly : Layout z s lf j xs)
    (atS : At z s i j) (cur : acc s=splitNode x) (snd : second z s=splitNode y)
-   (last : third z s=splitNode b) (hi : i<42) :
+   (last : third z s=splitNode b) (hi : i<43) :
    Prepare z s (st6128 z s) 25 25 ∧
    Posted z (st6128 z s) (request 1 lf j i [x,y,b]) 6228:=by
  let t:=st6128 z s
@@ -2138,15 +2138,15 @@ def selector (a l w : Word) : Word :=
  let p:=(w+(b &&& 0xfffffffffffffffc#64)) &&& 14
  let q:=(if l.ult 3 then (1:Word) else 0) &&& b
  p + (q <<< (1:Nat)) + q
-theorem pick_next (j i : Nat) (hj : j<22) (hi : i<42) :
-  selector (BitVec.ofNat 64 j) (BitVec.ofNat 64 (42-i)) (select i)=BitVec.ofNat 64 (pick j i) ∧
+theorem pick_next (j i : Nat) (hj : j<22) (hi : i<43) :
+  selector (BitVec.ofNat 64 j) (BitVec.ofNat 64 (43-i)) (select i)=BitVec.ofNat 64 (pick j i) ∧
   ((BitVec.ofNat 64 (pick j i+1) != 15)=true ↔ pick j i ≠ 14):=by
  have cmp : ∀ a : Fin 22, (BitVec.ofNat 64 a.val).ult 19=true ↔ a.val<19:=by decide +kernel
- have old : ∀ n : Fin 42,
-   selector 15 (BitVec.ofNat 64 (42-n.val)) (select n)=BitVec.ofNat 64 (pick 15 n) ∧
+ have old : ∀ n : Fin 43,
+   selector 15 (BitVec.ofNat 64 (43-n.val)) (select n)=BitVec.ofNat 64 (pick 15 n) ∧
    ((BitVec.ofNat 64 (pick 15 n+1) != 15)=true ↔ pick 15 n ≠ 14):=by decide +kernel
- have new : ∀ n : Fin 42,
-   selector 19 (BitVec.ofNat 64 (42-n.val)) (select n)=BitVec.ofNat 64 (pick 19 n) ∧
+ have new : ∀ n : Fin 43,
+   selector 19 (BitVec.ofNat 64 (43-n.val)) (select n)=BitVec.ofNat 64 (pick 19 n) ∧
    ((BitVec.ofNat 64 (pick 19 n+1) != 15)=true ↔ pick 19 n ≠ 14):=by decide +kernel
  have c : (BitVec.ofNat 64 j).ult 19=true ↔ j<19:=cmp ⟨j,hj⟩
  by_cases h : j<19
@@ -2168,7 +2168,7 @@ theorem finish_reg (z : Site) (s : MachineState) :
  cases z <;> exact ⟨rfl,rfl,rfl⟩
 theorem keep_acc (z : Site) (s : MachineState) : acc (st6056 z s)=acc s:=by
  cases z <;> rfl
-theorem split_pick (_pc : Here z 6056 s) (ly : Layout z s lf j xs) (run : At z s i j) (hi : i < 42) :
+theorem split_pick (_pc : Here z 6056 s) (ly : Layout z s lf j xs) (run : At z s i j) (hi : i < 43) :
    let t:=st6056 z s
    Here z (thirdPC j i) t∧t.getReg z.tmp=BitVec.ofNat 64 (pick j i) ∧
    t.getReg .x5=BitVec.ofNat 64 (pick j i+1)∧acc t=acc s:=by
@@ -2235,7 +2235,7 @@ variable {z : Site} {s t : MachineState} {lf j i k n c : Nat} {xs : List Node} {
 theorem Layout.after (ly : Layout z s lf j xs) (a : Prepare z s t n c) :
   Layout z t lf j xs:=ly.keep a.widen.keep a.mem
 theorem post_pair (pc : Here z 6056 s) (ly : Layout z s lf j xs)
-  (atS : At z s i j) (cur : acc s=splitNode x) (hj : 15≤j) (hi : i<42) :
+  (atS : At z s i j) (cur : acc s=splitNode x) (hj : 15≤j) (hi : i<43) :
   ∃ t,Prepare z s t (15+thirdN j i+5+25) (15+thirdC j i+8+25) ∧
    Posted z t (request 1 lf j i [x,xs.getD (pick j i) 0,nextRow xs (pick j i)]) 6228:=by
  have a : Prepare z s (st6056 z s) 15 15:=quiet (run6056 pc)
@@ -2259,11 +2259,11 @@ theorem branch_selector (ly : Layout z s lf j xs) :
  by_cases hj : j < 15
  · rw [if_pos hj,if_pos (h.mpr hj)]
  · rw [if_neg hj,if_neg (mt h.mp hj)]
-theorem prepare (live : Live z s lf j xs i x) (hi : i<42) :
+theorem prepare (live : Live z s lf j xs i x) (hi : i<43) :
    ∃ t,Prepare z s t (prepN j i) (prepC j i) ∧
      Posted z t (choose lf j xs i x) (stopAt j):=by
  have pc:=live.pc
- rw [pcAt,if_neg (by omega : i≠42)] at pc
+ rw [pcAt,if_neg (by omega : i≠43)] at pc
  have a : Prepare z s (st6052 z s) 1 1:=quiet (run6052 pc)
  have ly:=live.toLayout.after a
  have atS:=live.toAt.keep a.keep

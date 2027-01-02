@@ -12,8 +12,8 @@ def Prefixes (i : Implementation) : Prop :=
   (play h (reference (.verify m pk sig))).1
 theorem limits {i : Implementation} (ok : Prefixes i) (h : Hash)
     (m : ShrincsGolf.Message) (pk : Key) (sig : Signature) :
-    (log h (machineRun i (.verify m pk sig))).length ≤ 2247 ∧
-    (check i h m pk sig).compressions ≤ 2247:=by
+    (log h (machineRun i (.verify m pk sig))).length ≤ 2246 ∧
+    (check i h m pk sig).compressions ≤ 2246:=by
   obtain ⟨rest,eq⟩:=ok h m pk sig
   have cap:=verify_ceiling h pk m sig
   simp only [← eq,List.length_append,blocks,List.map_append,List.sum_append] at cap
@@ -25,7 +25,7 @@ theorem limits {i : Implementation} (ok : Prefixes i) (h : Hash)
 theorem from_prefixes (key sign : Image)
    (obs : ReadContract (submitted (impl key sign verifyImage)))
    (ok : Prefixes (impl key sign verifyImage)) :
-   (submitted (impl key sign verifyImage)).VerificationCycles 548000 ∧
+   (submitted (impl key sign verifyImage)).VerificationCycles 547800 ∧
    (submitted (impl key sign verifyImage)).VerificationCompressionLimit:=by
  constructor
  · refine verify_limit _ rfl obs ?_
@@ -33,7 +33,7 @@ theorem from_prefixes (key sign : Image)
    exact (limits ok h x.1 x.2.1 x.2.2).2
  intro h x
  have price:=(limits ok h x.1 x.2.1 x.2.2).2
- change 5024 * (check (impl key sign verifyImage) h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2740
+ change 5024 * (check (impl key sign verifyImage) h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2739
  omega
 end A156.Clock.Local
 end
@@ -43,7 +43,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon
 variable (key sign : Image)
 theorem resources (bound : StoreBound key sign)
   (ok : Prefixes (impl key sign verifyImage)) :
-  (submitted (impl key sign verifyImage)).VerificationCycles 548000 ∧
+  (submitted (impl key sign verifyImage)).VerificationCycles 547800 ∧
   (submitted (impl key sign verifyImage)).VerificationCompressionLimit :=
  from_prefixes key sign (local_contract key sign bound) ok
 end A156.Clock.Local.Layer

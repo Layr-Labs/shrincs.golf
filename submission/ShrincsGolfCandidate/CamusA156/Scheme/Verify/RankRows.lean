@@ -113,13 +113,19 @@ theorem last_len (d : Draw) :
 theorem fold_lt {xs : List Nat} {n : Nat} (h : xs.length=n∧Short xs) :
     foldDigits xs < 16^n:=h.1 ▸ (fold_spec h.2).1
 variable {s : MachineState} {r : Reg}
-theorem root_read (d : Draw) :
-    bookOK (word (9306 * guard d + d.root.val)) (payload d 0) = true := by
-  have h : guard d < 2 := by unfold A156.Sampling.guard; omega
-  change ExactRow (guard d) d.root
-  rcases (show guard d = 0 ∨ guard d = 1 by omega) with e|e
-  · rw [e]; exact covered0 d.root
-  · rw [e]; exact covered1 d.root
+theorem root_read (h : Data s) (d : Draw) (a : s.getReg r=rootAddr (guard d) d.root.val) :
+  Check s .w r (payload d 0):=by
+ obtain ⟨ac,eq⟩:=root_entry h (guard d) (by unfold A156.Sampling.guard;omega) d.root
+ unfold Check
+ rw [a]
+ refine ⟨ac,?_⟩
+ have b : foldDigits (rootWord (guard d) d.root.val) < 16^6:=fold_lt (root_len d)
+ apply BitVec.eq_of_toNat_eq
+ rw [LoadKind.read,BitVec.toNat_signExtend,BitVec.msb_eq_decide,BitVec.toNat_setWidth,eq]
+ rw [decide_eq_false (by omega : ¬ 2^(32-1) ≤ foldDigits (rootWord (guard d) d.root.val))]
+ simp only [Bool.false_eq_true,if_false,Nat.add_zero]
+ change _=(word (foldDigits (rootWord (guard d) d.root.val))).toNat
+ rw [word_num (by omega)];omega
 theorem read_half {w : BitVec 16} {p : Nat} (e : w.toNat=p) :
     w.zeroExtend 64=word p:=by
   subst p
@@ -154,13 +160,9 @@ theorem select_rows {s : MachineState} {f g h w a : Nat} (p : Feed s f g h w a)
     (tEq : d.terminal.val=(h%570306048)/7311616) :
     Contract s (payload d):=by
   constructor
-  · refine ⟨(mark0 s (payload d)).static p.data,?_⟩
-    have rank : (before0 s (payload d)).getReg .x16=word (9306*guard d+d.root.val) := by
-      rw [pick0,gEq,rEq]
-      exact asWord (root_index_nat p)
-    change bookOK ((before0 s (payload d)).getReg .x16) (payload d 0) = true
-    rw [rank]
-    exact root_read d
+  · apply root_read (r:=.x16) ((mark0 s (payload d)).static p.data) d
+    rw [pick0,rootAddr,gEq,rEq]
+    exact asWord (u31_nat p)
   · apply triple_read (r:=.x15) ((mark1 s (payload d)).static p.data) d 0 (by decide)
     rw [pick1,tripleAddr,oEq,index_match]
     exact asWord (u50_nat p)

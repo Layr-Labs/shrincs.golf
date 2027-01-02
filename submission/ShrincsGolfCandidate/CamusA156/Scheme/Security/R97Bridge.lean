@@ -695,7 +695,7 @@ def a156EarlyCap (Q : ℕ) : ℕ :=
  else if Q ≤ A156_S * A156_LIFETIME then 9
  else EARLY_CAP
 def a156PadLen (Q : ℕ) : ℕ := a156SignCap Q + a156EarlyCap Q
-def a156ThE (Q : ℕ) : ℕ := if Q ≤ 2 ^ 96 then 44 else 101
+def a156ThE (Q : ℕ) : ℕ := if Q ≤ 2 ^ 96 then 52 else 101
 theorem a156PadLen_small_le {Q : ℕ} (hlo : A156_S ≤ Q) (hhi : Q ≤ A156_S * A156_LIFETIME) :
     a156PadLen Q ≤ 4 * Q / A156_S:=by
   unfold a156PadLen a156SignCap a156EarlyCap
@@ -837,7 +837,7 @@ theorem a156_r97Cost_le {D : Type} (P : Prm (ZMod (2 ^ 97)) D) (covered : List D
     (add_le_add (mul_le_mul' le_rfl hMF) (a156_early_tail_le P hline hr0 adv hQ (a156SignCap Q)))
     (add_le_add (mul_le_mul' le_rfl hsq) (mul_le_mul' le_rfl hC2))
 def a156Fs (beta : ℕ) (M : ℚ) : ℚ :=
- 1 / 4096 + 1 / (2 ^ 240 * (A156_S : ℚ)) + (2 ^ 173 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ))) * M
+ 1 / 1048576 + 1 / (2 ^ 240 * (A156_S : ℚ)) + (2 ^ 181 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ))) * M
 def a156Fl (M : ℚ) : ℚ :=
  (1 + 2 ^ 31 : ℚ) / 2 ^ 70 + 1 / 2 ^ 336 + (2 ^ 132 : ℚ) * M
 theorem a156_outer_fee_le {Q beta : ℕ} (hlo : A156_S ≤ Q) (hhi : Q ≤ 2 ^ 127)
@@ -890,11 +890,11 @@ theorem a156_outer_fee_le {Q beta : ℕ} (hlo : A156_S ≤ Q) (hhi : Q ≤ 2 ^ 1
             _ ≤ (Q : ℚ) * (4 * (beta : ℚ)) :=
                 mul_le_mul_of_nonneg_right hSL' (by positivity)
         simpa using mul_le_mul_of_nonneg_right h1 hM
-    have hTh : a156ThE Q=44:=if_pos h96
+    have hTh : a156ThE Q=52:=if_pos h96
     rw [hTh]
     refine (add_le_add le_rfl (add_le_add le_rfl (mul_le_mul' le_rfl hm2Q))).trans ?_
-    rw [← ofQ_pow_inv 367,← ofQ_pow_inv 44,← ofQ_pow_inv 96,← ofQ_nat Q,
-      show ((2 : ℝ≥0∞) ^ 44)=ofQ (2 ^ 44) by unfold ofQ; simp,
+    rw [← ofQ_pow_inv 367,← ofQ_pow_inv 52,← ofQ_pow_inv 96,← ofQ_nat Q,
+      show ((2 : ℝ≥0∞) ^ 52)=ofQ (2 ^ 52) by unfold ofQ; simp,
       ← ofQ_mul (by positivity),sq,← ofQ_mul (by positivity),
       ← ofQ_add (by positivity) (by positivity),← ofQ_mul (by positivity),
       ← ofQ_mul (by positivity),← ofQ_add (by positivity) (by positivity),
@@ -909,21 +909,21 @@ theorem a156_outer_fee_le {Q beta : ℕ} (hlo : A156_S ≤ Q) (hhi : Q ≤ 2 ^ 1
         field_simp [hSpos.ne']
       rw [this]
       exact mul_le_mul_of_nonneg_right hQlo (by positivity)
-    have hquad : (1 / 2 ^ 44 : ℚ) * ((Q : ℚ) * (1 / 2 ^ 96) + (Q : ℚ) * (1 / 2 ^ 96) * ((Q : ℚ) * (1 / 2 ^ 96))) ≤
-        (Q : ℚ) * ((1 / 4096 : ℚ) / 2 ^ 127):=by
+    have hquad : (1 / 2 ^ 52 : ℚ) * ((Q : ℚ) * (1 / 2 ^ 96) + (Q : ℚ) * (1 / 2 ^ 96) * ((Q : ℚ) * (1 / 2 ^ 96))) ≤
+        (Q : ℚ) * ((1 / 1048576 : ℚ) / 2 ^ 127):=by
       have hsq1 : (Q : ℚ) * (1 / 2 ^ 96) ≤ 1:=by linarith
       have hsq2 : (Q : ℚ) * (1 / 2 ^ 96) * ((Q : ℚ) * (1 / 2 ^ 96)) ≤ (Q : ℚ) * (1 / 2 ^ 96):=by
         nlinarith
       linarith
-    have hmEq : (2 ^ 44 : ℚ) * (4 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ)) * (Q : ℚ) * M) =
-        (Q : ℚ) * (((2 ^ 173 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ))) * M) / 2 ^ 127):=by
+    have hmEq : (2 ^ 52 : ℚ) * (4 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ)) * (Q : ℚ) * M) =
+        (Q : ℚ) * (((2 ^ 181 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ))) * M) / 2 ^ 127):=by
       field_simp [hSpos.ne',hLDpos.ne']; ring
     unfold a156Fs
-    have hsum : (Q : ℚ) * ((1 / 4096 + 1 / (2 ^ 240 * (A156_S : ℚ)) +
-        2 ^ 173 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ)) * M) / 2 ^ 127) =
-        (Q : ℚ) * ((1 / 4096 : ℚ) / 2 ^ 127) +
+    have hsum : (Q : ℚ) * ((1 / 1048576 + 1 / (2 ^ 240 * (A156_S : ℚ)) +
+        2 ^ 181 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ)) * M) / 2 ^ 127) =
+        (Q : ℚ) * ((1 / 1048576 : ℚ) / 2 ^ 127) +
         (Q : ℚ) * ((1 / (2 ^ 240 * (A156_S : ℚ))) / 2 ^ 127) +
-        (Q : ℚ) * (((2 ^ 173 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ))) * M) / 2 ^ 127):=by ring
+        (Q : ℚ) * (((2 ^ 181 * (beta : ℚ) / ((A156_S : ℚ) * (A156_FULL_PAD : ℚ))) * M) / 2 ^ 127):=by ring
     linarith
   · have hTh : a156ThE Q=101:=if_neg h96
     rw [hTh]

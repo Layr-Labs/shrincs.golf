@@ -6,11 +6,11 @@ set_option maxRecDepth 40000
 set_option maxHeartbeats 1400000
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-namespace Alternative2741.A156.LinkedDecode.Emit
+namespace Alternative2739.A156.LinkedDecode.Emit
 theorem data_link :
   bytesToWordLE ((verifyImage.data.drop (8 * 21)).take 8)=0x479e80b9c31de1d3#64 ∧
-  bytesToWordLE ((verifyImage.data.drop (8 * 3)).take 8)=24402386023335935#64 ∧
-  bytesToWordLE ((verifyImage.data.drop (8 * 9)).take 8)=151567615051776#64:=by decide +kernel
+  bytesToWordLE ((verifyImage.data.drop (8 * 3)).take 8)=344275011331891199#64 ∧
+  bytesToWordLE ((verifyImage.data.drop (8 * 9)).take 8)=1623938732697600#64:=by decide +kernel
 theorem verifyImage_fullSlice : (verifyImage.code.drop 2385).take 370=fullSlice:=by
  decide +kernel
 attribute [local irreducible] verifyImage
@@ -20,4 +20,4 @@ theorem codeAt_fullSlice : CodeAt verifyImage 0x3544#64 fullSlice:=by
  rw [← verifyImage_fullSlice]
  exact List.take_prefix 370 (verifyImage.code.drop 2385)
 instance : HasFull verifyImage:=⟨codeAt_fullSlice⟩
-end Alternative2741.A156.LinkedDecode.Emit
+end Alternative2739.A156.LinkedDecode.Emit

@@ -1621,13 +1621,13 @@ theorem finite_geom_quad_tail {q₀ M : Nat} {r A a b C : Rat} {p f : Nat→ Rat
   have hfin:=rat_mul_le_mul_of_nonneg_left hA hbound_inner
   grind
 def lastEdgeCap (q : Nat) : Rat :=
- (1 / 2048) * (994 / 7921) * (q : Rat) +
+ (1 / 2048) * (1121 / 6084) * (q : Rat) +
   (3 / (2048 : Rat) ^ 2) * (q : Rat) * ((q : Rat) - 1)
 theorem last_edge_geom_cap :
-  ((1 / 2048) * (994 / 7921)) * ((80 : Rat) + (1 / 5) / (1 - 1 / 5)) +
+  ((1 / 2048) * (1121 / 6084)) * ((80 : Rat) + (1 / 5) / (1 - 1 / 5)) +
    (3 / (2048 : Rat) ^ 2) *
     ((80 : Rat) * ((80 : Rat) - 1) + 2 * (80 : Rat) * (1 / 5) / (1 - 1 / 5) +
-     2 * (1 / 5 : Rat) ^ 2 / (1 - 1 / 5) ^ 2) ≤ 1 / 100:=by
+     2 * (1 / 5 : Rat) ^ 2 / (1 - 1 / 5) ^ 2) ≤ 4 / 335:=by
  decide +kernel
 theorem last_edge_tail_bound {N : Nat} (hN : 80 ≤ N) {A : Rat} (hA : 0 ≤ A)
     {p f : Nat→ Rat}
@@ -1635,18 +1635,18 @@ theorem last_edge_tail_bound {N : Nat} (hN : 80 ≤ N) {A : Rat} (hA : 0 ≤ A)
     (hp_nn : ∀ q,80 ≤ q→ q ≤ N→ 0 ≤ p q)
     (hp_step : ∀ q,80 ≤ q→ q < N→ p (q + 1) ≤ (1 / 5) * p q)
     (hf : ∀ q,80 ≤ q→ q ≤ N→ f q ≤ lastEdgeCap q) :
-    sumIco (fun q=>p q * f q) 80 (N + 1) ≤ (1 / 80) * A:=by
+    sumIco (fun q=>p q * f q) 80 (N + 1) ≤ (1 / 67) * A:=by
   unfold sumIco
   have h:=finite_geom_quad_tail (q₀ := 80) (M:=N + 1 - 80)
-    (r:=1 / 5) (A:=A) (a:=(1 / 2048) * (994 / 7921)) (b:=3 / (2048 : Rat) ^ 2)
-    (C:=1 / 100) (p:=p) (f:=f)
+    (r:=1 / 5) (A:=A) (a:=(1 / 2048) * (1121 / 6084)) (b:=3 / (2048 : Rat) ^ 2)
+    (C:=4 / 335) (p:=p) (f:=f)
     (by decide +kernel) (by decide +kernel) hA (by decide +kernel) (by decide +kernel)
     hp80
     (fun k hk=>hp_nn (80 + k) (by omega) (by omega))
     (fun k hk=>hp_step (80 + k) (by omega) (by omega))
     (fun k hk=>hf (80 + k) (by omega) (by omega))
     last_edge_geom_cap
-  have hconst : (1 / 100 : Rat) / (1 - 1 / 5)=1 / 80:=by decide +kernel
+  have hconst : (4 / 335 : Rat) / (1 - 1 / 5)=1 / 67:=by decide +kernel
   rw [hconst] at h
   exact h
 end A156.C4
@@ -2024,19 +2024,19 @@ theorem sumIco_getD_mul_eq_natDot (as bs : List Nat) (lo : Nat) (hlen : as.lengt
 set_option exponentiation.threshold 512 in
 theorem cleared_total_le {zNum lowNum tailNum Y upNum : Nat} (hY : 0 < Y)
     (hnat :
-      10 ^ 18 * zNum * (lowNum * (80 * natFact 80 * Y ^ 80) + tailNum * 2 ^ 260) ≤
-      upNum * (2 ^ 442 * 80 * natFact 80 * Y ^ 81)) :
+      10 ^ 18 * zNum * (lowNum * (67 * natFact 80 * Y ^ 80) + tailNum * 2 ^ 260) ≤
+      upNum * (2 ^ 442 * 67 * natFact 80 * Y ^ 81)) :
     ((zNum : Rat) / ((2 ^ 22 : Nat) : Rat)) *
       ((lowNum : Rat) / (((2 ^ 420 : Nat) : Rat) * (Y : Rat))) +
     ((zNum : Rat) / ((2 ^ 22 : Nat) : Rat)) *
       ((tailNum : Rat) /
-        (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (Y : Rat) ^ 81)) ≤
+        (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (Y : Rat) ^ 81)) ≤
     (upNum : Rat) / ((10 ^ 18 : Nat) : Rat):=by
   have hY_pos : (0 : Rat) < (Y : Rat):=Rat.natCast_pos.mpr hY
   have hf80_pos : (0 : Rat) < (natFact 80 : Rat):=Rat.natCast_pos.mpr (natFact_pos 80)
   have hY80_pos : (0 : Rat) < (Y : Rat) ^ 80:=rat_pow_pos hY_pos 80
   have hY81_pos : (0 : Rat) < (Y : Rat) ^ 81:=rat_pow_pos hY_pos 81
-  let D : Rat:=((2 ^ 442 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (Y : Rat) ^ 81
+  let D : Rat:=((2 ^ 442 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (Y : Rat) ^ 81
   have hD_pos : 0 < D:=by
     apply Rat.mul_pos
     · apply Rat.mul_pos
@@ -2046,7 +2046,7 @@ theorem cleared_total_le {zNum lowNum tailNum Y upNum : Nat} (hY : 0 < Y)
   have h10_pos : (0 : Rat) < ((10 ^ 18 : Nat) : Rat):=by decide +kernel
   have hrat :
       ((10 ^ 18 : Nat) : Rat) * (zNum : Rat) *
-        ((lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
+        ((lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
           (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat)) ≤
       (upNum : Rat) * D:=by
     have h:=Rat.natCast_le_natCast.mpr hnat
@@ -2066,7 +2066,7 @@ theorem cleared_total_le {zNum lowNum tailNum Y upNum : Nat} (hY : 0 < Y)
   have hY81_eq : (Y : Rat) ^ 81=(Y : Rat) ^ 80 * (Y : Rat):=Rat.pow_succ (Y : Rat) 80
   have h10_ne : ((10 ^ 18 : Nat) : Rat) ≠ 0:=by decide +kernel
   have hD_ne : D ≠ 0:=rat_ne_zero_of_pos hD_pos
-  have h80_ne : (80 : Rat) ≠ 0:=by decide +kernel
+  have h80_ne : (67 : Rat) ≠ 0:=by decide +kernel
   have hf80_ne : (natFact 80 : Rat) ≠ 0:=rat_ne_zero_of_pos hf80_pos
   have hY80_ne : (Y : Rat) ^ 80 ≠ 0:=rat_ne_zero_of_pos hY80_pos
   have h2260_ne : ((2 ^ 260 : Nat) : Rat) ≠ 0 :=
@@ -2080,36 +2080,36 @@ theorem cleared_total_le {zNum lowNum tailNum Y upNum : Nat} (hY : 0 < Y)
       _=(upNum : Rat) * ((10 ^ 18 : Nat) : Rat)⁻¹ := by grind
   have hL :
       ((10 ^ 18 : Nat) : Rat) * (zNum : Rat) *
-        ((lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
+        ((lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
           (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat)) *
         (((10 ^ 18 : Nat) : Rat) * D)⁻¹ =
       ((zNum : Rat) / ((2 ^ 22 : Nat) : Rat)) *
         ((lowNum : Rat) / (((2 ^ 420 : Nat) : Rat) * (Y : Rat))) +
       ((zNum : Rat) / ((2 ^ 22 : Nat) : Rat)) *
         ((tailNum : Rat) /
-          (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (Y : Rat) ^ 81)):=by
+          (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (Y : Rat) ^ 81)):=by
     have hstep1 :
         ((10 ^ 18 : Nat) : Rat) * (zNum : Rat) *
-          ((lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
+          ((lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
             (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat)) *
           (((10 ^ 18 : Nat) : Rat) * D)⁻¹ =
-        (zNum : Rat) * (lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ +
+        (zNum : Rat) * (lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ +
         (zNum : Rat) * (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat) * D⁻¹ := by
       simp only [Rat.inv_mul_rev]
       calc ((10 ^ 18 : Nat) : Rat) * (zNum : Rat) *
-            ((lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
+            ((lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) +
               (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat)) *
             (D⁻¹ * ((10 ^ 18 : Nat) : Rat)⁻¹)
           = (((10 ^ 18 : Nat) : Rat) * ((10 ^ 18 : Nat) : Rat)⁻¹) *
-            ((zNum : Rat) * (lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ +
+            ((zNum : Rat) * (lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ +
              (zNum : Rat) * (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat) * D⁻¹):=by grind
-        _=1 * ((zNum : Rat) * (lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ +
+        _=1 * ((zNum : Rat) * (lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ +
              (zNum : Rat) * (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat) * D⁻¹):=by
             rw [Rat.mul_inv_cancel _ h10_ne]
         _=_:=by grind
     rw [hstep1]
     have hlow_eq :
-        (zNum : Rat) * (lowNum : Rat) * (80 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ =
+        (zNum : Rat) * (lowNum : Rat) * (67 * (natFact 80 : Rat) * (Y : Rat) ^ 80) * D⁻¹ =
         ((zNum : Rat) / ((2 ^ 22 : Nat) : Rat)) *
           ((lowNum : Rat) / (((2 ^ 420 : Nat) : Rat) * (Y : Rat))):=by
       dsimp only [D]
@@ -2117,7 +2117,7 @@ theorem cleared_total_le {zNum lowNum tailNum Y upNum : Nat} (hY : 0 < Y)
       simp only [Rat.div_def,Rat.inv_mul_rev]
       calc _ = (zNum : Rat) * ((2 ^ 22 : Nat) : Rat)⁻¹ *
             ((lowNum : Rat) * ((Y : Rat)⁻¹ * ((2 ^ 420 : Nat) : Rat)⁻¹)) *
-            (80 * 80⁻¹) * ((natFact 80 : Rat) * (natFact 80 : Rat)⁻¹) *
+            (67 * 67⁻¹) * ((natFact 80 : Rat) * (natFact 80 : Rat)⁻¹) *
             ((Y : Rat) ^ 80 * ((Y : Rat) ^ 80)⁻¹):=by grind
         _=(zNum : Rat) * ((2 ^ 22 : Nat) : Rat)⁻¹ *
             ((lowNum : Rat) * ((Y : Rat)⁻¹ * ((2 ^ 420 : Nat) : Rat)⁻¹)) * 1 * 1 * 1:=by
@@ -2128,17 +2128,17 @@ theorem cleared_total_le {zNum lowNum tailNum Y upNum : Nat} (hY : 0 < Y)
         (zNum : Rat) * (tailNum : Rat) * ((2 ^ 260 : Nat) : Rat) * D⁻¹ =
         ((zNum : Rat) / ((2 ^ 22 : Nat) : Rat)) *
           ((tailNum : Rat) /
-            (((2 ^ 160 : Nat) : Rat) * 80 * (natFact 80 : Rat) * (Y : Rat) ^ 81)):=by
+            (((2 ^ 160 : Nat) : Rat) * 67 * (natFact 80 : Rat) * (Y : Rat) ^ 81)):=by
       dsimp only [D]
       rw [h2_442_b]
       simp only [Rat.div_def,Rat.inv_mul_rev]
       calc _ = (zNum : Rat) * ((2 ^ 22 : Nat) : Rat)⁻¹ *
             ((tailNum : Rat) *
-              (((Y : Rat) ^ 81)⁻¹ * (natFact 80 : Rat)⁻¹ * 80⁻¹ * ((2 ^ 160 : Nat) : Rat)⁻¹)) *
+              (((Y : Rat) ^ 81)⁻¹ * (natFact 80 : Rat)⁻¹ * 67⁻¹ * ((2 ^ 160 : Nat) : Rat)⁻¹)) *
             (((2 ^ 260 : Nat) : Rat) * ((2 ^ 260 : Nat) : Rat)⁻¹):=by grind
         _=(zNum : Rat) * ((2 ^ 22 : Nat) : Rat)⁻¹ *
             ((tailNum : Rat) *
-              (((Y : Rat) ^ 81)⁻¹ * (natFact 80 : Rat)⁻¹ * 80⁻¹ * ((2 ^ 160 : Nat) : Rat)⁻¹)) *
+              (((Y : Rat) ^ 81)⁻¹ * (natFact 80 : Rat)⁻¹ * 67⁻¹ * ((2 ^ 160 : Nat) : Rat)⁻¹)) *
             1:=by rw [Rat.mul_inv_cancel _ h2260_ne]
         _=_:=by grind
     rw [hlow_eq,htail_eq]

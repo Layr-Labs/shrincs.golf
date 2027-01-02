@@ -969,7 +969,7 @@ theorem parts (reply : AnswerAt s b ans) (sp : s.getReg .x2=pos b 16) :
   (prepared s).getReg .x12=(splitNode (project 120 ans)).y:=by
  have low : (prepared s).getReg .x15=s.getMem (s.getReg .x2):=by rfl
  have high : (prepared s).getReg .x12=Leaf.upper (s.getMem (s.getReg .x2+word 8))
-   (s.getMem (s.getReg .x2+word 16)) (s.getMem 16777136#64) 152:=by rfl
+   (s.getMem (s.getReg .x2+word 16)) (s.getMem 16777136#64) 176:=by rfl
  have magic_ok:=reply.key
  unfold HasReciprocal at magic_ok
  rw [low,high,sp,Request.plus,Request.plus,magic_ok,reply.x,reply.y,reply.z]

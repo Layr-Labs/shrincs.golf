@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolf
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.TallyFast
 import ShrincsGolfCandidate.CamusA156.Signer.CloseSize
 import ShrincsGolfCandidate.CamusA156.Sheet.Chronology
 import ShrincsGolfCandidate.CamusA156.Base.Bounds
@@ -33,18 +34,18 @@ attribute [local irreducible] A156.Sign.Close.image keygenImage verifyImage
 
 def submission : ShrincsGolf.Submission := candidate image
 
-theorem signature_bytes : submission.sizes.signature = 2746 := rfl
+theorem signature_bytes : submission.sizes.signature = 2741 := rfl
 
 theorem layout_offsets : submission.layout =
   { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 private theorem sum_bytes {k s v : Riscv.Image}
-    (a : k.byteSize = 7616) (b : s.byteSize = 954192) (c : v.byteSize = 218584) :
-    k.byteSize + s.byteSize + v.byteSize = 1180392 := by rw [a, b, c]
+    (a : k.byteSize = 7608) (b : s.byteSize = 161632) (c : v.byteSize = 230872) :
+    k.byteSize + s.byteSize + v.byteSize = 400112 := by rw [a, b, c]
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 1180392 :=
+    (submission.image .verify).byteSize = 400112 :=
   @sum_bytes (submission.image .keygen) (submission.image .sign) (submission.image .verify)
     ((congrArg Riscv.Image.byteSize (show submission.image .keygen = keygenImage from rfl)).trans keygenImage_bytes)
     ((congrArg Riscv.Image.byteSize (show submission.image .sign = image from rfl)).trans A156.Sign.Close.signer_bytes)
@@ -123,7 +124,7 @@ theorem reduced (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
 
 theorem finish (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
     (w : ExtraBoundAtFullN frozenBooks B1.Y2 Frozen.gw) :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 549200 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 548200 :=
   Bounded.install A156.Sign.Close.image A156.Sign.Close.machine (reduced s w)
 end AggregateRoute
 end
@@ -252,7 +253,7 @@ end
 
 theorem applyStep
     (d1 : (∃ F : ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Family, ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Fits F ∧ ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.Certificates F)) :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 549200 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 548200 :=
   by
     obtain ⟨F,hf,h⟩ := d1
     have s : A156.G2.Consumer.ExtraBoundAtFullN A156.C4Gates.frozenBooks A156.G2.Thinning.B1.Y1 A156.Frozen.gs :=
@@ -273,7 +274,7 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000
 
 theorem FrozenAggregate.rootResult :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 549200 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 548200 :=
   (FrozenAggregate.Step1899.applyStep (FrozenAggregate.Step1820.applyStep (FrozenAggregate.Step1823.applyStep) (FrozenAggregate.Step1882.applyStep) (FrozenAggregate.Step1883.applyStep) (FrozenAggregate.Step1884.applyStep) (FrozenAggregate.Step1885.applyStep) (FrozenAggregate.Step1897.applyStep) (FrozenAggregate.Step1898.applyStep)))
 
 #print axioms FrozenAggregate.rootResult
@@ -281,7 +282,7 @@ theorem FrozenAggregate.rootResult :
 end
 
 namespace ShrincsGolf.Challenge
-theorem certificate : ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 549200 :=
+theorem certificate : ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 548200 :=
   FrozenAggregate.rootResult
 end ShrincsGolf.Challenge
 

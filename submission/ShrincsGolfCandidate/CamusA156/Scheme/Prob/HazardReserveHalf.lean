@@ -345,14 +345,14 @@ theorem touch_iff (seed : Key) (A : Key→ SignAdv) (Q : Nat) (q : Query) (x : P
    · rename_i bad
      exact ⟨fun h=>(by cases h),fun h=>False.elim (bad h.2)⟩
 theorem verify_length (pk : Key) (g : World) (answer : Option (Message × Signature)) :
-  (verifyQueries pk g answer).length ≤ 2251:=by
+  (verifyQueries pk g answer).length ≤ 2247:=by
  cases answer with
  | none=>exact Nat.zero_le _
  | some z =>
   rw [verifyQueries,Auth.requests,List.length_map]
   exact (Frozen.verify_cost g pk z.1 z.2).1
 theorem tape_budget (seed : Key) (A : Key→ SignAdv) (Q : Nat) (x : PairWorld) :
-  (tape seed A Q x).length ≤ ordinary seed A Q (a156SignCap Q) x + 2251:=by
+  (tape seed A Q x).length ≤ ordinary seed A Q (a156SignCap Q) x + 2247:=by
  have cnt:=(census_ordered seed x A Q).charged
  rw [tape]
  simp only [List.length_append,paidQueries,List.length_map,cnt]
@@ -431,9 +431,9 @@ namespace A156.Hazard
 open A156.R97Bridge A156.DetachedPrices A156.Guess
 open scoped ENNReal
 theorem tiny_fee :
-  (2251:ℚ) * A156.Frozen.strike ≤ (381615:ℚ) * A156.Frozen.hit:=by decide +kernel
+  (2247:ℚ) * A156.Frozen.strike ≤ (381615:ℚ) * A156.Frozen.hit:=by decide +kernel
 theorem late_fee :
-  (3377:ℚ) * A156.Frozen.strike ≤
+  (3371:ℚ) * A156.Frozen.strike ≤
    (8755824:ℚ) * (A156.Frozen.strike * A156.Frozen.foreignRoot):=by decide +kernel
 theorem parts_positive :
   0 < A156.Frozen.strike∧0 < A156.Frozen.foreignHalf∧0 < A156.Frozen.foreignRoot :=
@@ -469,15 +469,15 @@ theorem rate_facts : 0 ≤ halfRate∧0 ≤ rootRate∧hit=halfRate + rootRate:=
  unfold hit
  exact (mul_add strike (foreignHalf/2) foreignRoot)
 theorem fee_small {Q : Nat} (h : 381615 ≤ Q) :
-    a156Strike * 2251 ≤ charge Q hit:=by
+    a156Strike * 2247 ≤ charge Q hit:=by
   obtain ⟨hh,hr,e⟩:=rate_facts
-  have a := fee_units Q 2251 381615 hit (by rw [e]; exact add_nonneg hh hr)
+  have a := fee_units Q 2247 381615 hit (by rw [e]; exact add_nonneg hh hr)
     h (by simp only [Nat.cast_ofNat]; exact tiny_fee)
   simpa only [Nat.cast_ofNat] using a
 theorem fee_large {Q : Nat} (h : 8755824 ≤ Q) :
-    a156Strike * 3377 + charge Q halfRate ≤ charge Q hit:=by
+    a156Strike * 3371 + charge Q halfRate ≤ charge Q hit:=by
   obtain ⟨hh,hr,e⟩:=rate_facts
-  have a:=fee_units Q 3377 8755824 rootRate hr h
+  have a:=fee_units Q 3371 8755824 rootRate hr h
     (by simp only [Nat.cast_ofNat]; exact late_fee)
   rw [e,charge_add Q hh hr,add_comm]
   simp only [Nat.cast_ofNat] at a
@@ -515,7 +515,7 @@ theorem trial_context (z : World) (A : Key→ SignAdv) (Q : Nat) (f : Base→ �
  funext g
  exact ShrincsGolfCandidate.Bgs4.Ext2899.R97.ev_const (draw (prfRowWorlds z) (prfRowWorlds_nonempty z)) (f (seed,g))
 def verifyExtra (Q : Nat) : ℝ≥0∞ :=
- if 8755824 ≤ Q then a156Strike*3377 else a156Strike*2251
+ if 8755824 ≤ Q then a156Strike*3371 else a156Strike*2247
 def residualHalf (Q : Nat) : ℝ≥0∞ :=
  if 8755824 ≤ Q then charge Q halfRate else 0
 theorem allowance (Q : Nat) (lo : 381615 ≤ Q) :
@@ -545,7 +545,7 @@ local notation "rInd" => ShrincsGolfCandidate.Bgs4.Ext2899.R97.ind
 open A156.G2.Schedule A156.R97Prob
 def canHalf (Q : Nat) : Prop:=1903440 ≤ Q
 def reserveHalf (Q : Nat):=if canHalf Q then charge Q halfRate else 0
-def reserveVerify (Q : Nat):=if canHalf Q then a156Strike * 3377 else a156Strike * 2251
+def reserveVerify (Q : Nat):=if canHalf Q then a156Strike * 3371 else a156Strike * 2247
 end A156.Hazard
 end
 end

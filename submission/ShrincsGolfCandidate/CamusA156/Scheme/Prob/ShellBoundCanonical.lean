@@ -4,5 +4,621 @@ import ShrincsGolfCandidate.CamusText.MathBlocks
 set_option autoImplicit false
 set_option maxHeartbeats 600000
 set_option maxRecDepth 20000
--- Reversible math block. Expanded source SHA256 7556dc5cc1468e43417690dcf87fdf94f3efdeca5d6cc5bff2a86540ea31dc54
-camus_math 29388 "p_YkMpD85gwQQvGbblr(L>Q3B<#DU#@g&3bl$rK?0[$q42XZc+,m9)VrLu^q%pg2;P.Y7c6&4X!$*8q@4^JAZBv&M%ok^_[0gqgWuPOi3ZTnSf:w4]:;VXd<IoRwb*VuTicomGX]:s(h<)AW,bnsc*kQbJbouX,nKTk$ulrLtvi$0c3H;<0%*8QJ8Jh1aJGO_Z(<p@<&43Q3SO:7Rf1^cV>6N_YzR2L><,h]8mW$JfekXT+yF,waG3ITBl(+V<ie0#5F(&B!<VLUy4BU@qX%2N_q_f.r^.3Q|dbsv]uh4A40@Jhkc(OfVU[ai%U_<ct(Ddnu*Jt[,Z^D!3.t]MIWwrT.ZO$fx%wV;_^O?]ila=0WBun]V^2#a2,NIM#y:U)kiHRdW(k*t7ST<H5TxfzADPZ]OJBC;4&)H!=]Hu|s1P+yGOIx+4tD;8RSIaQZZm,3U80hqLD@U3c)95kBusK[Z+q;2I>.s1CE[iRIZQnl*MA4]f=h[PL&LjVap&su@fh0]IO@i4x4mG$rF^iky+6XC=$^$#U,CP47.(__H]<p!c@4KO?baU1WrOj_DHm]p8t.p.Z+!4Q,*X.>FI@xQ=zB8k_2DY4,4u22a+>ad)%!yK>O@TV;Mg%j@R2U@#kkiWe3x#]r7jJQKNlg2QvEI2cUQQ+Cz#b|TC$^cWw&:T2W0vS]8Vt#f;6!jvPa#|)vwvl0erH2GO0KXskU:;)_(xFdk7S7ch[hV^bvaKWM1^O@x&aZ]=cn6ZreFR4hqG!A;p[X5nY_u*q1srnk](+L%evs*2e4>FdqN09A>oV.QSF9khB>AsuwN]>j+0,47Ms1Xsqjy*U=BH|Ef>hG$.gGmLKwq%%#1BOd3#3)gZTT&B,&q*+kTNww;HUo;oAbYvv.ZAkhVxV[!;VfD9Y916SY^VK!vF]245Cp8Y5,Xu2Dx0P@H@Bm?RYlEkQQT?jh%#&UQtsri%J]LX1OM5]0&ljfIKIE6czi(G.@.%fmbmqRJcpLAkOIsVF;fMJdlRx@BW@d1_=>GkX$$xl?NRq*[^GJZw[k#NEM!MiG5r=;[[<5FqDX!dXbCyJQ.Mx@b#fAXXS[*&)j1k7p,5BX_D^5lyLO6t_U5#2qXub[bN8dDEuWJ4pDuUfLZJ4MJI@lPoa<eD^]#*QHRK2[(v4;&n5290Ff7sjRBrb@FHQ>=07Vo3t($%Ms.cWp;?@]b@OTq>d=Ob5kT=09wPgCH&Re#TmE47brnjAdVpLhHM$vvpava[7l%Ci3mgfh8E]^7d+:i^7:u|tU8>4&0)aaD@]Q]b.(76eR,pI|&0bsr]e[;)2=cl_44zGo(VOyuljtZ<QLWEJ.r6(?ZXRecW#|U0&<RVO]weC*NM)<UlauAbRm);yrXdBrN^alw4QNxTek?oNv=OyTa7kd(fh+%qK2]f67x@@qms%9rnVN;fK*OJ<HXPnN,A$3fbsx#_mJS>FJQW.NrWwW]<$PmGvLH>I,D,vvN&D6Bqp:(B>3U_0:*|>gxtDkIl0S,B)<<>ERV;o:!T5ggegqnKN&5sZUnBbJOGCS2g2O(|W2tT.t@eqaFUyEW#@L_:y#;X;vZnP9;*9W|fd:+UU5k?(]91R$crKvuFhQ?f.bZZ3QlU3^jk8&g);.A*1w^*,4]O$=Y)?=FF_EPR[X<R|$(!T,xzNhvVEL*aJ4)USsrRL;)uM8J)%zx$bY,e$4<ek0((<#_8RimzdbbSb(GgC4ORLc3w46rSgC8x+6UP^aW|hqX#CU5:!PWMu7ns#Y94)Fe[cS6FQO9GKKcH95A4]CL(mb:%TYD%ADde$agkUk6<YUY&9cqpb?2y_o$*#?&1my):OH?;DJc<O^10T:C4.m_h(Rl83oxYTxYV;i+rcRpotG=Ny<xh%]e+DLK*g[v+VgY?@PzMwt=cYM@t6Js5D=PnJVdJ)B@nQVWStk%am25M?]4V2RN_9QckvKc6Z!GYs*g1K0w?Nut?a%^h)@q^iI,z%LBLY?5bN6i%8$OR>VS>S:6f7:0GH#SI@h+.?@gqzOxbOEz2ZmVxB[a8^wph=9jvkwH<J<tFLZi#)8lCn9BsM]HHk$b]6mT^hqkX2lF(+<0OuYBJc1Rc]NFo7BgyEy.7.S[b[2uba%>L*48JPE]#OB]2)pOM$YV:nQH1B[v0hgtQ7o|hP2ex&m>R()4DA5qf>?uiJ<$b<2?5_6f^7[mm0:Ggf>e<QdXQyEyseu16K5M&tm:#t*m@nc;%nTUHu)rBDHA*=U]8>,#6;;hda<c^9BnquUY?zZ8k)A;q7KY[#;=l7#uwvm3$cTe(Z,<?[:!HmGoBEVho0ZIEufszHu=Q_4B:2OO3|z:R5BuGC>[)t5&l?d8d6Dvzc*?p_9t[N;uk3+.%FChX=X5jCTBGI$N,c9q$eMg:ipRxH%W[$)GwTGO7#ogiv&KEq*n9:zbi;99g(r%V>9ixbNc1SL:HQK4e?0;D6JeRgFUDNk$wk5<(Oe@f<D<rP<C54pss3KOCb+z_OBJ]w?Ghpb?lKr$Sk^T|?,uv4XB.8QXE8E?e0@*+MYb9TR87!5ie47gTd&(FjF>;=^p.f.;0Vc08F7@g]UKU5#F=OwFA>MZ%*[o9MWt4O*!pg@f)H0BfG2xk8Co<p,%BozXDYDDprDtbYpZ5H5R8,Zvg$WBSwIsdriKd_Oe[#QT3nw]3OKQ6?u()+1<7%)_Fy[fFIHl)vP*35E(p$sr:!zT1=j*r7vDaJNMytimQOzT8x>Q@#(fK*;<e:wXSO2kt9gK%9VtpPxcF$mOz&9x!gNI.8,lGVN@s,Z.R3LT#02,HRr?96$GT)vf2(Vy1K+CE1YIil:#sqR(olSsF[Om=7:ZgrCetwtGASt8=j(Xkok(I*:Q=2v0eOKe<QSl%pEEl.S1;kZ[,)BKvt?kf2?sA)e!O8q2DY!1,3gwl.x9|Ro=oTWgbT7JixB=clRyh4kN0X0R%Z_7!<+pZU|)K1WBG9I!o?e;o2,(%E+MP2$fuJyZ7+8#mX<HjJiBEG_Tb3Vt9L=wVb]q^HV=[xtBJM09D$C$ZcH1t$BJxH$GTwSY6DiC=^o9Ny7s.s:J(hCdNx>.A=OmfK6$Z,m=,UP2:#ekl#$9A3ij4TbyYcKIA=M^RJ[AVAg53%bS$uPtuYh)v2.AS9J9dP&0BX,0Wfs&Bv$27QO|p$WOIGPw@=Y4[BjfrD>e0VtCaEq$3:EG9q;XOW[WeB&:v<;<uYZdv_oKWdg<@hVxt$8=^O0;bgh[lb)tjeTwtE+IGb,,<Jn;p<1&gcr0$(3Zg%^h[JuHE[T[EeUr%+Faf2#[VYWu3QPFRErm0:QNDCN:ER$8;Nhv2mBQ>^LHhl<dhw9HSODT1#BkqD!u<ikxuU:l64(3u!3O#mcb*ghCtJ#Ek]=9pz]UpHblrEvrnqnQ_CFoEe(vl<XWk&+gbzHinD|GjSR7CwmpuslEfp^Q&R([$)ZJB1,_<g!Qn.L[]49V[c,=&!2BUN4Zahi#r5EIPSo;eL)i5Xv3!jFuYrG7zkhWLv55cV&4JrZx7dcLS$<D]Z)V=6@B4N11(UiDI(]z>:KuJVUNm9$e.xz:M=I:ODJmynJKKwQYBLcE[=,#a;Ur*]r2%$dquP*:.w8#ub0K.H(_xFzdUOisP_MP(7jFs)Ti>zDn?8h##2v!cLm#|jrBSj:DMcHxTof83Egd7%LR(h_L*OBCu9l^JfeWnAY.Xhu.4o&>h!:kNXiJ>HBcI$p<LiuS|Y&$rI6DU?w983:hyVB3vkd8%jTWgLCu3Il8Ix5V=ERNOEZB7I;bFqAwe3zJ;[FSbDI.RmtfP5fIY<bC7q+%rI_eiee:>yW|wmu1p[5;ma|SZFF]e+^_WDc*zNRX><%UX[]6YVcCu=DZ:V4OwFq<cF&@mQdNXfmd@qAx%ChWQAlYolZFAdbyinxS7<&$w^Cv5S4lp!_B>^:nj8+su4>[YR!mua,j|yJ+34lh#.c^Cqgc8!WsCa&CC848duogrY>DsfWKOx=x!ec2<2!J,b+_y7mn$>6veG8j><q7dkN>juF,@)5Z0n4I@bu(ef*LHFO4]9Mn?3h5X%)$7(9H9gsAjbdQknaF.8I|%73!vw._.s@R?cbWLc%1cO6]A0hCUsIn.j:#V.:B@HuAQEPkVzo:0JE#iw5NXzK!E3|Ig>oTz$T?0om2<YYG1UBXq35.KwdTo_ahgM83cc;Up9cP:6ZCIu^m!nyGagnHrbaW$q,Rw#q>=0;I&[,uOJfj!rqXX$VVRLto0]>Isi:iyzY%SvWP&p;AucXWJY0ZOeEU7Kp?Iw!YhRgu$uYyaW(UGFmqAhs|o3(4n.3#M8rtH%5VuKm^[I$+h:]DE48U?u%Gld*rq#An:zoslG?i*=JG(nn5p7+n3j)E.!a*9^iDjoB%Y*NN(e+8BDPZNf;I[@e!;c0![NC<=SA@#0!;.:Zr08L>UVm?h>r5=Ijw]k<|DO@DK<v+p]EJA]8y5AYWv?v9Ea_w@RGYZ])xMt,2RB3M>Pc:7FG!>hXMQXpnjADRu*B1V;&Y02MR*+)*RRDoekkF5k(;q>_H9AC[Bbz#FPaCA&SJ=$hVs5eud51=!ID:yHA6tYwBIo<PEpG|Ut$ljoh_z5RRp+W^)sp[J+2]7!u:B7C*32BR:#yCfw$+80M83A^@bSq)19vDWKlRoZ|VUC0dTtJW.%(^d]2M@jkrA<@qJHCQWh*Lfyrfh&49Nsix,Y@UQa>D!4#HiRR6%|9!xcrLSuHG&x[JH@.h*bzH._6USec>h=TFe9s.)Nqfiq(_g8aDRB&!23pok?_.vN%sM:0dt0f!tpy8UnBXA)FI2BRqW?NmS.GoG>,?n[+iK=Z&b?1s0AI1;PHZYuL|@s4AC&74^UUIA);g0IG]<?,QZ?avsy,X)O?=0Y7Y0H1(Oxu_2a@5%lwcMK&ji4q;hhSHtxBjYpjAK*0o=Ft?YFZZQyrburkG,PqZY>55tB$4uu^cdngAF@,57HT:IAZ(!=+]w#LDGG=$pL!:*=2fgI,pdJnU#mGN2#4pXQ<t?Fa4:(h&#lVk%Dru8]+qy!8r)*8$kN>t1>J4hz!1H)ltM!EfWMm9uqa)ES#AD.yuw^R%aLBI,6*+>?B2,XgqbV.GK4]396h00iPC#XzagF12H&rVcvV:_aRt,7d87%UkIoT1_DeI3<wT)%|#,^Lrs.Fj<MS4$BPnhzeePgO]bdVWHGdcW|1D6Zrf#JK=r.vE=wg,qhNF;Y:OOB2EJ!N,%Pe+#Y)f.Xkwp!F]to<+hc3*+c?$1u3(,h.C?0mKRwJ94HcARx+Q71:$pxB0HpgxNDah793?ft)yc]$1*EdWGyy)44#n+T>GW[Y5Q:YS1?U;ot2^?gbprG<r5Lcy5Yd5&tp1M#(<G>;G,M(;IjpPxipPCk(oj3_]tYs_gCVP<C#U1vAbK=Iy9)[%$a]wgfsO.9@xS*_Xd0HKREhOm6fSLY:wYIsHA@WC@.1Ov:8s,A%2Hrioq0?qgObehi>D;JR4F*X0*&.viX=MKTr>x#&=U2Zp6,5aenu^O,=[E@|<,85((eV!;,Vaa)sH8HYNX9W!H>|kw$QLqhJ.wC3!NXqYT?Zp,8FE=TQcF9mmLNkrm7%5!)PqDwG.gR*oa4cCbJ!MC#==aJeEG]y)W2!q73TI>+6yV,9pj$VxL_:Vz:=y6u<T?*.TO7=Q8PTqi0SQOPPT[U5>2iE6vCdmObvHYDIjy>1O9UvdkGV72k_23_qj5kAl1=bnw[5gH$9QiC^mMQNDdTl=0Hn6,vi#,j+vb=ia+?KW(DE^Z^7b#Q,FbPE8GvO=py305>sfhS+vGQRhMV14;]Nk]R49!H7#=Gh+SN8xlTR?Wm2(2teV3<a@p;r;6qhNjeLON2j24SZIUK_gZ>tTAD5aDJRpDisQaKGM$&+q:^Q?1n,P^1?C[*k,lAzb]#J;S:J+uo|FFL;wC*CgG+)nsXlzk|$$X1;&iJ!sYnDtJeAq$Wjw=B@$&oIg)w)3!.O*V)]!u3KksRJ]AmibA2P#G*3?<BbJ0LCW#xB8!(n;wsDn+uI_p3ry>iBXSD(U]#S1MK8sAthr>L3Wi=gm*e!I.RLN91W+qJ>xt8>QTW8qbYWj+C&4i@F?p2MPnJa<0Yx+CPKbKv65MCr&$];2&vo?M7BdB,%Sutc!A6%>Z0%pM!76j>LHL:NMMXNGsr?$u&kT(PweSSkTowQlf8pG?Ppme1WhO^_OK<jsamchvdR@]8xKPy=bCbW,xlGLsb9Qh6u|9>VuGQ@&..@CeZ&AvVe;@CfSK7V%@VA[LRg:(wNSlu3=fj7@=R+@J_yO8S01(UJg9TtU[qo%a,Vo._?UQvR1pSi^7KnPHxVihReIlov_emm@^SHX8&^o8@kWr&YM.1[6428XqAb+zOX0C<78UCVl<&SiZ.oa?CHl?i7a]3gG44+p!Xh=eO|q4VIgf,C$4^ky;+=)@+ff>%bRa*IRWDK!2lDeglx:nSUDA[!XbE$ndlCen>YWC_Uk@r5K,2A5gnsH3iV.6LLb?qgXA%X*7yeT2CDHL,ME0>U4PiIm1l[H@&_MNS,e5N]&(J:Cu8.:c+LjdQ[7NJ:0Jd!$AW:GBVXsTgp98|mr#k]5UE>YjgUBRh9ta+*B(Hn1@w6>dMFMej<GM@p;S3msSL,TNq7cqJkk[G2Y!mJ;05!+&<qTxsy:xc#24R|B_eRf<d=J4t+0Ct+%wjDj^8v%mZehZ,OrHbgfYQw8XqjWkVxPm.q3q&K8gEf(g|yIl9m8>(^$HoML?dY5TCRVfFGG=WrwpxPj+UUmRS;QH_;l#IqCo49eyuI9Vn)wtYH$q1E36!e^K)IdI?^K<RkCDT_t5_?p+fhX94Uh^:h,E^LuDe42f&tBc0?]FH1a$vxNI.YF1SwV7r8sQ*!Le#;5$pPnUYGHQ8s84Hq:SG8Xjcv=ZEVu0^Rh<6QhrSOG03Xc4|hqiAG#._ca<V9pgA*V!omee=+4(7PSnrB8unxsxK<^XluR.7RC5;kAdN&ntF??=s*HWZq)s>8WLP+0+B$*H@N=Ps(GfXgskuKetz;saG@_P4&^w6I7*sggLbR&sSQhSbT>X@,?Dfi2t@^N#79AkjQz|sb!*=Vanmdk8n|hW,IgWov[6:vk^)a;O,QZ][xIGF0%QIZe;p^K)|tm*cFTTHW#8OffmC(kcrzk[wok49MPb6OK@HHdPeJg>jK6Nv+R10EH?BT$.TB#,Fg9FsS#jJ|1fW$9!zyO9?*z?<#,yZ_A8&u,?w^zJSyh8cQB=6$0Li:3O:s>80)ps+^Ji1inBC9]tsPnRXbh+EY7L)_u5FhG_U^*6(y*]^0zCd6+9XwH<!LR#8YfHn+g&$fwPkycPt2O:Qitld_,vJ1w1gHeHo[#<TzrPIJzGm5Wk7>b)QHI<p@d7(4juU62X3#B?gCsbXZ46osIf4=H%6&&C5<$!1VDAGC;P_q?]kHk<!;1M0i#:f:,gFDGb[rS3T[6_YD])jTwtTz[$W)KLj.uOWL,_mG7*24y%kg.4W].ZXQRMmTm%gC=y>8XdkvZi<T+DRr2PbBp+A;zRR[VOHVbNOeNaomHIoBRH8k@+7k6Ok&0*48S7h=!GbR0+FUcZhnO;.1XQ&D;,3ALw,_x+Z,yEmdwYtGrcs);6fz!;8j7]J,X?V@xi$87%,M23$d&ga0ce*7WFkZeG;gmn98<)uSVui3K&^bBwvgDT)95tVyKQ[BXNRDq>U=0nkrWZE8&szS?_I1,pCZ=I<f9Ri^%OEAv+TCRI]YAo%iqoiUXfANc.&:!w=i(8B]76o[tGVC8#vAY<n7Pz9HS@k<4VF|EqE[@NgN]gziN*6mlH8o7:dNKz^@v!Edh%QMOJSPRK5I|sqQ0G7.qwo<noDF:)<N^|BXBgh1MGu0I@UM5By<o(w5;R,dQkDPO.OB*73MJ[2F*:z8=JB^.#wme8!=ear,&c3BNmi(l3x4eRb!;UYW7qYKv2KBQx#.xnNZT@1,NHx0j8cJ0dNnyf(Cb!_^t=c9l(jhWvW4xYyiECKwXz=6qR3W>Q>#*CF,zpo%WcWuq$5NF+fE]PXh1h%y*n2Ip56_g+*;@c8_.<u);QUjTZO>4]y@s@F@V@=>aOSM&V7zib%51OfegX.;nl)$oi[L(Fyk_qOOhF:CP@y830F(7_^yn%r;w+&Mq4182+QXdk7r4Xo$nBpUDH<_toc?igHYtNtILv$%?(zq2?3RR<Iw0?eZKYR&P:.nmFu3[0nClft^iXY)$Tz<4Ac=_%XzJM>+a*dsj@4Em8c|M2|83!_Iiqk6WSg7!!y:#aM>;KLR88,,1T2d9GJnXyBi_Z]V4qH=Vr]Z<nhK_i@&9s9)]fbr(&.nYuWPV1d[6nHLz^H^f,5PO|+O:RU<4UN%Ilp8)O!jz0G_RkKRG#7LYW)wupxJ5@5#8w!qK5Ne@aY^Y4[kX,*ZF1)SNqWOZJ<DJDMcg.5EeR!5w=_ZrELNZuXAlji]Y&sJiTO^Yv]J.UPuGhM<OCD$H,ZEYY1yfe=IEowR82qKSN>@%5J*ov@Z<QS&@E.%TlP8M|7>n?@v!&3[@tc2S2Xk=InEQMfZH0s!HsRVJl2Lnju+E+LOA)v(WAcaXoI[H@v:g>!rw+N46lBe28b[d)eF%P8+A6#.5,ds^4gR|qETXPxazyPK31sEO=_6nz2?7j99;vA7s^Pi?Nu:AE;%IL?nGo_=]WcT[FCl]QGwgP<aJXmxVErn<xxI,#"
+section
+noncomputable section
+namespace A156.ShellBound
+open A156.Partition A156.Prices A156.Three A156.Calendar A156.Cone A156.C4
+open A156.Accepted A156.Sampling A156.Tail A156.U16Q17
+open A156.Episodes A156.Episodes.DirectRoot A156.Episodes.Fast
+open A156.RootProj
+open scoped Classical
+def updateAt {A : Type} {m : Nat} (v : Fin m→ A) (k : Fin m) (y : A) : Fin m→ A :=
+  fun j=>if j=k then y else v j
+theorem updateAt_self {A : Type} {m : Nat} (v : Fin m→ A) (k : Fin m) (y : A) :
+    updateAt v k y k=y:=by
+  simp [updateAt]
+theorem updateAt_ne {A : Type} {m : Nat} (v : Fin m→ A) {k j : Fin m} (h : j ≠ k) (y : A) :
+    updateAt v k y j=v j:=by
+  simp [updateAt,h]
+theorem updateAt_cases_zero {A : Type} {m : Nat} (x y : A) (xs : Fin m→ A) :
+    updateAt (Fin.cases x xs) (0 : Fin (m + 1)) y=Fin.cases y xs:=by
+  funext j
+  refine Fin.cases ?_ ?_ j
+  · simp [updateAt]
+  · intro j'
+    have hne : j'.succ ≠ (0 : Fin (m + 1)):=Fin.succ_ne_zero j'
+    simp [updateAt,hne]
+theorem updateAt_cases_succ {A : Type} {m : Nat} (x y : A) (xs : Fin m→ A) (k : Fin m) :
+    updateAt (Fin.cases x xs) k.succ y=Fin.cases x (updateAt xs k y):=by
+  funext j
+  refine Fin.cases ?_ ?_ j
+  · have hne : (0 : Fin (m + 1)) ≠ k.succ:=(Fin.succ_ne_zero k).symm
+    simp [updateAt,hne]
+  · intro j'
+    by_cases h : j' = k
+    · subst h; simp [updateAt]
+    · have hne : j'.succ ≠ k.succ:=fun heq=>h (Fin.succ_inj.mp heq)
+      simp [updateAt,h,hne]
+theorem iid_resample_at {A : Type} (μ : Mean A)
+    (hswap : ∀ f : A→ A→ Rat,μ.run (fun x => μ.run (fun y=>f x y)) = μ.run (fun y => μ.run (fun x=>f x y))) :
+    ∀ (m : Nat) (k : Fin m) (f : (Fin m→ A)→ Rat),
+      (μ.iid m).run f=(μ.iid m).run (fun v => μ.run (fun y=>f (updateAt v k y)))
+  | 0,k,_=>Fin.elim0 k
+  | m + 1,k,f=>by
+    refine Fin.cases ?_ ?_ k
+    · simp only [Mean.iid,Mean.bind,Mean.point]
+      have hconst : ∀ x : A,
+          (μ.iid m).run (fun xs => μ.run (fun y=>f (updateAt (Fin.cases x xs) 0 y))) =
+          (μ.iid m).run (fun xs => μ.run (fun y=>f (Fin.cases y xs))):=by
+        intro x
+        apply (μ.iid m).cong
+        intro xs
+        apply μ.cong
+        intro y
+        rw [updateAt_cases_zero]
+      rw [μ.cong hconst,μ.const]
+      exact iid_swap_left μ μ hswap m (fun x xs=>f (Fin.cases x xs))
+    · intro k'
+      simp only [Mean.iid,Mean.bind,Mean.point]
+      apply μ.cong
+      intro x
+      rw [iid_resample_at μ hswap m k' (fun xs => f (Fin.cases x xs))]
+      apply (μ.iid m).cong
+      intro xs
+      apply μ.cong
+      intro y
+      rw [updateAt_cases_succ]
+theorem roots_swap (f : Fin 9306→ Fin 9306→ Rat) :
+  roots.run (fun x=>roots.run (fun y=>f x y)) =
+   roots.run (fun y=>roots.run (fun x=>f x y)):=by
+ unfold roots
+ exact uniform_swap (by decide) (by decide) f
+theorem row17_charge_eq (q : Nat) (a : Profile q) (g : Palette q) :
+  DirectRoot.charge Row17.books a g=DirectRoot.charge A156.Close.books a g:=rfl
+theorem fin2_cases_01 (c : Fin 2) : c=0∨c=1:=by
+ have h : ∀ x : Fin 2,x=0∨x=1:=by decide
+ exact h c
+theorem oppositeColor_zero : oppositeColor 0=1:=by decide
+theorem oppositeColor_one : oppositeColor 1=0:=by decide
+theorem oppositeColor_invol (c : Fin 2) : oppositeColor (oppositeColor c)=c:=by
+ have h : ∀ x : Fin 2,oppositeColor (oppositeColor x)=x:=by decide
+ exact h c
+def flipAt {q : Nat} (g : Palette q) (i : Fin q) : Palette q :=
+  updateAt g i.succ (oppositeColor (g i.succ))
+theorem charge_eq_zero_of_lt9 {q : Nat} (β : Books) (a : Profile q) (g : Palette q)
+    (hlt : ∀ j : Fin q,(a j).val < 9) :
+    DirectRoot.charge β a g=0:=by
+  unfold DirectRoot.charge Mean.prob
+  have h0 : ∀ r : GroupRoot (q + 1),ind (DirectRoot.good β a g r)=0:=by
+    intro r
+    have hnot : ¬ DirectRoot.good β a g r:=by
+      intro hgood
+      have h5:=hgood 5 (by decide)
+      rcases h5 with ⟨j,hj⟩ | ⟨j,hj,_⟩
+      · have:=hlt j; omega
+      · have:=hlt j; omega
+    unfold ind
+    rw [if_neg hnot]
+  rw [(roots.iid (q + 1)).cong h0,(roots.iid (q + 1)).const]
+theorem charge_flip_eq_of_ignored {q : Nat} (β : Books) (a : Profile q) (g : Palette q)
+    (i : Fin q) (hign : (a i).val < 4∨(a i).val=9∨(a i).val=10) :
+    DirectRoot.charge β a g=DirectRoot.charge β a (flipAt g i):=by
+  unfold DirectRoot.charge Mean.prob
+  apply (roots.iid (q + 1)).cong
+  intro r
+  have hiff : DirectRoot.good β a g r ↔ DirectRoot.good β a (flipAt g i) r:=by
+    unfold DirectRoot.good
+    apply forall_congr'
+    intro d
+    apply imp_congr_right
+    intro _
+    apply or_congr Iff.rfl
+    apply exists_congr
+    intro j
+    apply and_congr_right
+    intro hlt
+    have h0 : flipAt g i 0=g 0:=updateAt_ne g (Fin.succ_ne_zero i).symm _
+    by_cases hji : j=i
+    · subst hji
+      rcases hign with h4 | h9 | h10
+      · omega
+      · rw [h0]; simp only [fixedColor,h9]; exact Iff.rfl
+      · rw [h0]; simp only [fixedColor,h10]; exact Iff.rfl
+    · have hne : j.succ ≠ i.succ:=fun h=>hji (Fin.succ_inj.mp h)
+      have hj : flipAt g i j.succ=g j.succ:=updateAt_ne g hne _
+      rw [h0,hj]
+  exact congrArg ind (propext hiff)
+private theorem natAbs_int_sub_bound {a b bound : Nat}
+    (h : Int.natAbs ((a : Int) - (b : Int)) ≤ bound) :
+    (a : Rat) - (b : Rat) ≤ (bound : Rat)∧(b : Rat) - (a : Rat) ≤ (bound : Rat):=by
+  have hint : (a : Int) - (b : Int) ≤ (bound : Int)∧(b : Int) - (a : Int) ≤ (bound : Int):=by
+    omega
+  constructor
+  · have h1:=Rat.intCast_le_intCast.mpr hint.1
+    rw [Rat.intCast_sub] at h1
+    exact h1
+  · have h2:=Rat.intCast_le_intCast.mpr hint.2
+    rw [Rat.intCast_sub] at h2
+    exact h2
+private theorem roots_prob_countGeBooks (c : Fin 2) (d : Nat) (u : Nat→ Nat) :
+  roots.prob (fun y => ∀ k,k < d→ u k ≤ A156.Close.books.roots c y k) =
+   (countGeBooks c d u : Rat) / ((9306 : Nat) : Rat):=by
+ unfold roots
+ rw [uniform_prob_eq_count (by decide),countGeBooks_eq_forall]
+ congr 1
+ congr 1
+ congr 1
+ apply List.filter_congr
+ intro r _
+ by_cases h : ∀ k,k < d→ u k ≤ A156.Close.books.roots c r k <;> simp [h]
+theorem charge_flip_le {q : Nat} (a : Profile q) (g : Palette q) (i : Fin q)
+    (h4 : 4 ≤ (a i).val) (h9 : (a i).val < 9) :
+    DirectRoot.charge A156.Close.books a g -
+      DirectRoot.charge A156.Close.books a (flipAt g i) ≤
+      (guardBound ((a i).val - 4) : Rat) / ((9306 : Nat) : Rat):=by
+  let d : Fin 5:=⟨(a i).val - 4,by omega⟩
+  have hda : (a i).val=4 + d.val:=by dsimp [d]; omega
+  unfold DirectRoot.charge Mean.prob
+  rw [iid_resample_at roots roots_swap (q + 1) i.succ (fun r=>ind (DirectRoot.good A156.Close.books a g r)),
+      iid_resample_at roots roots_swap (q + 1) i.succ (fun r=>ind (DirectRoot.good A156.Close.books a (flipAt g i) r)),
+      ← mean_run_sub]
+  apply Mean.upper
+  intro r
+  let otherHit (k : Nat) : Prop :=
+    (∃ j : Fin q,(a j).val=4 + k) ∨
+    (∃ j : Fin q,j ≠ i∧4 + k < (a j).val ∧
+      A156.Close.books.roots (g 0) (r 0) k ≤
+        A156.Close.books.roots (fixedColor (a j) (g 0) (g j.succ)) (r j.succ) k)
+  let E_hi : Prop := ∀ k,d.val < k→ k < 6→ otherHit k
+  let u (k : Nat) : Nat:=if otherHit k then 0 else A156.Close.books.roots (g 0) (r 0) k
+  have hgood_iff : ∀ (c : Fin 2) (g' : Palette q),
+      g' 0 = g 0 → (∀ j : Fin q, j ≠ i → g' j.succ = g j.succ) → g' i.succ = c →
+      ∀ y : Fin 9306,
+        DirectRoot.good A156.Close.books a g' (updateAt r i.succ y) ↔
+        (E_hi ∧ ∀ k,k < d.val→ u k ≤ A156.Close.books.roots c y k):=by
+    intro c g' hg0 hgj hgi y
+    have hr0 : updateAt r i.succ y 0=r 0:=updateAt_ne r (Fin.succ_ne_zero i).symm y
+    have hri : updateAt r i.succ y i.succ=y:=updateAt_self r i.succ y
+    have hfc_i : fixedColor (a i) (g' 0) (g' i.succ) = c := by
+      unfold fixedColor
+      rw [if_neg (by omega),if_neg (by omega),hgi]
+    have hfc_j : ∀ j : Fin q,j ≠ i→
+        fixedColor (a j) (g' 0) (g' j.succ) = fixedColor (a j) (g 0) (g j.succ) := by
+      intro j hne; rw [hg0,hgj j hne]
+    constructor
+    · intro hgood
+      refine ⟨?_,?_⟩
+      · intro k hdk hk6
+        rcases hgood k hk6 with ⟨j,hj⟩ | ⟨j,hlt,hle⟩
+        · exact Or.inl ⟨j,hj⟩
+        · by_cases hji : j=i
+          · subst hji; omega
+          · have hne : j.succ ≠ i.succ:=fun h=>hji (Fin.succ_inj.mp h)
+            rw [hr0,updateAt_ne r hne y,hfc_j j hji,hg0] at hle
+            exact Or.inr ⟨j,hji,hlt,hle⟩
+      · intro k hkd
+        dsimp only [u]
+        by_cases ho : otherHit k
+        · rw [if_pos ho]; exact Nat.zero_le _
+        · rw [if_neg ho]
+          rcases hgood k (by omega) with ⟨j,hj⟩ | ⟨j,hlt,hle⟩
+          · exact False.elim (ho (Or.inl ⟨j,hj⟩))
+          · by_cases hji : j=i
+            · subst hji
+              rw [hr0,hri,hfc_i,hg0] at hle
+              exact hle
+            · have hne : j.succ ≠ i.succ:=fun h=>hji (Fin.succ_inj.mp h)
+              rw [hr0,updateAt_ne r hne y,hfc_j j hji,hg0] at hle
+              exact False.elim (ho (Or.inr ⟨j,hji,hlt,hle⟩))
+    · rintro ⟨hhi,hlo⟩ k hk6
+      by_cases hkd : k < d.val
+      · by_cases ho : otherHit k
+        · rcases ho with ⟨j,hj⟩ | ⟨j,hji,hlt,hle⟩
+          · exact Or.inl ⟨j,hj⟩
+          · have hne : j.succ ≠ i.succ:=fun h=>hji (Fin.succ_inj.mp h)
+            refine Or.inr ⟨j,hlt,?_⟩
+            rw [hr0,updateAt_ne r hne y,hfc_j j hji,hg0]
+            exact hle
+        · have hle:=hlo k hkd
+          dsimp only [u] at hle
+          rw [if_neg ho] at hle
+          refine Or.inr ⟨i,by omega,?_⟩
+          rw [hr0,hri,hfc_i,hg0]
+          exact hle
+      · by_cases hke : k=d.val
+        · exact Or.inl ⟨i,by omega⟩
+        · rcases hhi k (by omega) hk6 with ⟨j, hj⟩ | ⟨j, hji, hlt, hle⟩
+          · exact Or.inl ⟨j,hj⟩
+          · have hne : j.succ ≠ i.succ:=fun h=>hji (Fin.succ_inj.mp h)
+            refine Or.inr ⟨j,hlt,?_⟩
+            rw [hr0,updateAt_ne r hne y,hfc_j j hji,hg0]
+            exact hle
+  have hfg0 : flipAt g i 0=g 0:=updateAt_ne g (Fin.succ_ne_zero i).symm _
+  have hfgj : ∀ j : Fin q,j ≠ i→ flipAt g i j.succ=g j.succ:=by
+    intro j hne; exact updateAt_ne g (fun h=>hne (Fin.succ_inj.mp h)) _
+  have hfgi : flipAt g i i.succ=oppositeColor (g i.succ):=updateAt_self g i.succ _
+  by_cases hE : E_hi
+  · have h1 : roots.run (fun y=>ind (DirectRoot.good A156.Close.books a g (updateAt r i.succ y))) =
+        (countGeBooks (g i.succ) d.val u : Rat) / ((9306 : Nat) : Rat):=by
+      have hc:=roots.cong (fun y=>congrArg ind (propext ((hgood_iff (g i.succ) g rfl (fun _ _=>rfl) rfl y).trans (and_iff_right hE))))
+      exact hc.trans (roots_prob_countGeBooks (g i.succ) d.val u)
+    have h2 : roots.run (fun y=>ind (DirectRoot.good A156.Close.books a (flipAt g i) (updateAt r i.succ y))) =
+        (countGeBooks (oppositeColor (g i.succ)) d.val u : Rat) / ((9306 : Nat) : Rat):=by
+      have hc:=roots.cong (fun y=>congrArg ind (propext ((hgood_iff (oppositeColor (g i.succ)) (flipAt g i) hfg0 hfgj hfgi y).trans (and_iff_right hE))))
+      exact hc.trans (roots_prob_countGeBooks (oppositeColor (g i.succ)) d.val u)
+    rw [h1,h2]
+    have hgb:=natAbs_int_sub_bound (guard_bound_ge d u)
+    have hdiff : (countGeBooks (g i.succ) d.val u : Rat) -
+        (countGeBooks (oppositeColor (g i.succ)) d.val u : Rat) ≤ (guardBound d.val : Rat):=by
+      rcases fin2_cases_01 (g i.succ) with h | h
+      · rw [h,oppositeColor_zero]; exact hgb.1
+      · rw [h,oppositeColor_one]; exact hgb.2
+    have hinv : (0 : Rat) ≤ ((9306 : Nat) : Rat)⁻¹ :=
+      Rat.le_of_lt (Rat.inv_pos.mpr (Rat.natCast_pos.mpr (by decide)))
+    have hmul:=Rat.mul_le_mul_of_nonneg_right hdiff hinv
+    rw [Rat.div_def,Rat.div_def,Rat.div_def]
+    grind
+  · have h1 : roots.run (fun y=>ind (DirectRoot.good A156.Close.books a g (updateAt r i.succ y)))=0:=by
+      have h0 : ∀ y,ind (DirectRoot.good A156.Close.books a g (updateAt r i.succ y))=0:=by
+        intro y; unfold ind
+        rw [if_neg (fun hg=>hE ((hgood_iff (g i.succ) g rfl (fun _ _=>rfl) rfl y).mp hg).1)]
+      rw [roots.cong h0,roots.const]
+    have h2 : roots.run (fun y=>ind (DirectRoot.good A156.Close.books a (flipAt g i) (updateAt r i.succ y)))=0:=by
+      have h0 : ∀ y,ind (DirectRoot.good A156.Close.books a (flipAt g i) (updateAt r i.succ y))=0:=by
+        intro y; unfold ind
+        rw [if_neg (fun hg=>hE ((hgood_iff (oppositeColor (g i.succ)) (flipAt g i) hfg0 hfgj hfgi y).mp hg).1)]
+      rw [roots.cong h0,roots.const]
+    rw [h1,h2]
+    have hsub : (0 : Rat) - 0=0:=by decide +kernel
+    rw [hsub,Rat.div_def]
+    exact Rat.mul_nonneg Rat.natCast_nonneg (Rat.le_of_lt (Rat.inv_pos.mpr (Rat.natCast_pos.mpr (by decide))))
+def unifTail : (q : Nat)→ (Fin q→ Option (Fin 2))→ Mean (Fin q→ Fin 2)
+ | 0,_=>Mean.point Fin.elim0
+ | q + 1,fix =>
+   (match fix 0 with | some c => Mean.point c | none => uniform2).bind fun c =>
+     (unifTail q (fun i=>fix i.succ)).bind fun cs=>Mean.point (Fin.cases c cs)
+def unifPalette (q : Nat) (g0 : Fin 2) (fix : Fin q→ Option (Fin 2)) : Mean (Palette q) :=
+ (unifTail q fix).bind fun cs=>Mean.point (Fin.cases g0 cs)
+def matchesFix {q : Nat} (fix : Fin q→ Option (Fin 2)) (cs : Fin q→ Fin 2) : Prop :=
+  ∀ i c,fix i=some c→ cs i=c
+theorem uniform2_run_eq (f : Fin 2→ Rat) :
+  uniform2.run f=(1 : Rat) / 2 * (f 0 + f 1):=by
+ change ((2 : Nat) : Rat)⁻¹ * ratSum ((List.finRange 2).map f)=_
+ have hfr : List.finRange 2=[0,1]:=by decide
+ rw [hfr]
+ simp only [List.map_cons,List.map_nil,ratSum,Rat.add_zero]
+ rw [Rat.div_def,Rat.one_mul]
+ rfl
+theorem max_le_unifTail_add_half_sum :
+   ∀ (q : Nat) (fix : Fin q→ Option (Fin 2)) (f : (Fin q→ Fin 2)→ Rat) (Δ : Fin q→ Rat),
+     (∀ cs i,matchesFix fix cs→ fix i=none→
+       f cs - f (updateAt cs i (oppositeColor (cs i))) ≤ Δ i)→
+     ∀ cs,matchesFix fix cs→
+       f cs ≤ (unifTail q fix).run f +
+         (1 : Rat) / 2 * ratSum ((List.finRange q).map fun i=>if (fix i).isNone then Δ i else 0)
+ | 0,_,f,_,_,cs,_=>by
+   have hcs : cs=Fin.elim0:=funext fun i=>Fin.elim0 i
+   subst hcs
+   simp only [unifTail,Mean.point,List.finRange_zero,List.map_nil,ratSum,Rat.mul_zero,Rat.add_zero]
+   exact Rat.le_refl
+ | q + 1,fix,f,Δ,hflip,cs,hmatch=>by
+   let fix' : Fin q → Option (Fin 2) := fun i => fix i.succ
+   let cs' : Fin q → Fin 2 := fun i => cs i.succ
+   have hcs_eq : cs = Fin.cases (cs 0) cs' := by
+     funext j
+     refine Fin.cases ?_ ?_ j
+     · rfl
+     · intro j'; rfl
+   have hmatch' : matchesFix fix' cs' := fun i c h => hmatch i.succ c h
+   have htail_sum :
+       ratSum ((List.finRange (q + 1)).map fun i=>if (fix i).isNone then Δ i else 0) =
+       (if (fix 0).isNone then Δ 0 else 0) +
+       ratSum ((List.finRange q).map fun i => if (fix' i).isNone then Δ i.succ else 0) := by
+     rw [List.finRange_succ,List.map_cons,ratSum,List.map_map]
+     rfl
+   cases hf0 : fix 0 with
+   | some c0 =>
+     have hc0 : cs 0=c0:=hmatch 0 c0 hf0
+     have hflip' : ∀ (ds : Fin q → Fin 2) (i : Fin q), matchesFix fix' ds → fix' i = none →
+         f (Fin.cases c0 ds) - f (Fin.cases c0 (updateAt ds i (oppositeColor (ds i)))) ≤ Δ i.succ:=by
+       intro ds i hm hi
+       have hm0 : matchesFix fix (Fin.cases c0 ds):=by
+         intro j c
+         refine Fin.cases ?_ ?_ j
+         · intro h0; rw [hf0] at h0; exact Option.some.inj h0
+         · intro j' hj'; exact hm j' c hj'
+       have hstep:=hflip (Fin.cases c0 ds) i.succ hm0 hi
+       simp only [updateAt_cases_succ,Fin.cases_succ] at hstep
+       exact hstep
+     have ih := max_le_unifTail_add_half_sum q fix' (fun ds => f (Fin.cases c0 ds)) (fun i => Δ i.succ) hflip' cs' hmatch'
+     rw [htail_sum,hf0]
+     simp only [Option.isNone,Bool.false_eq_true,↓reduceIte,Rat.zero_add]
+     have hrun : (unifTail (q + 1) fix).run f=(unifTail q fix').run (fun ds=>f (Fin.cases c0 ds)):=by
+       simp only [unifTail,hf0,Mean.bind,Mean.point,fix']
+     rw [hrun,hcs_eq,hc0]
+     exact ih
+   | none =>
+     let avg (ds : Fin q → Fin 2) : Rat :=
+       (1 : Rat) / 2 * (f (Fin.cases 0 ds) + f (Fin.cases 1 ds))
+     have havg_flip : ∀ (ds : Fin q → Fin 2) (i : Fin q), matchesFix fix' ds → fix' i = none →
+         avg ds - avg (updateAt ds i (oppositeColor (ds i))) ≤ Δ i.succ:=by
+       intro ds i hm hi
+       have hm_b : ∀ b : Fin 2,matchesFix fix (Fin.cases b ds):=by
+         intro b j c
+         refine Fin.cases ?_ ?_ j
+         · intro h0; rw [hf0] at h0; contradiction
+         · intro j' hj'; exact hm j' c hj'
+       have h0:=hflip (Fin.cases 0 ds) i.succ (hm_b 0) hi
+       have h1:=hflip (Fin.cases 1 ds) i.succ (hm_b 1) hi
+       simp only [updateAt_cases_succ] at h0 h1
+       dsimp only [avg]
+       have hhalf : (0 : Rat) ≤ (1 : Rat) / 2:=by decide +kernel
+       have hsum : (f (Fin.cases 0 ds) - f (Fin.cases 0 (updateAt ds i (oppositeColor (ds i))))) +
+           (f (Fin.cases 1 ds) - f (Fin.cases 1 (updateAt ds i (oppositeColor (ds i))))) ≤
+           Δ i.succ + Δ i.succ:=by grind
+       have hmul:=Rat.mul_le_mul_of_nonneg_left hsum hhalf
+       grind
+     have ih := max_le_unifTail_add_half_sum q fix' avg (fun i => Δ i.succ) havg_flip cs' hmatch'
+     have htop : f cs ≤ avg cs' + (1 : Rat) / 2 * Δ 0 := by
+       have hstep:=hflip cs 0 hmatch hf0
+       have hflip0 : updateAt cs 0 (oppositeColor (cs 0)) = Fin.cases (oppositeColor (cs 0)) cs' := by
+         rw [hcs_eq,updateAt_cases_zero]
+       rw [hflip0] at hstep
+       dsimp only [avg]
+       rcases fin2_cases_01 (cs 0) with h0 | h1
+       · rw [hcs_eq,h0] at hstep ⊢
+         simp only [Fin.cases_zero,oppositeColor_zero] at hstep
+         grind
+       · rw [hcs_eq,h1] at hstep ⊢
+         simp only [Fin.cases_zero,oppositeColor_one] at hstep
+         grind
+     have hrun : (unifTail (q + 1) fix).run f=(unifTail q fix').run avg:=by
+       have h1 : (unifTail (q + 1) fix).run f =
+           uniform2.run (fun b=>(unifTail q fix').run (fun ds=>f (Fin.cases b ds))):=by
+         simp only [unifTail,hf0,Mean.bind,Mean.point,fix']
+       rw [h1,uniform2_run_eq,← (unifTail q fix').add,← mean_run_scale_left]
+     rw [hrun,htail_sum,hf0]
+     simp only [Option.isNone,↓reduceIte]
+     grind
+def labelDisc (l : Label) : Rat :=
+ if 4 ≤ l.val∧l.val < 9 then (guardBound (l.val - 4) : Rat) / ((9306 : Nat) : Rat) else 0
+theorem labelDisc_nonneg (l : Label) : 0 ≤ labelDisc l:=by
+ unfold labelDisc
+ split
+ · rw [Rat.div_def]
+   exact Rat.mul_nonneg Rat.natCast_nonneg (Rat.le_of_lt (Rat.inv_pos.mpr (Rat.natCast_pos.mpr (by decide))))
+ · exact Rat.le_refl
+def goodList (β : Books) (g0 : Fin 2) (x : Fin 9306) (specs : List (Label × Fin 2))
+  (ys : Fin specs.length→ Fin 9306) : Prop :=
+ ∀ d,d < 6→
+  (∃ i : Fin specs.length,(specs.get i).1.val=4 + d) ∨
+  ∃ i : Fin specs.length,4 + d < (specs.get i).1.val ∧
+   β.roots g0 x d ≤ β.roots (fixedColor (specs.get i).1 g0 (specs.get i).2) (ys i) d
+def listCharge (β : Books) (g0 : Fin 2) (specs : List (Label × Fin 2)) : Rat :=
+ roots.run fun x=>(roots.iid specs.length).prob (goodList β g0 x specs)
+theorem charge_eq_listCharge {q : Nat} (β : Books) (a : Profile q) (g : Palette q) :
+    DirectRoot.charge β a g=listCharge β (g 0) ((List.finRange q).map fun i=>(a i,g i.succ)):=by
+  unfold DirectRoot.charge listCharge Mean.prob
+  simp only [Mean.iid,Mean.bind,Mean.point]
+  apply roots.cong
+  intro x
+  let specs:=(List.finRange q).map fun i=>(a i,g i.succ)
+  have hlen : q=specs.length:=by simp [specs]
+  rw [iid_cast roots hlen]
+  apply (roots.iid specs.length).cong
+  intro ys
+  have hiff : DirectRoot.good β a g (Fin.cases x (fun i=>ys (Fin.cast hlen i))) ↔
+      goodList β (g 0) x specs ys:=by
+    unfold DirectRoot.good goodList
+    apply forall_congr'
+    intro d
+    apply imp_congr_right
+    intro _
+    have hget : ∀ i : Fin specs.length,specs.get i=(a (Fin.cast hlen.symm i),g (Fin.cast hlen.symm i).succ):=by
+      intro i
+      simp [specs,List.get_eq_getElem]
+      constructor <;> rfl
+    constructor
+    · rintro (⟨i,hi⟩ | ⟨i,hlt,hle⟩)
+      · refine Or.inl ⟨Fin.cast hlen i,?_⟩
+        rw [hget]; simpa using hi
+      · refine Or.inr ⟨Fin.cast hlen i,?_,?_⟩
+        · rw [hget]; simpa using hlt
+        · rw [hget]; simpa using hle
+    · rintro (⟨i,hi⟩ | ⟨i,hlt,hle⟩)
+      · refine Or.inl ⟨Fin.cast hlen.symm i,?_⟩
+        rw [hget] at hi; exact hi
+      · refine Or.inr ⟨Fin.cast hlen.symm i,?_,?_⟩
+        · rw [hget] at hlt; exact hlt
+        · rw [hget] at hle; simpa using hle
+  exact congrArg ind (propext hiff)
+theorem listCharge_nonneg (β : Books) (g0 : Fin 2) (specs : List (Label × Fin 2)) :
+  0 ≤ listCharge β g0 specs:=by
+ unfold listCharge
+ have h0 : ∀ x,(0 : Rat) ≤ (roots.iid specs.length).prob (goodList β g0 x specs):=fun _=>Mean.nonneg ..
+ have hconst:=roots.const 0
+ rw [← hconst]
+ exact roots.mono h0
+theorem listCharge_le_one (β : Books) (g0 : Fin 2) (specs : List (Label × Fin 2)) :
+  listCharge β g0 specs ≤ 1:=by
+ unfold listCharge Mean.prob
+ apply Mean.upper; intro x
+ apply Mean.upper; intro ys
+ unfold ind; split <;> decide +kernel
+theorem listCharge_cons_lt4 (β : Books) (g0 : Fin 2) (s : Label × Fin 2) (specs : List (Label × Fin 2))
+   (hlt : s.1.val < 4) :
+   listCharge β g0 (s :: specs)=listCharge β g0 specs:=by
+ unfold listCharge Mean.prob
+ apply roots.cong
+ intro x
+ simp only [List.length_cons,Mean.iid,Mean.bind,Mean.point]
+ have hconst : ∀ y : Fin 9306,
+     (roots.iid specs.length).run (fun ys=>ind (goodList β g0 x (s :: specs) (Fin.cases y ys))) =
+     (roots.iid specs.length).run (fun ys=>ind (goodList β g0 x specs ys)):=by
+   intro y
+   apply (roots.iid specs.length).cong
+   intro ys
+   have hiff : goodList β g0 x (s :: specs) (Fin.cases y ys) ↔ goodList β g0 x specs ys:=by
+     unfold goodList
+     apply forall_congr'
+     intro d
+     apply imp_congr_right
+     intro _
+     constructor
+     · rintro (⟨i,hi⟩ | ⟨i,hlt',hle⟩)
+       · refine Fin.cases ?_ ?_ i hi
+         · intro h0; change s.1.val=4 + d at h0; omega
+         · intro i' hi'; exact Or.inl ⟨i', hi'⟩
+       · refine Fin.cases ?_ ?_ i hlt' hle
+         · intro h0 _; change 4 + d < s.1.val at h0; omega
+         · intro i' hlt'' hle''; exact Or.inr ⟨i', hlt'', hle''⟩
+     · rintro (⟨i,hi⟩ | ⟨i,hlt',hle⟩)
+       · exact Or.inl ⟨i.succ,hi⟩
+       · exact Or.inr ⟨i.succ,hlt',hle⟩
+   exact congrArg ind (propext hiff)
+ rw [roots.cong hconst,roots.const]
+theorem listCharge_cons_ge (β : Books) (g0 : Fin 2) (s : Label × Fin 2) (specs : List (Label × Fin 2)) :
+   listCharge β g0 specs ≤ listCharge β g0 (s :: specs):=by
+ unfold listCharge Mean.prob
+ apply roots.mono
+ intro x
+ simp only [List.length_cons,Mean.iid,Mean.bind,Mean.point]
+ have hconst:=roots.const ((roots.iid specs.length).run fun ys=>ind (goodList β g0 x specs ys))
+ rw [← hconst]
+ apply roots.mono
+ intro y
+ apply (roots.iid specs.length).mono
+ intro ys
+ unfold ind
+ split
+ · rename_i hgood
+   have hgood' : goodList β g0 x (s :: specs) (Fin.cases y ys) := by
+     intro d hd
+     rcases hgood d hd with ⟨i,hi⟩ | ⟨i,hlt,hle⟩
+     · exact Or.inl ⟨i.succ,hi⟩
+     · exact Or.inr ⟨i.succ,hlt,hle⟩
+   rw [if_pos hgood']; exact Rat.le_refl
+ · split <;> decide +kernel
+theorem listCharge_perm (β : Books) (g0 : Fin 2) {xs ys : List (Label × Fin 2)}
+    (hp : xs.Perm ys) : listCharge β g0 xs=listCharge β g0 ys:=by
+  suffices hpt : ∀ x : Fin 9306,
+      (roots.iid xs.length).prob (goodList β g0 x xs) =
+      (roots.iid ys.length).prob (goodList β g0 x ys) by
+    unfold listCharge
+    exact roots.cong hpt
+  intro x
+  let goodSat (sat : Nat → Prop) (zs : List (Label × Fin 2)) (rs : Fin zs.length → Fin 9306) : Prop :=
+    ∀ d,d < 6→ sat d ∨
+      (∃ i : Fin zs.length,(zs.get i).1.val=4 + d) ∨
+      ∃ i : Fin zs.length,4 + d < (zs.get i).1.val ∧
+        β.roots g0 x d ≤ β.roots (fixedColor (zs.get i).1 g0 (zs.get i).2) (rs i) d
+  have hgen : ∀ {as bs : List (Label × Fin 2)},as.Perm bs→ ∀ sat : Nat→ Prop,
+      (roots.iid as.length).prob (goodSat sat as)=(roots.iid bs.length).prob (goodSat sat bs):=by
+    intro as bs hperm
+    induction hperm with
+    | nil=>intro _; rfl
+    | cons a _ ih =>
+      intro sat
+      simp only [List.length_cons,Mean.prob,Mean.iid,Mean.bind,Mean.point]
+      apply roots.cong
+      intro y
+      let sat' (d : Nat) : Prop :=
+        sat d∨a.1.val=4 + d∨(4 + d < a.1.val ∧ β.roots g0 x d ≤ β.roots (fixedColor a.1 g0 a.2) y d)
+      have hstep : ∀ (zs : List (Label × Fin 2)) (rs : Fin zs.length→ Fin 9306),
+          goodSat sat (a :: zs) (Fin.cases y rs) ↔ goodSat sat' zs rs := by
+        intro zs rs
+        unfold goodSat sat'
+        apply forall_congr'; intro d; apply imp_congr_right; intro _
+        constructor
+        · rintro (hs | ⟨i,hi⟩ | ⟨i,hlt,hle⟩)
+          · exact Or.inl (Or.inl hs)
+          · refine Fin.cases ?_ ?_ i hi
+            · intro h0; exact Or.inl (Or.inr (Or.inl h0))
+            · intro i' hi'; exact Or.inr (Or.inl ⟨i', hi'⟩)
+          · refine Fin.cases ?_ ?_ i hlt hle
+            · intro h0 hle0; exact Or.inl (Or.inr (Or.inr ⟨h0,hle0⟩))
+            · intro i' hlt' hle'; exact Or.inr (Or.inr ⟨i', hlt', hle'⟩)
+        · rintro ((hs | h0 | ⟨h0,hle0⟩) | ⟨i,hi⟩ | ⟨i,hlt,hle⟩)
+          · exact Or.inl hs
+          · exact Or.inr (Or.inl ⟨0,h0⟩)
+          · exact Or.inr (Or.inr ⟨0,h0,hle0⟩)
+          · exact Or.inr (Or.inl ⟨i.succ,hi⟩)
+          · exact Or.inr (Or.inr ⟨i.succ,hlt,hle⟩)
+      rw [(roots.iid _).cong (fun rs=>congrArg ind (propext (hstep _ rs))),
+          (roots.iid _).cong (fun rs=>congrArg ind (propext (hstep _ rs)))]
+      exact ih sat'
+    | swap b a zs =>
+      intro sat
+      simp only [List.length_cons,Mean.prob,Mean.iid,Mean.bind,Mean.point]
+      rw [roots_swap]
+      apply roots.cong; intro y2
+      apply roots.cong; intro y1
+      apply (roots.iid zs.length).cong; intro rs
+      have hiff : goodSat sat (a :: b :: zs) (Fin.cases y1 (Fin.cases y2 rs)) ↔
+          goodSat sat (b :: a :: zs) (Fin.cases y2 (Fin.cases y1 rs)):=by
+        unfold goodSat
+        apply forall_congr'; intro d; apply imp_congr_right; intro _
+        have haux : ∀ (u v : Label × Fin 2) (yu yv : Fin 9306),
+            (sat d∨(∃ i : Fin (zs.length + 1 + 1),((u :: v :: zs).get i).1.val=4 + d) ∨
+              ∃ i : Fin (zs.length + 1 + 1),4 + d < ((u :: v :: zs).get i).1.val ∧
+                β.roots g0 x d ≤ β.roots (fixedColor ((u :: v :: zs).get i).1 g0 ((u :: v :: zs).get i).2)
+                  (Fin.cases yu (Fin.cases yv rs) i) d)→
+            (sat d∨(∃ i : Fin (zs.length + 1 + 1),((v :: u :: zs).get i).1.val=4 + d) ∨
+              ∃ i : Fin (zs.length + 1 + 1),4 + d < ((v :: u :: zs).get i).1.val ∧
+                β.roots g0 x d ≤ β.roots (fixedColor ((v :: u :: zs).get i).1 g0 ((v :: u :: zs).get i).2)
+                  (Fin.cases yv (Fin.cases yu rs) i) d):=by
+          intro u v yu yv h
+          rcases h with hs | ⟨i,hi⟩ | ⟨i,hlt,hle⟩
+          · exact Or.inl hs
+          · refine Fin.cases ?_ (fun i1=>Fin.cases ?_ ?_ i1) i hi
+            · intro h0; exact Or.inr (Or.inl ⟨(0 : Fin (zs.length + 1)).succ,h0⟩)
+            · intro h1; exact Or.inr (Or.inl ⟨0,h1⟩)
+            · intro i2 h2; exact Or.inr (Or.inl ⟨i2.succ.succ,h2⟩)
+          · refine Fin.cases ?_ (fun i1=>Fin.cases ?_ ?_ i1) i hlt hle
+            · intro h0 hle0; exact Or.inr (Or.inr ⟨(0 : Fin (zs.length + 1)).succ,h0,hle0⟩)
+            · intro h1 hle1; exact Or.inr (Or.inr ⟨0,h1,hle1⟩)
+            · intro i2 h2 hle2; exact Or.inr (Or.inr ⟨i2.succ.succ,h2,hle2⟩)
+        exact ⟨haux a b y1 y2,haux b a y2 y1⟩
+      exact congrArg ind (propext hiff)
+    | trans _ _ ih1 ih2=>intro sat; exact (ih1 sat).trans (ih2 sat)
+  have hfalse : ∀ (zs : List (Label × Fin 2)),
+      (roots.iid zs.length).prob (goodList β g0 x zs) =
+      (roots.iid zs.length).prob (goodSat (fun _=>False) zs):=by
+    intro zs
+    apply (roots.iid zs.length).cong; intro rs
+    have hiff : goodList β g0 x zs rs ↔ goodSat (fun _=>False) zs rs:=by
+      unfold goodList goodSat
+      apply forall_congr'; intro d; apply imp_congr_right; intro _
+      simp
+    exact congrArg ind (propext hiff)
+  rw [hfalse xs,hfalse ys]
+  exact hgen hp (fun _=>False)
+def canonicalSpecs (g0 : Fin 2) (n : Nat) {k : Nat} (bs : Fin k→ Fin 63) : List (Label × Fin 2) :=
+  List.replicate n (⟨10, by decide⟩, g0) ++
+    (List.finRange k).map fun j=>(bucketLabel (bs j),bucketGuard g0 (bs j))
+theorem listCharge_canonical (β : Books) (n k : Nat) :
+   uniform2.run (fun g0=>(uniform63.iid k).run fun bs =>
+     listCharge β g0 (canonicalSpecs g0 n bs)) =
+   balancedDirectProb β n k:=by
+ unfold balancedDirectProb
+ apply uniform2.cong; intro g0
+ apply (uniform63.iid k).cong; intro bs
+ rw [charge_eq_listCharge]
+ have h0 : mkPalette n k g0 bs 0=g0:=rfl
+ rw [h0]
+ congr 1
+ apply List.ext_getElem
+ · simp [canonicalSpecs]
+ · intro idx h1 h2
+   simp only [canonicalSpecs,List.getElem_append,List.getElem_replicate,List.getElem_map,
+     List.getElem_finRange,List.length_replicate,mkProfile,mkPalette]
+   by_cases hlt : idx < n
+   · rw [dif_pos hlt]
+     simp [hlt]
+   · rw [dif_neg hlt]
+     simp [hlt]
+end A156.ShellBound
+end
+end
+
+

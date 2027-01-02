@@ -4,5 +4,714 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import ShrincsGolfCandidate.CamusText.MathBlocks
 -- SPDX-License-Identifier: Apache-2.0
--- Reversible math block. Expanded source SHA256 c5d58b9c8f90c02fd854843fe879bce1aa548c8c7a77f1a5306f54311b6ce511
-camus_math 40376 "pgGCu+hLDTLo<nLt?hV(@PxrFk6;c;F0c:@])AreL86f+:r&?V<37j]0pZB!#g5dYD+h|y&A<,]v*#etcNlb(lW<?)S<csJ4Gkk1Py5lOT08GLLb<vZSp(iG71!9l]wD+8v_Vh=sf!RSjE,rrYR8)|..<I8iMb=3<b)9QWsI0.IZZ#FtJqQ=WAZte3f|E25.|KUfL$y),+IKwuvwRj]1KeTBm:(J#5??i1m2@YUFY|j@p!kva=T;v7+Vswk?RIz8o]stAn|[Et,.?bX+,KMtEXOnJ65eR7fQ8]L!+1fCO|4a.&>hP;;rK$9uAtyRufnRpKEwfMR9?;)zp+BCXn>U*y3y0?Dl&F^je*qlBKWLLIxvAohL5&Iiy52R%fAeB#o#uM@N_Lxn>y4rl9=U^Bp_Wd]o8!hP.^^%ZbCWX2Jt:*7AR!o:V(OK_n6nQy:),cM?SnVqRv!fY+X!Bu_]9a88aeO|>s6Be5#tF$%)[6u^B|Hl=Zsi9[+9Htnmj>XIsDq7=9:pU,Hr3bhJ*YQ=RgwHZixc1v6$jAb(|*]u!R@hvRA6<aGpwOx]H=n,,%xZ^|hdJk|X9TJkKh$@Ku@8zYA]6pQs9TbF3wAwJ?N0>B%b&nferPC&HltcJn)Dl4l(.3hjg9vi9iLz5McK|wMEXbqSx9!PV<$kR5l88PMb&hoe;hYl=(([M5&.QZAG:1p%wKjk(SoQb4GS+bn9D#i!<ORHDoU>2!n>z?4fJwI+3Te&wDdX;yp5g<iCICF7Q:2$HWKBt(.b?Xf5rv32RoHcq8INyOf749QpiXVtrn<pfF8=xNE0&T47LQ4kAh0JcfWCVuXAGbO2]Z^]YV7oku8+lkw^!ehKX1t&4&P;HQw+ij7n6TW6y$)KZOCa$jUhXJH9ODE2WfgwTArF0,fg;D5cWot,uh0T+Rjesse=VQVhvOep2v=m?kzlqk7PeKuls_wQLQi4fAI#!SCMGfkdn]0AZq3C^uN#eUHf6j@Cv2MoXcJ9BltDy+<7:*J,5VQYGC(KM91?zC:>eZw0yc6sR;xuZ]#qh7TGrdBFXdBx>>4)sWQg8w_rMkD2iH0q[1szerI<E;Y=%sgseb39=c&2x>R!oZiVzpL,0hR:YW)JcEJHG9=(X]y)Yo<3&>#Z!VAH8a3FrTA1RJ|=^]XlBMki7NS,QgZm&K)r<&p<i^|dC7b.pWYF5>Zxph#>^w3_tl#+Lyj|G39@F)qy_<heiYoILrxp2+11Ymi7t,032bl1TlN+RY&AbC(qW?nmUNMnZWs4XdQG9hFjHg+LC2S*|^g6R5],zOh$e*F&s:5M|Ab*bPNmC.F3:VFU#!c2iMq6?ec9]UZbrIhJ%l|>%X2vC&jl3QHTxKbumqr^I;*F29TZmg0XClz:i_qB7AOGcT)KGx^p=;UU,tJM5i)j4a?MBLBk[>lk8Q>#J)BK!Z5A3U*=6$1)J3n_z]hTBv;F>T+QCmFdqFRiQQ_,2Ms*2O5*>]J*=Nk1)8SD.+DH|B|mZkeKeGLz=&rAx6IX?inJ17laWN7WhzrLnlSsKzv44Mtj,mL^d68^*33#:&0S9UF)bc_X!>c&M,p:CB+5][ta)j)7:0_lG[?#BeH%dV0SIqA;=1:>|uoA39Jz2HQUM=CmQ!w_z1xWHzaq%r$3T+4>R)6ea6,uIYb2^7JpA!Q8x#V3#[|vaUwDqyB,];8oI*B?_bS!=]PdrmbPyRhc:^$=;j.=HpNwHakVw^!oVJWo:dkKo%lH+zjRw,BOre#:ZTb!oL:(7)6VvvK(><pw@+bI6|B,NJvBaoKD5++<YjHTWKFq+2:?8<^dX*dRS1s39h3nAzv8,vY;&iG;0Np1zC=TM^yT).T?NjrHAMo#<#;:5mOb)vLP3|T;t3Ma$82l?BbK]0Dg>%xuX=r5Sc8vH0o>6d7bDWU#p)NKhOK+2.:W^qm[=+wC8UNhBOjXm^dNqZbi9nMe7e2c$jYuYrx>2hwu4AIaBL&eNimJMbk>w!K08x7G(*M$,Yj&kwT+m$8em,wh:(7>q&xX?wgA.u9,C4FgN5M0J_!|kNy7GxsD&(WAt9+1IKf.>pi:a,kV<2VvCTk%.;H2S3=Gu6WLJUhQ*C1ur4W,dlz^,G6v86l27LH[+q!1AYW+$vJ8FQO1HRlr>X!8m&WP)LqTO@k!@NTT4[F$W_Wrt:dHq7jr(g43|IneJuU?mbse@&Pa(9K;PN%ao>#q3(o=_EeKfc;V^p>W%D!@,TC)Wu7b9JZfw#|N!gYJYH#PQYrn>D<uf+$7:NJb*Du^S_l](>Q>vm<VKqxS&?p!.:my4_f9*@$o.6M#;dxuj1gryEM&_^&FmFL9wkq^|)hoxIQ]J1#t+C3flfb4evRl54>ifw[itN|b3T,GYJ4C+?pXU%hX5S%w?Sc5)td!6,Hg3mfK5NUrJd$_D<XLA:eRytu_wS>+s1=(EK:w.<A)Cm*AUC#v^X=p6|qVJsRoGLLsjQ9[qo;,Q49_wMeRA7,vS@ZTRxBdEW)i_s98X7plK+Fo::o@2p8qDs&$gR3l$iA(G@m*!70DZ$VnY@nCPoHn$bQcA|tzC4Uo5PI@=rB,^W:Urx?V%vaM$]fdeK#wDAC[2Xy)aw+3HmG(dM]M^V!uNhrSyRnOmb.LPXJ,&AztUw]D,y0Oqg>rkB%&(+2qgp?@k#dsDp>Dk7_tu6]Id%DExN[Bhk8cWnnJ10LyKLou,PbqXJQhC1Rlf,DWI[OKyLK>&?)0]wTv8nkmD0<odi#1IJC%K9gaysGC,$DKXw1]MiNb,F=0#L?@oiM8^XKM=%Wla[M<TIg+j7_l9RLlVNCY!rPI!r!ia&T1_Ii<KZ*c_966UptLC>Dlc04Z1CAU^Bp|_xWV^OFCl0Qs2#4hhIj;6r:wRMbHF1yHX)N5VCN_=pAvI(rAx9M]D;Rpu)3O2ts51^ThywA%<BQr5qyqW!2KC[d?&7dC]61Swr_?r=ZO0MHpDuX[6JxvEt;R,9BniZ?um4v43mNq?2Mx!^_[;CdbyExv(#imDsbQgg|?ITrYPgr7i&qAHMRQyZDz?o3.x2pX9NY[rxXFd2I?dTjz[usw3f7l:eetwhij%,W5Y#IC4BGIK(^7+l3J7)PE.b5K@lK.HyxNXnJrLmVa5mzi(EtXi>r3BN9@l1*O?YH6tNYjc;*r6y!WjTiP7PnJ&p!EaXkf)QzubV6)=09$V+@hk6Bj#IITa;e.|D.3lSNo5]!%6dd2;8T1]RlnG=fv.%CV4Bw*oq[Ybl2LUD%5u#=@Ml1sC.K:dJKRd1ykmopW9i[vA&$##cx9N[S^oYI;T=Fsa_]5ZdqgruA1);x5I0%8)P+^y,Fa3A_cx)=8Koy2)5y%V>M%F_l(Hki|s5JgNXuwLrUG18PdN)8=>;;RUYATY<H4p[V:!d4YD=?PAh[xh<lLS.<r][4+X)Z;xahxpcr*Q5s|5^<JX!7&V>22Fi[xA)fLN|Q1tFIXpN[4oXg@r<gm+;IRSjnZbTrBBR#?7=D^R)VJf!j3SK+[$.]dkf%c@EZ#l:ODa,Tj&zhwF@bqAgm#C#1J,Q9WaFB(^2_oQI(ryDstNL7QMblGc>kIMMAEVs!5_Bi9OE+WQ6#lG=0:3>+h:HGUt)Ye9SHE]X](5GfKZ(G$TI:8|<*K95CxNE9UWhbQDW^[bM]jOe<[$uGofZR*9OP)!kVDn14Pop>0*NLRY@;RUupa6OT5EQva[|1(mFZ(h]]4h;shFGL5MIZsZa:?8jo=H$y2:!X;g6N1atB4!l$>9;FMu[7BVs:_!1;BHH_FQd5&gw!rForZpWJ9pYoKdmg]iT8|xiWs,L.@JD4R6N.CTezR4li4WhC]1y+8FHQ#UU4gO^bC6JLuRpLEVxxss*Jm6L2C7LCrSz4s:8;2;sUp=M=K%fT;4R?d1Mu>*jnLP#k04JA%uH>M#>phdsJY:g[krFQ+Z&D3B&8<1mTxo;?O|K3.L|C!fW*:d@R+N^x.rgarEnxiC^sALbyerxa_=,eB1JPZRC6R3(YPV>gvBbn]!IGYB,.?Q47)YiA]>g&Jl)J$2oTe_r>uWcD66GrxZT0:vMu?9]Qn0]viEz<F,rFLfi_)z3;iX;K5Pp4<GV*jDqqm(mo+QC$3XU16:6&GEji8Q$KMX0lI<Y7b7)Tqax05$MP<0TEdZMgah:LmGv2l,0nud5@IdoSx0[mowD>Hx)wmcVuJCYTF?$IR2LWXxsD$o#JlqnQb051(j:&7Z*DEkDMS6LxIV.Lo4*vr*H69!;ea0=|r_|;fe.u]bbuR,.@8CAa:SW0@S=MzV1$>U$y0pn!nDAT8F<iK:Eh,EQn%#qyUK9BQRQEa_sJYNCwb?7A6tS5gx3mw<HU;eW@pi&2>$BYE*,Xz1m)sF$Y^fub.%sV*r2s[ZI(jvKc<Z^!tjnq!OR>PeByhLUIjK$<hOlHpI%NWT3;om!V[xnxnk2*nm2Kd<HF&!j,dcWm<eSy*_SVTAv;$eoPSRLNV.DFvY$e[po;|J9g*KO9:$_d@G7tB8F)TI@kXC6sJFu(^j|,&i%,^rvTX|R6VX5Eu7U+$34^S$t_SpliUbETSZF!lqWgFO<LjDK=)U20fVQrR+[z.@)OG=j2Km>4bd&<.QoKW9>.g>C1m9g%[v!.][_+.DlfLomtH;ka!eHP7jMQH(3hNjx*_gsKVqb#Tomr^YWwwSkw]@C4UNv*+j4Or+tH1f2$!sx*pKpwU9+@;%&%v.%V#5B<vnn*7@0n9N$LbneQZ[G|kIffdy^Hntd)%YL#ZO136,nRk=&xqfLIy<[3Ax([NTN)fuwWtX%Q|xA(nEj@@e9bqtIuN@hZ=%p:_K4<]Sa:69ZwgJhw<A.8=i$mH;l8yoYCR!9AhRj;u:xpWXirz!mM2;b^pj>cjR@BFj[O.PK>uNGhTtOLiov>SHus0x>4X9VO=t&n_#gD%R)3[kwf3s6+,g<yB6uwsgSiHiZ9Hn^9I]naU[<8S[jG#^aaj]t9J=l@^KLK5^Wa3hI4Az?ljSR4wxU^KAfyemr.AMXA=pYSv]bON)fU*wTgZ>2OUZV,0X%[t3?wt]uwor)]9d=kNtg#Id@>]qe?akh_r^VL3V|vM$y=(:i|c$([4ZNd%wNt6gGu]?uq$y%]yW)_F9KmV*8bVV>2B_BU_wA($bFuQtH36?,o[|MHed$WcpoA|fmFrL+ci.A^vwBKGXJRi!;hXn9+Bqs:)F)yLCfgOqDJhN_,OaW;#TZw86h9K?K6E>Kc#u*+KgzzDXDHahcBJ6+9k<3k36cO$e5fF=zXW+b%lsjRgQHU(jIOiL5%GS>%ZRu[]6)q5bkObHMTS#Chd9NKDP=m=|Pqv:]+K*oSu|38g4HOF_*#OO5o*v@S*q|aC1H9X.4)5bUuxU6O)K1^PS%$=H?Y?8KG6VF!qm%Rfv?LO7A9X.aZ$I9T7Q>iJ2hcy1d0bV6Rsun?eb>]#w(+DeO;cutTzGm@h2N3%TjQk:M%Tf+i5O],DcTnL2bH581>(Dk;h>OHu68IeYnoF75%Q[zD00fiDu$<x_3!3%:<j^s|4qYixdCt;[>!a?UpDZM$aa9[5VqUz;<NAbthC5_ghgi?@Gsv1UYigIM<fIAl*]y<&9X5(U>M9QG4?@;XEQ5b99TIxVAx?jS8qlA14IB@nB%mxjZkIEFpMc@9Vs@_,=iK62Qw&C#zLtyhC;lbd51LlLIj3m<Q4Sr$)eBu2iH6hv^a7H8,xM@>z9]D5]wAV3O^&.7o88zLvdUK>4bX(B86a9P5z@ofGNu,5n@wWS(;=.IkvcKrf0I@Fj<5Vw7TPk9GV#6v>3+ElR%csRJXC>)cdck7w:rcqZ4f[VI:CZ]rDTRGFd[+sC9nn;3EX]XvM7tJ]Cnov8Tu:VNJ9BNxEv_dyMr&6|Z%L!djLrrxc7+F3JEw<:9w06.Z]AvxkgJBItG4H]i>DD[E$7itGQvt#<^OLTHrN%v(%@GxBe=O_VQi9)wG>wtX(&@<Rmn%JIBXp4XSsJd,ULdO>n)ZojZ$3Is[<|KN$I]|jl?vc.l8=B=j7|L?h5]6GG)^]sgWLBPiQ6!,kmQ&%(&Wq|qcb$Rxgn:kKG2_NN*S,msuCmhM9KkCsvMv(;ZG$dD]d6vn^CxCWQ89)Wkdo^5_UPqEHBB>!KpHvdal*Zn(cQ(,6sgjng(PaYZ6e*:fMRkmnMq@[AWu;J6B3&#>uBF5mlTl1fB|((2S#:7|UffFQ85OH)FC^F#JHU6nycGE:sP*k_*>(?K$Is#fw$OZuV@$8oS+7)XO@(A?@lkHZPahm=_jKTLsKo_xqTTT2GmvA0KRYknWrL:fQ*8hEF6*;9_yxnRsd3fe&X;aTH*I^,z4z0#|k@tFqWjI.k?),<QN67T.y*?vzGu>G=a:wa_yj?z5hdsvS|O]+ar:Wx]m@e<D7ckbX>9*V*p#y3&.xsZ7Gc]=!6YGr<@+s6vJgal0&jOFCG|0[m]x8B0U&!vT24x;LGf5;V:PBuZST_87G.A.#ngSGn?RszUNTWdT<);^$VdqRvBVqR?@N%:c#26[i5uqZ_ScV=kJa8T.f:Z]xRoJV1Jv?KJ[g7Sine^gmXKT(0o.8<+v;Dy9]vV^v&nZFZxrLK3J;BxAcIg]#B|]i+@?%mxy|HMr#]kd(qp^h*sj=)0K9JzAS*ryA:zm0_L[v%3BCK3%fG.5O>pO3bcBLU11#EgX1V:C7YQS7hHaAi448P>q*9WuMs%.YKI!*NI$rL6LY:dAf6Cl[,);q5Rj::sZ7EM6YtzxHl|3k8ZgRoeDgbAG=UcVJ4BDe$6*K_KVKnc,C_nLXpUsJxmCH3;Yfl[XVq?;jO10C(IHAKDQI=VskY98(,^+[dJ^$G?m*EcXtcWBji@<:Y>&P)F;j4HVW6ibQpk3i%CtShGE*:<:X&kb;XqtX]a[6uc*+b+>X65.YNHJtvz7bdKfrqC&ZfM8u+EiqWutGd:mKL]^()%@d:=#Z5!vSy4I3YW$e.qvL?VntcnX+3[!K[dU:b:ZG47e^bE#v9)CnP8VDdvsLF:)MBpTEvUgV|Wm|>yaGgH8>;]$4b=[vwRmsb;KTK9KZt*=gKuj+=K5?6^@t([w#9>,*e:sDM.TZIE:y2o93P)x]cs1#yHz[&q<e@oSG!J0zPJYE_7NZObi7NXNXxGDybAXVfCr&(re;sRAm@_>OLPNLp^4FyN)dvvE38N3$aL3vvmGWftSR70ZFbha,GK!$7U4Qblm804a4W4[1sT4m%=h(WbX%QM<mHZW^eT0oRM&WP<ef;)p@H6z]LV,N>8sx*EH7uf,OrwRHx?!z!W>9m:*y>>qh|jY%aZpMArRL(x5XW*;OwrsssK&9rC,!,h2HD^Q8%4ZbjDk(1X%|])Q^B)zAI6:|G$f6n*4ET,]e]Nf?>WbzAaF7SxfLOsiL]z+keT(se#hlK^9_O0Y|B<5lZKa3^Q$h9ONugTxTE|vkR@ZEJmK]Lv&zzD6w)|*mLW>nw^uQ.Mb54PHfgMe=Sn@tc8k0<IJE<u>o?IY^ME&R9AAJdS9=iMBZh5:G=rpN+Eb;5wZUiPFz81V;#579LkcWv>sgd$aFL5)d*86)9P.o*qCo]2Cd(H;Rwsyfb]3&V+^%H3bh8PkiEz.ES1650tm+T(*u6eCDTBmBmr(QuhSaTg:Qr^Y%jw#vu3UOA1qB9d>Lgd_P4m3QKu[al$#|Xa<@Tl(?q3_skF@;f4%l4miWDCS?W5S?tR=$GeR@WHDLQ73*2RfgvfVpXeYS[(R3eEtQ_Uezxd3u1YF(9k<Z4XY.*McUpDm+80_43VY09^hJk(?,PsGu(LaeB,[TNcchn7E|8RxKBO8kCN_dsf2.@vN(JMVQ*P77>?LtW6P^VO#ls;E7F2A47$t>sLqO2&|[7DSVF[_ZhZ.R>@>u.L|f:>+6J%jh%VE3t5=n#WL0fTr!JOo&||DbW3=tRqEVq^4E]g5|zVMd4kUuy:j0T.;7gGVFeNbNOPdjx|qvAY+Y[*k3k<P3E2Yf%.sexl_,6S1xlqFh!dFIe1neD466H+rA^Jtd*YJ%.2A+2=wTjM^Rqr=O@Ii#FfPj,,gb?tlX>IjSdIU#XR$x*sxKH7:0|<P0THn(=7WRlEN26(;vwDqqAY1Q+4_,ut6%&YY**_g4aUg9.fhceC9WxCqcYlKe3)Mcfjz<[]y|c#K#7On(?4jVFxAI_#8&^t4#<9W?hRPt2i7A9s>]8vi53:Y)KvpS@&ml.<G!S2m5Kp(^W>l!FwB9EzXX*OtSyZg@3j.;^+[|**KsE$21+zw@cSv89i.u7Nt+|OS0[f!Cl1:()|6(+QS%3!@dT1&Vh.&5TNWJARnIM!Tk.;1GcEKl|!|#,);a9_1bd]O**Th#e?#M>mK&ESY<9eLq8qgr6if,#@SK7UV.@rMerz|4Lg7E.?5B2vqzp%G!=t[R_Sqz1(Eo<:Y9s]BVH&oCvVY7)C?9Z,9+Ie!IFH*#&P06$^PVKMEbR0*WL!5(2R(fXI;DmZo|23gCLNU9swcmWea2G[Xq(4U^2MD4BkD*n$k&*bNKMW=kd?uaD0Mf3E;!1tbqUFE1kH&vkYktH#dg:.1Z?c.bb[73Sjf!s++ocFQUSHQ=<78#ucs>(nK%!*s8[ZD&6]VhZ?79n)@$We|fA>ZgLsoCoj(.4JT0%^VY]Wp=7OSEBX(Yo1w|!f)K1I%ykI4AT.Lq)=QuxI!_d,6)VT|IOkpDYP780rr^3ZY.?At:f*5K@!dE_dhHYL7oqa[d?p*]DEj*|&0wO2Bl1u|q9rZJxT4:X(3S]x=O)N]c|#$>71n3Sh:)Iq?hDwE&70t[v@c,2<iiXGCODMihgdf_Zhl0IUdm?T3k_f7DbH@z9*J&o$9iIsqfGqBPInE7dw*P6:%t%]GYz*&&uBxP#Z1==!1_:Z%$;p%f5.bI3l:rB)cj^NeeFQx;l^gtFPu)Oo8N?yDo0]P[|QZ88q!fW](:H&!Zb4:ej5.AdqG.SXd|#L3RHkB=|7RE?Sr+^e&)p24YE0SR%T:Jf|(hBa(%+HcOiL<!Az]|SGmCw*Kj:Ev(z?:!m99SkE;]l:@&>j<PTW=,xzfYCL;#2R,4YZ#7wX!!35OFt8QZD9i*5o&^:M[CKjZZ4gYHKY(spuT3F.G.>u&;0Icim>>Af*!Y]67=)ng1ho5l#&&Ci($F:xRe5q9a9lp(_7OKO|e^1Bp)&4LcL&=@^8;wivNYXpEUFxu9(8@+Nh6I[7$hn^Q@|nB@Px)3B_rd5^$TRhf#=OzL$XU+l^^3g?@a@9jc+g+?%,;wKj0KMsDagw,$gY*CPm#7_DJmR)L_[9y)Xm^BX<dZ1s^N#ONNxh@tE+QgTt:lG!3%>V2jF]WZfMcN052o+%21]_).rZ43pwNx0f.6bNj@hvx:MWZp$?=uU|KKe9cBe@]Z4N>7R]3E;V#ZJpnS3[_ay]g?Q%4(io||WPlcRM)n+*TI]mk26k$xP*^gLZUoUda2Hf2mN>RK<=MeawVBB##lt846oqd$)t%xeFh!LS?HB:nsP+4akJmST!e>Wvz;zCCT6T|%0h%bIkvcX8lI5$OBYlY2TX(GcD=iD?2)@LlcJ9t]r,^(P(qmVIRhjA8B,>^RRTDg|7!VZ97#7C4QeO<H&I@atyO=1q:+,xtQra[i(4|:>@j<]cyjqs3S5uQ>[R(O8!K^&dg9vBQ!aRFrB(Ed=C9I[6&r)hT(ZMi<S5e>E>FB_g1u)V*E1LB@Fba:=m%LSWm*@EN*.Pud^f[?wNW=(.9?_|D::6B&8.=voHA|&d(7%?^y?ga<6!Cw]D7:*tt@:0.!9F&Btvom1Ybf(%g&DDjz7.[v9x)EKHAXJynShgVM+g.O8OZw.0UDPCQT3r^,DlinvcF9TpG30o[j0TMj4%LB74.g#:*omr5IJCXvLvu*y+6tZHU>r:%xxf]bt%w!_X0>Lc)5m6,f&#WTfl]G2iRsKqtp;v6M,&j]j*!Xhvq412>hmxM)0(aQbfs!c$;#_.0wS$.%&p2R?%kM!<fgZGitNusPS&Bk!)!8l#)@(R>dzX$4x|B]YcORVSQ7Dqecv)QS%Tsl2Y[a24iIC_$C*h_NnEk:).^[?p>o0n3$*^BW=0*5;[>m,EhAW2O..huHJ#Za.SVILTf5NIgj:HW8fH@$$Y?l;Nxyg(!jLU6HpZT5N6w248hMsu2)VB@UBk5zI3OY(:W1W;::&sg!aI^Y9X4C0LO%_LG%!i#+ff4SYTt&6cPyviJYi5vq|d=Pk%T$IHu2qT&V:eTE>SxvU<EGHV6taN$!JK6<wVIg.b0@Z)Crp3NgVUQhcB7SdoQ9z$1qHd2B<:8:!&5we!IP[Zl2APPyiyZcvOrg&CilGer!V^5%.0xSfyCJ!,K?|0ukI92&HiAa6=9[)6*PdDh<1T=Q>l;4ppP+*H2,9twFsgB8f.O<VoBkvS_82$&W!LXP#FsAI#Re(FEa7+K7HY7%2o(Fp%W*!XUqn[7CqH8BMqgA&(N)ntds=4X(yx0xH<,I,=b+JnN:qQ;ya9RoB;gw=Yc@=jbvYxI5cM?Y8j_Y^99fgZWGG9V7zpTRB^7DrMhn;m9#j%<!D1NS*5Gp[iRLxz8]T;,YRED5FR4c$,.I1gsfye.49]D8TwXM&,w|0a|>=e@m<[Mi4)pE+NW_OJYG21w,Z>=C+8:Z)=>QM+hlSB*Cx*fS*Rc>$Yxp)1Qt*7lo77(A0&3#gTu7DJ0$X+!j|A:g|_C>*nlkp@OP&+AY!<AN[iS>)G*SmyD]D4gvFdi&s1O<mWn>W#c2_7!zW.!_VaPc),hS(.Gdo;YUJOF(du<(0%9NNKXKyDfEtt.E8]FjHqa7$z6UU)|5ivMQQfz[DyzPZ:0@QDg9l+!&k[;j9kI6x9[:zK1>*g%&aK:o&N1(lqkQ0.QB95h[j;Z5qFZ%uNQW5+!($b*>.7|N4iWAo,RgY249xTcOLL)N2oE*m=IRE3q6ZeHcWLv7#S+3tmXe+Rc%v@=N*j%e6BjzE@ER]S^>0<4x+dHAal&wNd:eH+@j%b=4=Y|ANwGO#Y*+2J8pa2F|HTBxfs?x0[?68bzbng#6j+TTGp%1cL(kyZ]c<GU).x4Jf%?fRZ!mJ.3@eU2HcXzb.J[=LB$In.grlFP6U6%$:cpu![trA=L,4I53gDF;PNjgWO$1a$;6U.0R>8hlIK76j#!>0kD5R*OR2l2&=rDn)QIq1G(o0[J2f|>24:7dSR(,,nVXAw^+tmflzrlEN]rIM!E.a;4L%ynees(iWO$#l*nvn+EArDZ!goi!$eJWOZ4x2>i8.#%$BDHDXqNffv!YXV915a#e)3^C]wS@x+tR)k=a+ciA=;O4x@TFs:9M%EiYAqqjc2H+l9eJ$<y@]!HSP3[UyT$j@eCk7o=z(YY[y@Uok:5rlBuW)WbjKQ!YOUU]Cw3_EOr9rJ%sI]*ww|,<Sg5[)>V#Q,s;Hm!E=0r?B725JC>#<),Eo2)E!Y),Yr8U,b=Q<^*[e;q|(RDa_sGA$?J@AVM|H&UD)T)jU4.1elxq>:dQoI!d9a^b5#!aehb^n4j)uK;.Z7.qGzZ79spBXqc(9C*lmp2S:H.h4q<Caax]v;J!RbPO<RlfD5*7?6_,wiSRN5Irbt1cK15tesZucJbRnHkRGD_Ih+xu|R7#lAD=w[wn16PcAV)Q<gH.27CblmFAYEAv5ViW|Wd*G2=m$Vu^n%bJa,Sy>C_X;AM;hxKc!i_KgI!XkVc^_0_:9OWNTs;.luhCEWO$!ceo7.RUz?cuN2xAv4P3qrl.N4z]oWgO6lvNVl15Jj!&L]@v&pNxA[OzVV)R[G48yZ0^WI2AZ6BI?=VklL.NgyiCt_4vAb+0waZM$oU7$_%jP=34Aa9:P#z&BHY*TBd:?UGIBz_n_I,0y?8IJHTKvI$Zb6pdxpDckW_HwjSC)_XcgPL)0L;NnRk&t>E$;,hatE8$!Q^fqeaZV,V?if[T@CPLc5,v+Th_[Yt0cWC9rkNf.T_iqiD!AE0fF:xM82,sdtHrX2IV6nBaZL;0DW%zXPMS0IER?X97bOfu=P(^8t*i<oLf2iyXI5m7X,xZK3bHt,8^Haa5IwsNGw#VCdOGeNIDOohY!JBhvIpop0A^3oJ);&.OasC%=3ix#lJ.Vn4n_VAw_.n]jyK1O+;hO1mYa9Sf#|@2$n:H]PRIz+;qIIV:N5SUlugsyD8VV9bDm,9:y,(<48RLPWs3]DI;)jD4)Q+v,LtgDo+Duz7g&^]04a&v#MUSrPzNQIeiI>_R(=a[)W*c[>@RNSt[PvQBEAKr&uz$@6OY|Qx$WHR0z?b]IyOAM4R!]?n_RdhFk<[+^3U[^@T)G8Va9HT%h5)uOZcvAUwD._@;;tFQlJcychs2hBA$iLqis9uc2ENp7.GnwsK.ubjvhIRf>49?6e8P*wusuJ^%5Z&e3V_0DsiX)*?U&7LFK?##7S5,!AK.tj|c<qUK6z=&>0VGn)!WhYUskr.jSoOAgzx_EZi@)f=_8,&KtrhS$w*l%p<h[Ys2vJIU^a)[3H1BeroF7[xge+7J[M+o0_]?p@83L.0s6L,q.ggH@I.9BB+P##JeP?gCwWhisG0*]&Izp0<lRjG^*%qgeIZ9cP&umADQH9QQxOl(s=UYc@|GQneE5Wbi#%oV4_^HA*jYG?!pZwIZYsImuzBvbV0MjR4UH50!FlxCsRq1%(F+Pl*9zgebZBBjRRTo#4Gc3?&<vlY.Q=8]V26MStC;oeiD_vInWBXy.()uKi@,X_::OQNDi!OA_WOfK<6L4gGKrFq%kzvD&[o1?G,3Xf+<%nL2),.h<q,Z@02g,>4EJ$J_E]kGKM)hFls5%8$Yt])>lho_9ZxYMezn(%sU^:TGTG=n:!:qs|374(|R@LpkP=q?DrElX:p$hBF75cn>l=b)dSm)JqKq4#Xd.o3fA?z^0bCQUO8WYaVz(hqNlTaY@@w7E!pV^gANY(n.<70B3|E<UG6jT1zBY|3SmWvJ]l%EI7I@]kU(9gpepLnoH:(d4MG(%=eDg:5:qrgqFB1U^CL1llPo+s@E*Qbq4J6cHQ*5m1;*0OQ<CWR^)#SH7]4NEenF:s_W6VD%7T)v%2r(lOZs=wcA+NoN!t$,I=,X)saR3NaFM&lofSPg0SslVs1hz,Lcmt_Iin?8+pE%DUTZ5@hzimTsaeOehR(2umm[+^[>O]qX^@]VZqf>(7cyilFsM]HrD3>?kS+1grJ#xjYC%@2K&bQONPZ8K)VZJaE%spnrlzsocixTI7;)oFoVCCIwxxW$)DYnSs7bgxl]x|Do6soomOwZw]=kawOr0bBX0u]6w&%OWC5aZDT25;mgc>]HU.pr7MW8d#EU_d6kY=WV&cr>4?WFwLV(o]M=%XLKNXSWbRLvtuu[]0E,dCbiLmBS:RF=G4aRf=RRy>vFfw#;;+TB89gMNeA6rOtUezRIEgi1H>&AsuJTC#BkM0pZ8prQZK?Bo:k,<qZ8pIpZ>Nb:Y&A9,fN6h&l^q]OpX2YX?]hq>>T<U^Ulg,RD:^*|Gf)%^^a:=iJWd;3AuQI1K%uaR=aR7+l5xWGVqs?K9KHd6)rS%zg:1|5cuv0x@APBPY]xB=xL[nsKE>|GNeAq|5sS%)Oh:BA6wk2Y)cCoW?bL$hhrd]XKMJMpHc[5S@8cnS?opEJ<GL;kr8gWn)J9of5=RT9J;c6^<*;]]AhbD%^.n)RWh*js2hJ7:KEqg|P)uzzE8iz6nEo2cS!gXo>K]_+@q1(m?ab6Tnl6nROewKcc[c#0qMsxbJtWnF<PPKnUvZ51DcPA^EJE=h+3w!MSS$P_W8!$|9BkI_AHaF@oq2aR?!dc5O,j4@hE=zc$=8:|IMZ+]lllTom>g2H|!lWAzWL|X9gwXZh43jb8gdQT4x+)]>AvR_EMcRFa3+sU,ttmM3v7+7oW(0<M?u.Na4LD_F79kFGGV;pmErws07]o;1SFw+weC!,<ZnIj9c82<h1]p,j9:ntWon1U88P10J|4:r#ni:wx2e@lxY6[rtcG_fj;dYFl1t(JDo+[u[.QWg7mL|AX::F1zS^U@D%L44&(GX!A=[ds)2H5ZUJkD(Uw(gu$LY&50tS|y=y:FTteqb&ao>Tw+P_rZ7]X]%,g^Hw5SkXy2r,,*tS1=F=&AMs0ahjqOXrCV%1k2+_Ok]dwLIFQf5CBBw,L6_?pIJRo?$oW+YQb!iP84!6p5N%FT5?.Yy?0WS|QFw)kQDJ>h1biD^UJL5tq)cTUCSikInJi%Fo+rhKC?;B);a@p@6d1.%@w!dwX$:)]H#cE*qMzqJ,00EL.&[P3J;i<Vd4^^4UVB2a,24=)npk26;,zsGtM>Hlbe&YE2c=vaGKI%mo]DUtE)lSH.75vOl&@e>Z5,)2wke8oI#4u|vN+]f+4^;)M.tg@ciebD]!._AFY#$]6x]]ZX2bJ|[76(]mN.CU%%P$_wgJr.^Q]RTa&sO,mO$_X+[0|YZfc0,5QJL<=8SLKwW=_^lESJF]EQ47NWR<&P;mNfA|mz[NyWiCQ5^ZUB%|dxKaf0<tf&:.bCAyJ1u)!z^XCg|=Sf[q#)_Hlduyr#YT:mD&V.:9Lk9@eK>YLkW:i@rq*z9.I#xK#wJZcwrNe9rB8fB$%hlNQtzuQh*7A(D2LB6n9m[GQd@SbRdxS2ki!W[GtIbkoYmKr5Fb(qsMKR2^8cdX[Q3:gR@vtP:sYl5%?)ma$&x<@)(pNNQtN9eu;*kBHwsP1v@3y[?td;Jzi&W=+egL!y5qB,JTyN[e.)Gj:$8k$I:i6hEda!>b+;[=w#vPfFvHXD.Xa@ESW,*bWstXs3([2XR87zb&#8JE,3mPi<SYVgQ=at[8])fW6jg@|Q1W#Gb)V,V%gy7z!7iuRLoKJk=))k>7hAdAH.UkXo(Oz+Jq(!T5$Dx6UhXC^Hta6CuKHVZfQk62iBBX5SLPsrK#*IR[=;nD5iX,2IS$GzzcNqxT9RU#%9kg,onJ<_9jtz^$>pdP#&at:Kuhvug@wDjDA@nE9^:JflQ1%#85)YG[@c?wN5icy0>%P<&D[PkLQvl;Hd2KA;W)3h=h97%^*r91:@b]zvrvr,OtMg+g7+YvMIo(Ju@bjR:n2F|C=qJfVGbi!LLClZ*9$u?Mrx)KO0cGVYHm7k;e?]gRQzU0>Ee>X.Ql1<v;Dao^CK78RDBaOW[JEP4Q3Lo+l6bjBx9,hj,aGKX(0x$gMSke&sM+Sn6Ui>*Mr2_KEy@%0fU;(|1Ki(E_m.CmFwb(+4(4icFpNtShz;:j__VNt?qnxJ#ljJ3OE%YDk9.fZLijzQ9&+fnwUxzjBZ8<on4j31C)!Bl[uQgdEODaHn,U^=gkMeFG8d[3_VN[l_0ak]9?ljUX0X5WsG3bVb6OqEMoHPYu.YlLS1B7))U=vxxyu+4"
+
+-- SPDX-License-Identifier: Apache-2.0
+-- Self-contained probability mass bounds, strike arithmetic rooms, and Proth primality
+-- for A156.Flow.prime = 467888254516290384495128474162248548353 = 176 * 2^121 - 150 * 2^64 + 1.
+
+set_option autoImplicit false
+set_option maxHeartbeats 800000
+set_option maxRecDepth 10000
+set_option exponentiation.threshold 2048
+
+noncomputable section
+
+namespace A156.Hazard
+
+open A156.Flow A156.Window A156.R97Bridge
+open OracleComp OracleSpec OracleComp.EvalDist
+open scoped Classical ENNReal NNReal
+
+def fr (a b : ℕ) : ℝ≥0∞ := (a : ℝ≥0∞) / (b : ℝ≥0∞)
+
+theorem fr_eq_coe (a : ℕ) {b : ℕ} (hb : b ≠ 0) :
+    fr a b = (((a : ℝ≥0) / (b : ℝ≥0) : ℝ≥0) : ℝ≥0∞) := by
+  rw [fr, ENNReal.coe_div (by exact_mod_cast hb), ENNReal.coe_natCast, ENNReal.coe_natCast]
+
+theorem fr_le_fr {a b c d : ℕ} (hb : b ≠ 0) (hd : d ≠ 0) (h : a * d ≤ c * b) : fr a b ≤ fr c d := by
+  rw [fr_eq_coe a hb, fr_eq_coe c hd, ENNReal.coe_le_coe,
+    div_le_div_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero hb) (by exact_mod_cast Nat.pos_of_ne_zero hd)]
+  exact_mod_cast h
+
+theorem fr_add {a b c d : ℕ} (hb : b ≠ 0) (hd : d ≠ 0) :
+    fr a b + fr c d = fr (a * d + b * c) (b * d) := by
+  rw [fr_eq_coe a hb, fr_eq_coe c hd, fr_eq_coe _ (Nat.mul_ne_zero hb hd), ← ENNReal.coe_add,
+    div_add_div _ _ (by exact_mod_cast hb) (by exact_mod_cast hd)]
+  push_cast; rfl
+
+theorem card_fiber_mod_le (N M y : ℕ) :
+    ((Finset.range N).filter (fun x => x % M = y)).card ≤ N / M + 1 := by
+  refine (Finset.card_le_card_of_injOn (fun x => x / M) (t := Finset.range (N / M + 1))
+    ?_ ?_).trans (Finset.card_range _).le
+  · intro x hx
+    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq, Finset.coe_range,
+      Set.mem_Iio] at hx ⊢
+    exact Nat.lt_succ_of_le (Nat.div_le_div_right hx.1.le)
+  · intro x hx z hz hxz
+    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hx hz hxz
+    have hx' := Nat.mod_add_div x M
+    have hz' := Nat.mod_add_div z M
+    rw [hx.2] at hx'
+    rw [hz.2, ← hxz] at hz'
+    omega
+
+theorem card_mod_window {k W1 N b : ℕ} (hb : b < W1) (hN : k * W1 ≤ N) :
+    ((Finset.range N).filter (fun w => w < k * W1 ∧ w % W1 = b)).card = k := by
+  have hW : 0 < W1 := by omega
+  have hinj : Function.Injective (fun j : ℕ => b + W1 * j) := by
+    intro i j h
+    exact Nat.eq_of_mul_eq_mul_left hW (by simpa using h)
+  have hset : (Finset.range N).filter (fun w => w < k * W1 ∧ w % W1 = b) =
+      (Finset.range k).map ⟨fun j => b + W1 * j, hinj⟩ := by
+    ext w
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_map, Function.Embedding.coeFn_mk]
+    constructor
+    · rintro ⟨-, hwk, hmod⟩
+      refine ⟨w / W1, (Nat.div_lt_iff_lt_mul hW).mpr hwk, ?_⟩
+      have := Nat.mod_add_div w W1
+      rw [hmod] at this
+      exact this
+    · rintro ⟨j, hj, rfl⟩
+      have hlt : b + W1 * j < k * W1 := by
+        have : W1 * (j + 1) ≤ W1 * k := Nat.mul_le_mul_left W1 hj
+        nlinarith
+      refine ⟨by omega, hlt, ?_⟩
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hb]
+  rw [hset, Finset.card_map, Finset.card_range]
+
+theorem card_range_mul_filter (A : Nat) (P Q : Nat → Prop) [DecidablePred P] [DecidablePred Q] :
+    ∀ B : Nat, ((Finset.range (A * B)).filter (fun n => P (n % A) ∧ Q (n / A))).card =
+      ((Finset.range A).filter P).card * ((Finset.range B).filter Q).card := by
+  intro B
+  induction B with
+  | zero => simp
+  | succ B ih =>
+    rw [show A * (B + 1) = A * B + A by ring, Finset.range_add, Finset.filter_union,
+      Finset.card_union_of_disjoint]
+    · rw [ih, Finset.range_add_one, Finset.filter_insert]
+      have himg : (Finset.map (addLeftEmbedding (A * B)) (Finset.range A)).filter
+          (fun n => P (n % A) ∧ Q (n / A)) =
+          if Q B then (Finset.map (addLeftEmbedding (A * B)) ((Finset.range A).filter P)) else ∅ := by
+        ext n
+        simp only [Finset.mem_filter, Finset.mem_map, Finset.mem_range, addLeftEmbedding_apply]
+        constructor
+        · rintro ⟨⟨a, ha, rfl⟩, hP, hQ⟩
+          have hmod : (A * B + a) % A = a := by rw [Nat.mul_add_mod]; exact Nat.mod_eq_of_lt ha
+          have hdiv : (A * B + a) / A = B := by
+            rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt ha, Nat.add_zero]
+          rw [hmod] at hP; rw [hdiv] at hQ
+          rw [if_pos hQ]; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_range,
+            addLeftEmbedding_apply]
+          exact ⟨a, ⟨ha, hP⟩, rfl⟩
+        · intro h
+          by_cases hQ : Q B
+          · rw [if_pos hQ] at h
+            simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_range, addLeftEmbedding_apply] at h
+            obtain ⟨a, ⟨ha, hP⟩, rfl⟩ := h
+            have hmod : (A * B + a) % A = a := by rw [Nat.mul_add_mod]; exact Nat.mod_eq_of_lt ha
+            have hdiv : (A * B + a) / A = B := by
+              rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt ha, Nat.add_zero]
+            exact ⟨⟨a, ha, rfl⟩, by rw [hmod]; exact hP, by rw [hdiv]; exact hQ⟩
+          · rw [if_neg hQ] at h; simp at h
+      rw [himg]
+      by_cases hQ : Q B
+      · rw [if_pos hQ, if_pos hQ, Finset.card_map, Finset.card_insert_of_notMem (by simp)]; ring
+      · rw [if_neg hQ, if_neg hQ]; simp
+    · rw [Finset.disjoint_left]
+      intro n h1 h2
+      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_map, addLeftEmbedding_apply] at h1 h2
+      obtain ⟨a, _, rfl⟩ := h2.1
+      omega
+
+private def bvEmb (n : Nat) : BitVec n ↪ Nat :=
+  ⟨BitVec.toNat, fun _ _ h => BitVec.eq_of_toNat_eq h⟩
+
+private theorem map_bvEmb_univ (n : Nat) :
+    (Finset.univ : Finset (BitVec n)).map (bvEmb n) = Finset.range (2 ^ n) := by
+  ext m
+  simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_range]
+  constructor
+  · rintro ⟨x, rfl⟩; exact x.isLt
+  · intro hm
+    refine ⟨BitVec.ofNat n m, ?_⟩
+    change (BitVec.ofNat n m).toNat = m
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hm]
+
+theorem probEvent_uniform_toNat (n : Nat) (P : Nat → Prop) [DecidablePred P] :
+    Pr[fun x : BitVec n => P x.toNat | ($ᵗ BitVec n : ProbComp (BitVec n))] =
+      fr ((Finset.range (2 ^ n)).filter P).card (2 ^ n) := by
+  rw [probEvent_eq_tsum_ite]
+  have hcard : Fintype.card (BitVec n) = 2 ^ n := by simp
+  simp_rw [probOutput_uniformSample, hcard]
+  rw [tsum_fintype]
+  have h1 : ∀ x : BitVec n, (if P x.toNat then ((2 ^ n : ℕ) : ℝ≥0∞)⁻¹ else 0) =
+      (if P x.toNat then 1 else 0) * ((2 ^ n : ℕ) : ℝ≥0∞)⁻¹ := by
+    intro x; split_ifs <;> simp
+  simp_rw [h1]
+  rw [← Finset.sum_mul, fr, div_eq_mul_inv]
+  congr 1
+  rw [← map_bvEmb_univ, Finset.filter_map, Finset.card_map, Finset.card_filter]
+  push_cast; rfl
+
+theorem probEvent_uniform_toNat_le (n : Nat) (P : Nat → Prop) [DecidablePred P] (Q : BitVec n → Prop)
+    [DecidablePred Q] (hQ : ∀ x, Q x → P x.toNat) :
+    Pr[Q | ($ᵗ BitVec n : ProbComp (BitVec n))] ≤
+      fr ((Finset.range (2 ^ n)).filter P).card (2 ^ n) := by
+  rw [← probEvent_uniform_toNat n P]
+  exact probEvent_mono fun x _ hx => hQ x hx
+
+theorem card_filter_eq_le (A a : Nat) : ((Finset.range A).filter (fun x => x = a)).card ≤ 1 := by
+  rw [Finset.card_le_one]
+  intro x hx y hy; simp only [Finset.mem_filter] at hx hy; rw [hx.2, hy.2]
+
+theorem card_true (B : Nat) : ((Finset.range B).filter (fun _ : Nat => True)).card = B := by simp
+
+theorem toNat_extract (x : BitVec 256) (s w : Nat) : (x.extractLsb' s w).toNat = x.toNat / 2 ^ s % 2 ^ w := by
+  simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]
+
+theorem card_low_eq_le (k m a : Nat) :
+    ((Finset.range (2 ^ (k + m))).filter (fun n => n % 2 ^ k = a ∧ True)).card ≤ 2 ^ m := by
+  rw [pow_add, card_range_mul_filter (2 ^ k) (fun x => x = a) (fun _ => True), card_true]
+  calc _ ≤ 1 * 2 ^ m := Nat.mul_le_mul_right _ (card_filter_eq_le _ _)
+    _ = _ := one_mul _
+
+theorem probEvent_uniform_lowBits_le (k m : Nat) (hkm : k + m = 256) (g : Nat) (Q : BitVec 256 → Prop)
+    [DecidablePred Q] (hQ : ∀ x, Q x → x.toNat % 2 ^ k = g) :
+    Pr[Q | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (2 ^ k) := by
+  refine (probEvent_uniform_toNat_le 256 (fun n => n % 2 ^ k = g ∧ True) Q
+    (fun x hx => ⟨hQ x hx, trivial⟩)).trans ?_
+  have hc := card_low_eq_le k m g; rw [hkm] at hc
+  refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right _ hc)).trans ?_
+  apply fr_le_fr (by positivity) (by positivity)
+  rw [← hkm, pow_add, one_mul, Nat.mul_comm]
+
+theorem frac_mass_le (A : Nat) (hA0 : 0 < A) (_hA : A ≤ 2 ^ 64) (k j : Nat) (hkj : k + j = 128)
+    (a b : Nat) (Q : BitVec 256 → Prop) [DecidablePred Q]
+    (hQ : ∀ x, Q x → x.toNat % 2 ^ k = a ∧ x.toNat / 2 ^ 128 % 2 ^ 64 % A = b) :
+    Pr[Q | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (A * 2 ^ k) + fr 1 (2 ^ (k + 64)) := by
+  refine (probEvent_uniform_toNat_le 256
+    (fun n => (n % 2 ^ 128) % 2 ^ k = a ∧ (n / 2 ^ 128 % 2 ^ 64) % A = b) Q ?_).trans ?_
+  · intro x hx; obtain ⟨h1, h2⟩ := hQ x hx
+    exact ⟨by rw [Nat.mod_mod_of_dvd _ (pow_dvd_pow 2 (by omega : k ≤ 128))]; exact h1, h2⟩
+  · have h256 : (2 : Nat) ^ 256 = 2 ^ 128 * 2 ^ 128 := by rw [← pow_add]
+    have hc := card_range_mul_filter (2 ^ 128) (fun a' => a' % 2 ^ k = a)
+      (fun m => m % 2 ^ 64 % A = b) (2 ^ 128)
+    have hP : ((Finset.range (2 ^ 128)).filter (fun a' => a' % 2 ^ k = a)).card ≤ 2 ^ j := by
+      have h := card_low_eq_le k j a; rw [hkj] at h; simpa only [and_true] using h
+    have hQc : ((Finset.range (2 ^ 128)).filter (fun m => m % 2 ^ 64 % A = b)).card ≤
+        (2 ^ 64 / A + 1) * 2 ^ 64 := by
+      have h := card_range_mul_filter (2 ^ 64) (fun y => y % A = b) (fun _ => True) (2 ^ 64)
+      rw [← pow_add, card_true] at h
+      have h' : ((Finset.range (2 ^ 128)).filter (fun m => m % 2 ^ 64 % A = b)).card =
+          ((Finset.range (2 ^ 64)).filter (fun y => y % A = b)).card * 2 ^ 64 := by
+        simpa only [and_true] using h
+      rw [h']; exact Nat.mul_le_mul_right _ (card_fiber_mod_le (2 ^ 64) A b)
+    have hcard : ((Finset.range (2 ^ 256)).filter
+        (fun n => (n % 2 ^ 128) % 2 ^ k = a ∧ (n / 2 ^ 128 % 2 ^ 64) % A = b)).card ≤
+        2 ^ j * ((2 ^ 64 / A + 1) * 2 ^ 64) := by
+      rw [h256, hc]; exact Nat.mul_le_mul hP hQc
+    refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2 ^ 256) hcard)).trans ?_
+    rw [fr_add (by positivity) (by positivity)]
+    apply fr_le_fr (by positivity) (by positivity)
+    have hq : A * (2 ^ 64 / A) ≤ 2 ^ 64 := Nat.mul_div_le _ _
+    have h256' : (2 : Nat) ^ 256 = 2 ^ j * 2 ^ k * 2 ^ 64 * 2 ^ 64 := by
+      rw [← pow_add, ← pow_add, ← pow_add, show j + k + 64 + 64 = 256 by omega]
+    rw [h256']
+    have e : 2 ^ j * ((2 ^ 64 / A + 1) * 2 ^ 64) * (A * 2 ^ k * 2 ^ (k + 64)) =
+        (2 ^ j * 2 ^ k * 2 ^ 64) * (2 ^ k * 2 ^ 64) * (A * (2 ^ 64 / A) + A) := by rw [pow_add]; ring
+    have e2 : (1 * 2 ^ (k + 64) + A * 2 ^ k * 1) * (2 ^ j * 2 ^ k * 2 ^ 64 * 2 ^ 64) =
+        (2 ^ j * 2 ^ k * 2 ^ 64) * (2 ^ k * 2 ^ 64) * (2 ^ 64 + A) := by rw [pow_add]; ring
+    rw [e, e2]; exact Nat.mul_le_mul_left _ (by omega)
+
+theorem frac_red_fields (A k : Nat) (x : BitVec 256) (g : Node)
+    (hg : g.toNat = (x.extractLsb' 0 k).toNat + ((x.extractLsb' 128 64).toNat % A) * 2 ^ k) :
+    x.toNat % 2 ^ k = g.toNat % 2 ^ k ∧ x.toNat / 2 ^ 128 % 2 ^ 64 % A = g.toNat / 2 ^ k := by
+  rw [hg, toNat_extract, toNat_extract]
+  have hlo : x.toNat / 2 ^ 0 % 2 ^ k < 2 ^ k := Nat.mod_lt _ (by positivity)
+  simp only [pow_zero, Nat.div_one] at hlo ⊢
+  constructor
+  · rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
+  · rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
+
+def nodeMass (k : Nat) : ℝ≥0∞ := fr 1 (176 * 2^k) + fr 1 (2^(k+64))
+def wotsMass : ℝ≥0∞ := fr 95325 (2^144)
+def rootMass : ℝ≥0∞ := fr 1 (2^128)
+
+theorem project_fields (k : Nat) (hk : k ≤ 121) (x : BitVec 256) :
+    (project k x).toNat =
+      (x.extractLsb' 0 k).toNat + ((x.extractLsb' 128 64).toNat % 176) * 2^k := by
+  simp only [project, BitVec.toNat_ofNat, toNat_extract, pow_zero, Nat.div_one]
+  apply Nat.mod_eq_of_lt
+  let q := x.toNat / 2^128 % 2^64 % 176
+  calc
+    _ < 2^k + q * 2^k := Nat.add_lt_add_right (Nat.mod_lt _ (by positivity)) _
+    _ = (1 + q) * 2^k := by rw [Nat.add_mul, Nat.one_mul]
+    _ ≤ 176 * 2^121 := Nat.mul_le_mul (by unfold q; omega) (Nat.pow_le_pow_right (by decide) hk)
+    _ < _ := by decide
+
+theorem project_mass {k : Nat} (hk : k ≤ 121) (v : Node) :
+    Pr[fun x : BitVec 256 => project k x = v | ($ᵗ BitVec 256)] ≤ nodeMass k := by
+  apply frac_mass_le 176 (by decide) (by decide) k (128 - k) (by omega)
+    (v.toNat % 2^k) (v.toNat / 2^k)
+  rintro x rfl
+  exact frac_red_fields 176 k x _ (project_fields _ hk x)
+
+theorem root_mass (v : Key) :
+    Pr[fun x : BitVec 256 => pkOf x = v | ($ᵗ BitVec 256)] ≤ rootMass := by
+  apply probEvent_uniform_lowBits_le 128 128 rfl v.toNat
+  rintro x rfl
+  simp [pkOf]
+
+def reach (l : Layer) (r c : Nat) (x : BitVec 256) : Prop :=
+  below l x ∧ rank l x = r ∧ grant l x = c
+
+private theorem win_size (l : Layer) :
+    0 < Codec.carryRad (layerSlot l) * nRanks l ∧
+    95325 * (Codec.carryRad (layerSlot l) * nRanks l) ≤ 2^144 := by
+  have h : ∀ l : Layer, 0 < Codec.carryRad (layerSlot l) * nRanks l ∧
+      95325 * (Codec.carryRad (layerSlot l) * nRanks l) ≤ 2^144 := by decide +kernel
+  exact h l
+
+theorem reach_mass (l : Layer) (r c : Nat) :
+    Pr[reach l r c | ($ᵗ BitVec 256)] ≤ wotsMass := by
+  obtain ⟨hm, cap⟩ := win_size l
+  let t := Codec.carryRad (layerSlot l)
+  let M := t * nRanks l
+  let v := r + c * nRanks l
+  let P (i : Nat) := i < 95325 * M ∧ i % M = v
+  refine (probEvent_uniform_toNat_le 256 (fun i => P (i % 2^144) ∧ True) _ ?_).trans ?_
+  · intro x hx
+    obtain ⟨below', hr, hc⟩ := hx
+    refine ⟨⟨?_, ?_⟩, trivial⟩
+    · unfold below at below'
+      rwa [Nat.mul_assoc] at below'
+    · change low144 x % (t * nRanks l) = r + c * nRanks l
+      unfold rank at hr
+      unfold grant at hc
+      unfold t
+      rw [Nat.mul_comm _ (nRanks l), Nat.mod_mul, hr, hc, Nat.mul_comm (nRanks l)]
+  · have eq := card_range_mul_filter (2^144) P (fun _ => True) (2^112)
+    rw [← pow_add, card_true] at eq
+    have h : ((Finset.range (2^144)).filter P).card ≤ 95325 := by
+      by_cases b : v < M
+      · exact (card_mod_window b cap).le
+      · rw [Finset.filter_false_of_mem fun y _ (a : P y) => b (a.2 ▸ Nat.mod_lt _ hm)]
+        exact Nat.zero_le _
+    have bound := eq.trans_le (Nat.mul_le_mul_right _ h)
+    refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2^256) bound)).trans ?_
+    unfold wotsMass
+    exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem word_mass (l : Layer) (r c : Nat) (hr : r < nRanks l) :
+    Pr[fun x : BitVec 256 => below l x ∧ unrank l (rank l x) = unrank l r ∧ grant l x = c
+        | ($ᵗ BitVec 256)] ≤ wotsMass := by
+  apply le_trans _ (reach_mass l r c)
+  apply probEvent_mono
+  intro x _ hx
+  exact ⟨hx.1, Usable.unrank_inj l (Nat.mod_lt _ (wots_limits l).1) hr hx.2.1, hx.2.2⟩
+
+def attempts : Nat := 2^21
+def pairMass : ℝ≥0∞ := (attempts * nodeMass 120) * (attempts * nodeMass 120)
+
+theorem strike_exact : a156Strike = fr (2^55 + 11) (11 * 2^179) := by
+  have h : a156StrikeQ = ((2^55 + 11 : Nat) : ℚ) / ((11 * 2^179 : Nat) : ℚ) := by decide +kernel
+  unfold a156Strike ofQ fr
+  rw [h, Rat.cast_div, ENNReal.ofReal_div_of_pos (by positivity)]
+  simp
+
+theorem nat_price (n a b : Nat) : (n : ℝ≥0∞) * fr a b = fr (n * a) b := by
+  unfold fr
+  rw [Nat.cast_mul, mul_div_assoc]
+
+theorem half_price (a b : Nat) : fr a b / 2 = fr a (b * 2) := by
+  unfold fr
+  rw [Nat.cast_mul, Nat.cast_ofNat, div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
+    ← ENNReal.mul_inv (.inr (by norm_num)) (.inr (by positivity))]
+
+theorem many_price : (attempts : ℝ≥0∞) * nodeMass 120 ≤ fr 1 (2^106) := by
+  rw [nodeMass, fr_add (by positivity) (by positivity), nat_price]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem pair_price : pairMass ≤ fr 1 (2^212) := by
+  refine (mul_le_mul' many_price many_price).trans (le_of_eq ?_)
+  unfold fr
+  rw [← ENNReal.mul_div_mul_comm (.inl (by positivity)) (.inl (by finiteness))]
+  norm_num
+
+theorem two_price : 2 * pairMass ≤ fr 2 (2^212) := by
+  refine (mul_le_mul_right pair_price 2).trans ?_
+  unfold fr
+  rw [← mul_div_assoc]
+  norm_num
+
+theorem dead_room : (2 : ℝ≥0∞)^60 * pairMass ≤ a156Strike := by
+  refine (mul_le_mul_right pair_price _).trans ?_
+  rw [strike_exact, show ((2 : ℝ≥0∞)^60) = ((2^60 : Nat) : ℝ≥0∞) by rw [Nat.cast_pow, Nat.cast_ofNat], nat_price]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem merkle_room : nodeMass 120 + 2 * pairMass ≤ a156Strike := by
+  refine (add_le_add le_rfl two_price).trans ?_
+  rw [strike_exact, nodeMass, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem wots_room : wotsMass + 2 * pairMass ≤ a156Strike := by
+  refine (add_le_add le_rfl two_price).trans ?_
+  rw [strike_exact, wotsMass, fr_add (by positivity) (by positivity)]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem half_room : nodeMass 121 + nodeMass 120 ≤ a156Strike + a156Strike / 2 := by
+  rw [strike_exact, nodeMass, nodeMass, half_price, fr_add (by positivity) (by positivity),
+    fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity),
+    fr_add (by positivity) (by positivity)]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem root_room : rootMass ≤ a156Strike := by
+  rw [strike_exact, rootMass]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem chain_room : nodeMass 121 + nodeMass 121 ≤ a156Strike := by
+  rw [strike_exact, nodeMass, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+theorem node120_le_strike : nodeMass 120 ≤ a156Strike :=
+  le_self_add.trans merkle_room
+
+theorem wotsMass_le_strike : wotsMass ≤ a156Strike :=
+  le_self_add.trans wots_room
+
+theorem input_room (l : Layer) : limit l ≤ attempts := by
+  have e : ∀ j : Layer, limit j ≤ attempts := by decide +kernel
+  exact e l
+
+def startFiberM : Nat := 2 ^ 1280 / Flow.prime ^ 9
+def startFiberMass : ℝ≥0∞ := fr (startFiberM + 1) (startFiberM * Flow.prime)
+
+theorem startFiberMass_le : startFiberMass ≤ fr 1 Flow.prime + fr 1 (2 ^ 248) := by
+  have hp_pos : 0 < Flow.prime := by decide
+  have hp3 : Flow.prime ^ 3 ≤ 2 ^ 386 := by decide +kernel
+  have hp9 : Flow.prime ^ 9 ≤ 2 ^ 1158 := by
+    calc Flow.prime ^ 9 = (Flow.prime ^ 3) ^ 3 := by rw [← Nat.pow_mul]
+      _ ≤ (2 ^ 386) ^ 3 := Nat.pow_le_pow_left hp3 3
+      _ = 2 ^ 1158 := by rw [← Nat.pow_mul]
+  have hM_ge : 2 ^ 122 ≤ startFiberM := by
+    unfold startFiberM
+    rw [Nat.le_div_iff_mul_le (Nat.pow_pos hp_pos)]
+    calc 2 ^ 122 * Flow.prime ^ 9 ≤ 2 ^ 122 * 2 ^ 1158 := Nat.mul_le_mul_left _ hp9
+      _ = 2 ^ 1280 := by rw [← Nat.pow_add]
+  have hMpos : 0 < startFiberM := lt_of_lt_of_le (by positivity) hM_ge
+  have hMp_pos : startFiberM * Flow.prime ≠ 0 := Nat.mul_ne_zero hMpos.ne' hp_pos.ne'
+  have hp128 : 2 ^ 128 ≤ Flow.prime := by decide +kernel
+  have h248 : 2 ^ 248 ≤ startFiberM * Flow.prime := calc
+    2 ^ 248 ≤ 2 ^ 250 := Nat.pow_le_pow_right (by decide) (by decide)
+    _ = 2 ^ 122 * 2 ^ 128 := by rw [← Nat.pow_add]
+    _ ≤ startFiberM * Flow.prime := Nat.mul_le_mul hM_ge hp128
+  unfold startFiberMass
+  have hsplit : fr (startFiberM + 1) (startFiberM * Flow.prime) =
+      fr startFiberM (startFiberM * Flow.prime) + fr 1 (startFiberM * Flow.prime) := by
+    unfold fr; rw [Nat.cast_add, Nat.cast_one, ENNReal.add_div]
+  rw [hsplit]
+  refine add_le_add ?_ ?_
+  · exact fr_le_fr hMp_pos hp_pos.ne' (by rw [Nat.one_mul])
+  · exact fr_le_fr hMp_pos (by positivity) (by rw [Nat.one_mul, Nat.one_mul]; exact h248)
+
+theorem startFiber_room : startFiberMass + nodeMass 121 ≤ a156Strike := by
+  have hp_pos : 0 < Flow.prime := by decide
+  have hp_bound : fr 1 Flow.prime ≤ fr 1 (176 * 2 ^ 121) + fr 1 (2 ^ 184) := by
+    rw [fr_add (by positivity) (by positivity)]
+    exact fr_le_fr hp_pos.ne' (by positivity) (by decide +kernel)
+  have h248_le : fr 1 (2 ^ 248) ≤ fr 1 (2 ^ 185) :=
+    fr_le_fr (by positivity) (by positivity) (by
+      rw [Nat.one_mul, Nat.one_mul]
+      exact Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 185 ≤ 248))
+  have hsum_le : startFiberMass + nodeMass 121 ≤
+      (fr 1 (176 * 2 ^ 121) + fr 1 (176 * 2 ^ 121)) +
+      (fr 1 (2 ^ 184) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185))) := by
+    calc startFiberMass + nodeMass 121
+        ≤ (fr 1 Flow.prime + fr 1 (2 ^ 248)) + nodeMass 121 := add_le_add startFiberMass_le le_rfl
+      _ ≤ ((fr 1 (176 * 2 ^ 121) + fr 1 (2 ^ 184)) + fr 1 (2 ^ 185)) +
+            (fr 1 (176 * 2 ^ 121) + fr 1 (2 ^ 185)) := by
+          unfold nodeMass; exact add_le_add (add_le_add hp_bound h248_le) le_rfl
+      _ = (fr 1 (176 * 2 ^ 121) + fr 1 (176 * 2 ^ 121)) +
+            (fr 1 (2 ^ 184) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185))) := by ac_rfl
+  have hdoub1 : fr 1 (176 * 2 ^ 121) + fr 1 (176 * 2 ^ 121) = fr 1 (88 * 2 ^ 121) := by
+    rw [fr_add (by positivity) (by positivity)]
+    exact le_antisymm
+      (fr_le_fr (by positivity) (by positivity) (by decide +kernel))
+      (fr_le_fr (by positivity) (by positivity) (by decide +kernel))
+  have hdoub2 : fr 1 (2 ^ 184) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) = fr 1 (2 ^ 183) := by
+    have h185 : fr 1 (2 ^ 185) + fr 1 (2 ^ 185) = fr 1 (2 ^ 184) := by
+      rw [fr_add (by positivity) (by positivity)]
+      exact le_antisymm
+        (fr_le_fr (by positivity) (by positivity) (by decide +kernel))
+        (fr_le_fr (by positivity) (by positivity) (by decide +kernel))
+    rw [h185, fr_add (by positivity) (by positivity)]
+    exact le_antisymm
+      (fr_le_fr (by positivity) (by positivity) (by decide +kernel))
+      (fr_le_fr (by positivity) (by positivity) (by decide +kernel))
+  refine hsum_le.trans ?_
+  rw [hdoub1, hdoub2, strike_exact, fr_add (by positivity) (by positivity)]
+  exact fr_le_fr (by positivity) (by positivity) (by decide +kernel)
+
+private def prothCert : List (Bool × Nat × Nat) := [
+  (true, 1, 3),
+  (false, 9, 9),
+  (true, 81, 243),
+  (false, 59049, 59049),
+  (true, 3486784401, 10460353203),
+  (true, 109418989131512359209, 328256967394537077627),
+  (true, 138338104311389663545111183136257829939, 415014312934168990635333549408773489817),
+  (true, 26678789802218471552704162743362796313, 80036369406655414658112488230088388939),
+  (true, 160166409146654363883658092498875574618, 12610972923672707155845803334378175501),
+  (true, 71633023864794095242624853831186345920, 214899071594382285727874561493559037760),
+  (true, 38667818775303214286124540209728104974, 116003456325909642858373620629184314922),
+  (true, 111370919763710321430549464086218512160, 334112759291130964291648392258655536480),
+  (true, 446736773052195185525596697739667400894, 404433810124004787586533144894505105976),
+  (true, 321959097665509770567216910226963973720, 30100783963948542711393782356394824454),
+  (true, 304699896885672114192098079777874631947, 446211436140725958081165765171375347488),
+  (true, 27098534396828186745774471057091512639, 81295603190484560237323413171274537917),
+  (true, 148889801585095760223242209877425663165, 446669404755287280669726629632276989495),
+  (true, 248461804990437577200189997187086498049, 277497160455022347105441517399010945794),
+  (true, 35489841208852908475994378253329825431, 106469523626558725427983134759989476293),
+  (true, 252838155276614592150204696939850762599, 290626211313553391955485616657303739444),
+  (true, 95994054163003106109657334438500028182, 287982162489009318328972003315500084546),
+  (true, 117737642308887976885594590178043836337, 353212926926663930656783770534131509011),
+  (true, 226907110707857588029262541154987036951, 212833077607282379592659149302712562500),
+  (true, 176106988331229264310686936487161400563, 60432710477397408436932335299235653336),
+  (true, 73978807254472427425560802288635028551, 221936421763417282276682406865905085653),
+  (true, 455241502488927473274915456972257747229, 429947998434201650834489422592276144981),
+  (true, 386794622187347405329159498332148750462, 224607357529461446997221546671949154680),
+  (true, 271924826653125502998978719517460210594, 347886225443086124501807684390132083429),
+  (true, 427627265400103279695433881321844762629, 347105287167729070096044695641037191181),
+  (true, 140171587077341785845134663656417956824, 420514761232025357535403990969253870472),
+  (true, 155691328582062007434785496896688209663, 467073985746186022304356490690064628989),
+  (true, 192565216266331650015701055163538254019, 109807394282704565551974691328366213704),
+  (true, 313740031153427455254316792369960879560, 5443584427701596772693428785385541974),
+  (true, 397708345773490717161402048420654289080, 257348528287891382493949196937465770534),
+  (true, 356227381389786805673034664309765979130, 132905635136779648028847044604800840684),
+  (true, 28627906193895908328682747590140708295, 85883718581687724986048242770422124885),
+  (true, 15544354238463216012027252296141888995, 46633062715389648036081756888425666985),
+  (true, 346900131762312572238209976257718062664, 104923886254356947724372980448657091286),
+  (true, 102004041903774804317728095152116990803, 306012125711324412953184285456350972409),
+  (true, 216645178033218968325809168921797498346, 182047279583366520482299032603143946685),
+  (true, 228557594626084983292480527800938090194, 217784529361964565382313109240565722229),
+  (true, 238873143866178129056200099736654201677, 248731177082244002673471825047714056678),
+  (true, 320504812588096210431371746538833868580, 25737928731707862303858291292004509034),
+  (true, 218882217939625935206427827708374799969, 188758399302587421124155008962875851554),
+  (true, 134507236401779809692500098271049636549, 403521709205339429077500294813148909647),
+  (true, 225418159462849667905809865869049910110, 208366223872258619222301123444901181977),
+  (true, 177213906997421050137777326613782796890, 63753466475972765918203505679099842317),
+  (true, 29868648257001919073625907973827083379, 89605944771005757220877723921481250137),
+  (true, 203407771969591954503388985581367858950, 142335061392485479015038482581855028497),
+  (true, 178600036104322159952289789536055858611, 67911853796676095361740894445919027480),
+  (true, 397783511678390059538885572912934772712, 257574026002589409626399770414307221430),
+  (true, 296590060787753505738186868641543592007, 421881927846970132719432131762382227668),
+  (true, 45086254426749266922981622953653772155, 135258763280247800768944868860961316465),
+  (true, 309460204865862874156800103976722606654, 460492360081298237975271837767919271609),
+  (true, 301098009667938491542240146900127261377, 435405774487525090131591966538133235778),
+  (true, 344174180935397071475975990403045168424, 96746033773610445437671022884638408566),
+  (true, 390183409392206758560806971896234505883, 234773719144039506692163967364206420943),
+  (false, 334490323574199841399906328856377365723, 334490323574199841399906328856377365723),
+  (true, 40525714942675640980621467384989760261, 121577144828026922941864402154969280783),
+  (true, 437184809948792856881679145560488954364, 375777920813797801654780488356969766386),
+  (false, 310730143638879809860043538341559430527, 310730143638879809860043538341559430527),
+  (true, 126174662079728648671453970894776269435, 378523986239185946014361912684328808305),
+  (false, 302844893562627602284825193302245244116, 302844893562627602284825193302245244116),
+  (true, 74441819143574785124656058182997571236, 223325457430724355373968174548992713708),
+  (false, 349724220423559540811151421908539469183, 349724220423559540811151421908539469183),
+  (false, 33788878586092961117771419511091342762, 33788878586092961117771419511091342762),
+  (false, 257364542089674259199083617827661121568, 257364542089674259199083617827661121568),
+  (false, 16956063154620327722785888525869576376, 16956063154620327722785888525869576376),
+  (false, 321041192098449317948288035553770329925, 321041192098449317948288035553770329925),
+  (false, 21250430602411980259149973069581761623, 21250430602411980259149973069581761623),
+  (false, 159755355880228107471931536935917524046, 159755355880228107471931536935917524046),
+  (false, 1637859148339957477286346277135853220, 1637859148339957477286346277135853220),
+  (false, 165429703058225547182120046217508150014, 165429703058225547182120046217508150014),
+  (false, 81811110657620875359654351570538228475, 81811110657620875359654351570538228475),
+  (false, 141348998165298052623728786191557609439, 141348998165298052623728786191557609439),
+  (false, 345890874656472888867677908132146421712, 345890874656472888867677908132146421712),
+  (false, 324183102562769613285207677556176162863, 324183102562769613285207677556176162863),
+  (false, 386199089948231114515429828369103555869, 386199089948231114515429828369103555869),
+  (false, 360769082330987937559884301459949845300, 360769082330987937559884301459949845300),
+  (false, 336139785070259826812418105222083079045, 336139785070259826812418105222083079045),
+  (false, 148445831132419390134082408760399549714, 148445831132419390134082408760399549714),
+  (false, 418182379169927914178534228473400369399, 418182379169927914178534228473400369399),
+  (false, 108886836902858697453274912194865371141, 108886836902858697453274912194865371141),
+  (false, 400410161033639155960662981656507993990, 400410161033639155960662981656507993990),
+  (false, 340380859697599098944446109144785928940, 340380859697599098944446109144785928940),
+  (false, 43994467586153176175049758943071008938, 43994467586153176175049758943071008938),
+  (false, 113882916965034048458086213905051923257, 113882916965034048458086213905051923257),
+  (false, 171082007856542664137502637697180520728, 171082007856542664137502637697180520728),
+  (false, 159246944330803794686687888230112143531, 159246944330803794686687888230112143531),
+  (false, 310049348523675014660538574030828682935, 310049348523675014660538574030828682935),
+  (false, 221980138946339668669835713844158743872, 221980138946339668669835713844158743872),
+  (false, 45171864117612677279869781561394146201, 45171864117612677279869781561394146201),
+  (false, 160154901930719452310621182481601013194, 160154901930719452310621182481601013194),
+  (false, 14709522054848772172954407219539805697, 14709522054848772172954407219539805697),
+  (false, 342757911415734345256383009277664997723, 342757911415734345256383009277664997723),
+  (false, 147390867068349669092472959989251245165, 147390867068349669092472959989251245165),
+  (false, 118985124008291608362434754151730408514, 118985124008291608362434754151730408514),
+  (false, 251705116745543977994018868230337647335, 251705116745543977994018868230337647335),
+  (false, 432027237104531750237940197842673680694, 432027237104531750237940197842673680694),
+  (false, 391251987097316905536388802044564903923, 391251987097316905536388802044564903923),
+  (false, 362947707982306987989385565154694842319, 362947707982306987989385565154694842319),
+  (false, 298489206834319434537577932929075558263, 298489206834319434537577932929075558263),
+  (false, 264736229704193922041319627291352525278, 264736229704193922041319627291352525278),
+  (false, 181098590317414000146105075332953106833, 181098590317414000146105075332953106833),
+  (false, 186918126609007960568767688244136240005, 186918126609007960568767688244136240005),
+  (false, 76755572092071366494171873417730930793, 76755572092071366494171873417730930793),
+  (false, 41907236203919646562312402284622690318, 41907236203919646562312402284622690318),
+  (false, 352810921516003870848896461959889461612, 352810921516003870848896461959889461612),
+  (false, 51362541344438113535577563593986348339, 51362541344438113535577563593986348339),
+  (false, 173762596319604146126418065607405660127, 173762596319604146126418065607405660127),
+  (false, 28527297955770304187740247246966302699, 28527297955770304187740247246966302699),
+  (false, 346425011354126104143275319693000468740, 346425011354126104143275319693000468740),
+  (false, 254664853001510848352462732003512983019, 254664853001510848352462732003512983019),
+  (false, 456360610118465400928228966309340869147, 456360610118465400928228966309340869147),
+  (false, 225436233236102275387083038908974427174, 225436233236102275387083038908974427174),
+  (false, 21099337485263589776778570062453051281, 21099337485263589776778570062453051281),
+  (false, 193771387247560651132290076536062678419, 193771387247560651132290076536062678419),
+  (false, 293279203475154550612152705715550212702, 293279203475154550612152705715550212702),
+  (false, 78678602006399640041585269025583286459, 78678602006399640041585269025583286459),
+  (false, 309879626390861051919987316657701475260, 309879626390861051919987316657701475260),
+  (false, 325334507973117260027554840414696552169, 325334507973117260027554840414696552169),
+  (false, 263056320557894381129367767499739632921, 263056320557894381129367767499739632921),
+  (false, 170802834359485528944576989243973878418, 170802834359485528944576989243973878418),
+  (false, 3543113323861944825409363418796025999, 3543113323861944825409363418796025999),
+  (false, 23884658097684186307489011719873388066, 23884658097684186307489011719873388066),
+  (false, 255585174894917045579344714107579534276, 255585174894917045579344714107579534276),
+  (false, 229283735896734369117700399140925636544, 229283735896734369117700399140925636544),
+  (false, 467888254516290384495128474162248548352, 467888254516290384495128474162248548352)
+]
+private def checkProthSteps : Nat → Nat → List (Bool × Nat × Nat) → Bool
+  | acc, exp, [] => (acc == Flow.prime - 1) && (exp == (Flow.prime - 1) / 2)
+  | acc, exp, (b, a2, an) :: rest =>
+    (a2 == (acc * acc) % Flow.prime) &&
+    (an == (if b then (a2 * 3) % Flow.prime else a2)) &&
+    checkProthSteps an (2 * exp + if b then 1 else 0) rest
+
+private theorem checkProthSteps_sound :
+    ∀ (steps : List (Bool × Nat × Nat)) (acc exp : Nat),
+      acc = 3 ^ exp % Flow.prime →
+      checkProthSteps acc exp steps = true →
+      3 ^ ((Flow.prime - 1) / 2) % Flow.prime = Flow.prime - 1
+  | [], acc, exp, hacc, hchk => by
+    unfold checkProthSteps at hchk
+    simp only [Bool.and_eq_true, beq_iff_eq] at hchk
+    rw [← hchk.2, ← hacc, hchk.1]
+  | (b, a2, an) :: rest, acc, exp, hacc, hchk => by
+    unfold checkProthSteps at hchk
+    simp only [Bool.and_eq_true, beq_iff_eq] at hchk
+    obtain ⟨⟨ha2, han⟩, hrest⟩ := hchk
+    refine checkProthSteps_sound rest an (2 * exp + if b then 1 else 0) ?_ hrest
+    rw [han, ha2, hacc]
+    have hsq : (3 ^ exp % Flow.prime * (3 ^ exp % Flow.prime)) % Flow.prime =
+        3 ^ (2 * exp) % Flow.prime := by
+      rw [← Nat.mul_mod, ← pow_add, two_mul]
+    rw [hsq]
+    cases b
+    · simp
+    · simp only [↓reduceIte]
+      rw [Nat.mod_mul_mod, pow_add, pow_one]
+
+private theorem proth_pow_eq : 3 ^ ((Flow.prime - 1) / 2) % Flow.prime = Flow.prime - 1 :=
+  checkProthSteps_sound prothCert 1 0 (by decide) (by decide +kernel)
+
+private theorem prime_dvd_flow_prime_gt {q : Nat} (hq : Nat.Prime q) (hdvd : q ∣ Flow.prime) :
+    2 ^ 65 < q := by
+  have _ : Fact (Nat.Prime q) := ⟨hq⟩
+  have hodd_q : q ≠ 2 := by
+    intro h2; subst h2
+    have : ¬ (2 ∣ Flow.prime) := by decide
+    exact this hdvd
+  have h3_ne : ((3 : ZMod q)) ≠ 0 := by
+    intro h30
+    have hq3 : q ∣ 3 := (ZMod.natCast_eq_zero_iff 3 q).mp (by simpa using h30)
+    have hq_eq : q = 3 := (Nat.prime_dvd_prime_iff_eq hq (by decide)).mp hq3
+    subst hq_eq
+    have : ¬ (3 ∣ Flow.prime) := by decide
+    exact this hdvd
+  let u : (ZMod q)ˣ := Units.mk0 (3 : ZMod q) h3_ne
+  have hm : (Flow.prime - 1) / 2 = 12682136550675316661 * 2 ^ 64 := by decide
+  have hpow_neg1 : ((3 : ZMod q)) ^ ((Flow.prime - 1) / 2) = -1 := by
+    have hmod : Flow.prime ∣ 3 ^ ((Flow.prime - 1) / 2) + 1 := by
+      rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, proth_pow_eq]
+      decide
+    have hqdvd : q ∣ 3 ^ ((Flow.prime - 1) / 2) + 1 := dvd_trans hdvd hmod
+    have hz : ((3 ^ ((Flow.prime - 1) / 2) + 1 : Nat) : ZMod q) = 0 :=
+      (ZMod.natCast_eq_zero_iff _ q).mpr hqdvd
+    push_cast at hz
+    exact eq_neg_of_add_eq_zero_left hz
+  have hu_half : u ^ (12682136550675316661 * 2 ^ 64) = -1 := by
+    apply Units.ext
+    simpa [u, hm] using hpow_neg1
+  have hu_full : u ^ (12682136550675316661 * 2 ^ 65) = 1 := by
+    have h2 : 12682136550675316661 * 2 ^ 65 = (12682136550675316661 * 2 ^ 64) * 2 := by ring
+    rw [h2, pow_mul, hu_half]; norm_num
+  have hord_dvd : orderOf u ∣ 12682136550675316661 * 2 ^ 65 := orderOf_dvd_of_pow_eq_one hu_full
+  have hord_ndvd : ¬ (orderOf u ∣ 12682136550675316661 * 2 ^ 64) := by
+    intro hd
+    have h1 : u ^ (12682136550675316661 * 2 ^ 64) = 1 := orderOf_dvd_iff_pow_eq_one.mp hd
+    rw [hu_half] at h1
+    have h1z : ((-1 : ZMod q)) = (1 : ZMod q) := congrArg Units.val h1
+    have h2z : ((2 : Nat) : ZMod q) = 0 := by
+      have h11 : (1 : ZMod q) + 1 = 0 := by
+        have := congrArg (fun x => x + 1) h1z
+        simpa using this.symm
+      simpa [Nat.cast_ofNat, one_add_one_eq_two] using h11
+    have hq2 : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h2z
+    exact hodd_q ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp hq2)
+  have h2_65_dvd : 2 ^ 65 ∣ orderOf u := by
+    have hcop : Nat.Coprime (2 ^ 65) 12682136550675316661 := by decide
+    have hord_pos : 0 < orderOf u := orderOf_pos u
+    set v := (orderOf u).factorization 2
+    have hv_lt_or : v ≤ 64 ∨ 65 ≤ v := by omega
+    rcases hv_lt_or with hle | hge
+    · exfalso
+      apply hord_ndvd
+      rw [← Nat.factorization_le_iff_dvd hord_pos.ne' (by positivity)]
+      intro r
+      have hfull_le := (Nat.factorization_le_iff_dvd hord_pos.ne' (by positivity)).mpr hord_dvd r
+      by_cases hr2 : r = 2
+      · subst hr2
+        have hfac : (12682136550675316661 * 2 ^ 64).factorization 2 = 64 := by
+          rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
+            Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same]
+          have hodd : ¬ (2 ∣ 12682136550675316661) := by decide
+          rw [Nat.factorization_eq_zero_of_not_dvd hodd, zero_add]
+        rw [hfac]; exact hle
+      · have hfac1 : (12682136550675316661 * 2 ^ 65).factorization r =
+            (12682136550675316661).factorization r := by
+          rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
+            Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_of_ne hr2, add_zero]
+        have hfac2 : (12682136550675316661 * 2 ^ 64).factorization r =
+            (12682136550675316661).factorization r := by
+          rw [Nat.factorization_mul (by decide) (by positivity), Finsupp.add_apply,
+            Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_of_ne hr2, add_zero]
+        rw [hfac2]; rwa [hfac1] at hfull_le
+    · exact dvd_trans (pow_dvd_pow 2 hge) (Nat.ordProj_dvd (orderOf u) 2)
+  have hord_dvd_q : orderOf u ∣ q - 1 := by
+    have hcard : Fintype.card (ZMod q)ˣ = q - 1 := ZMod.card_units q
+    rw [← hcard]
+    exact orderOf_dvd_card
+  have h2_65_dvd_q : 2 ^ 65 ∣ q - 1 := dvd_trans h2_65_dvd hord_dvd_q
+  have hq_sub_pos : 0 < q - 1 := Nat.sub_pos_of_lt hq.one_lt
+  have hle : 2 ^ 65 ≤ q - 1 := Nat.le_of_dvd hq_sub_pos h2_65_dvd_q
+  omega
+
+theorem flow_prime_prime : Nat.Prime Flow.prime := by
+  by_contra hnp
+  have hp1 : 1 < Flow.prime := by decide
+  have hp_ne1 : Flow.prime ≠ 1 := by decide
+  let q := Flow.prime.minFac
+  have hq_prime : Nat.Prime q := Nat.minFac_prime hp_ne1
+  have hq_dvd : q ∣ Flow.prime := Nat.minFac_dvd Flow.prime
+  have hq_gt : 2 ^ 65 < q := prime_dvd_flow_prime_gt hq_prime hq_dvd
+  have hq_sq_le : q * q ≤ Flow.prime := by
+    have hle := Nat.minFac_sq_le_self (by decide : 0 < Flow.prime) hnp
+    simpa [sq] using hle
+  have hpow_gt : Flow.prime < 2 ^ 65 * 2 ^ 65 := by decide
+  have hmul : 2 ^ 65 * 2 ^ 65 < q * q := Nat.mul_lt_mul_of_lt_of_lt hq_gt hq_gt
+  omega
+
+end A156.Hazard
+

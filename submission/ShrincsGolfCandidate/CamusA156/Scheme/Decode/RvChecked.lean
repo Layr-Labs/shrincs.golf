@@ -8,9 +8,9 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 namespace Alternative2739.A156.LinkedDecode.Emit
 theorem data_link :
-  bytesToWordLE ((verifyImage.data.drop (8 * 21)).take 8)=0x479e80b9c31de1d3#64 ∧
-  bytesToWordLE ((verifyImage.data.drop (8 * 3)).take 8)=344275011331891199#64 ∧
-  bytesToWordLE ((verifyImage.data.drop (8 * 9)).take 8)=1623938732697600#64:=by decide +kernel
+  bytesToWordLE ((verifyImage.data.drop (8 * 21)).take 8)=0x5859fc55069988e6#64 ∧
+  bytesToWordLE ((verifyImage.data.drop (8 * 3)).take 8)=252497605879411199#64 ∧
+  bytesToWordLE ((verifyImage.data.drop (8 * 9)).take 8)=1301534050924800#64:=by decide +kernel
 theorem verifyImage_fullSlice : (verifyImage.code.drop 2385).take 370=fullSlice:=by
  decide +kernel
 attribute [local irreducible] verifyImage

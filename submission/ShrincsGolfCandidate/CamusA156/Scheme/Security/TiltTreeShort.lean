@@ -98,7 +98,7 @@ theorem rare_top {xs : List World} {o : World→ Oracle (htShape 3)}
     2^133 * mass xs (fun g => ¬ Fulln A (shape (htShape 3)) (o g)) ≤ xs.length :=
   law_dyadic uniform (fun w => ¬ Fulln A (shape (htShape 3)) w) (top_full A)
 theorem owner_price (p : Position) :
-   fail (ownerShape (ownerLog p)) ≤ 1/2^29:=by
+   fail (ownerShape (ownerLog p)) ≤ 1/2^25:=by
  have h : ownerLog p=4∨ownerLog p=5∨ownerLog p=6:=by
    unfold ownerLog Frozen.shorten
    split <;> split <;> omega
@@ -107,17 +107,17 @@ theorem owner_price (p : Position) :
  · rw [h]; exact ideal_5.trans (by norm_num)
  · rw [h]; exact ideal_6.trans (by norm_num)
 def need (l : Layer) : ℕ := match l.val with
-  | 0=>29
-  | 1=>25
-  | 2=>38
-  | _=>44
+  | 0=>25
+  | 1=>32
+  | 2=>36
+  | _=>40
 theorem tree_price (l : Layer) (nz : l ≠ 0) :
    fail (htShape (lower l).val) ≤ 1/2^(need l):=by
  fin_cases l
  · exact False.elim (nz rfl)
- · exact ideal_0.trans (show (1:ℝ)/2^33 ≤ 1/2^25 by norm_num)
- · exact ideal_1
- · exact ideal_2
+ · exact ideal_0.trans (show (1:ℝ)/2^32 ≤ 1/2^32 by norm_num)
+ · exact ideal_1.trans (show (1:ℝ)/2^36 ≤ 1/2^36 by norm_num)
+ · exact ideal_2.trans (show (1:ℝ)/2^40 ≤ 1/2^40 by norm_num)
 def OwnerBridge (z : World) :=
  ∀ (p : Position) (tops : List Pair),
   SupplyBridge (allTables z (privQueries p 0))
@@ -127,7 +127,7 @@ def TreeBridge (z : World) :=
   SupplyBridge (allTables z (privQueries p l))
    (htShape (lower l).val) (treeInitCursor l p rs) (limit l)
 theorem owner_short {z : World} (h : OwnerBridge z) (p : Position) (tops : List Pair) :
-    2^29 * mass (allTables z (privQueries p 0))
+    2^25 * mass (allTables z (privQueries p 0))
       (fun g=>cursorSupply (ownerInitCursor p tops) g (limit 0) < limit 0) ≤
       (allTables z (privQueries p 0)).length:=by
   obtain ⟨o,law,ok⟩:=h p tops

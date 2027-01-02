@@ -1,4 +1,7 @@
 -- SPDX-License-Identifier: Apache-2.0
+-- Adapted from SHRINCS+ full entries 16c30f4b, 95d19b12, and d6e1d4c4.
+-- Six nonuniform owner caps, 2-scalar HalfLaw supermartingale, DetachedPrices Q<8755824,
+-- extended Clip/Refund q=6..28 (1e6 ppm), radix 167, and S=2737 proof tables.
 import ShrincsGolf
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.TallyFast
 import ShrincsGolfCandidate.CamusA156.Signer.CloseSize
@@ -34,7 +37,7 @@ attribute [local irreducible] A156.Sign.Close.image keygenImage verifyImage
 
 def submission : ShrincsGolf.Submission := candidate image
 
-theorem signature_bytes : submission.sizes.signature = 2739 := rfl
+theorem signature_bytes : submission.sizes.signature = 2737 := rfl
 
 theorem layout_offsets : submission.layout =
   { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
@@ -88,16 +91,22 @@ theorem prices (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
     (w : ExtraBoundAtFullN frozenBooks B1.Y2 Frozen.gw) (Q : Nat) :
     PriceFacts frozenBooks Q := by
   have hp : a156PadLen Q ≤ B1.N := a156PadLen_le_full Q
+  have hpad30 : Q < 8755824 → a156PadLen Q ≤ 30 := by
+    intro hlt
+    unfold a156PadLen a156SignCap a156EarlyCap A156_S A156_LIFETIME
+    split_ifs <;> omega
+  have hY2leY1 : B1.Y2 ≤ B1.Y1 := by unfold B1.Y2 B1.Y1; decide
   constructor
   · intro y E nd hm h
-    refine ⟨multiTapeMean_paidMax_strong frozenBooks y E nd hm h hp clip s, ?_⟩
+    refine ⟨multiTapeMean_paidMax_strong frozenBooks y E nd hm h hp clip s, ?_,
+      fun hlt => multiTapeMean_paidMax_small_of_clip_601 frozenBooks y E nd (hY2leY1.trans hm) h (hpad30 hlt) clip w⟩
     have sq := (multiTapeMean_rawTrueSq_beta16 frozenBooks y E nd
       (show B1.Y2 ≤ B1.Y1 by decide) hm h hp (directMeanBound_strong_315 clip) s).1
     rw [b1_Y1_cast_eq_frozen_Y1] at sq
     exact sq
   · intro y E nd hm h
     have dir := directMeanBound_weak_601 clip
-    constructor
+    refine ⟨?_, ?_, fun hlt => multiTapeMean_paidMax_small_of_clip_601 frozenBooks y E nd hm h (hpad30 hlt) clip w⟩
     · refine Rat.le_trans (multiTapeMean_paidMax_weak frozenBooks y E nd hm h hp dir w) ?_
       exact (show Frozen.strike + Frozen.ratio * (muWeak601 + Frozen.gw) ≤
         3 * Frozen.strike by decide +kernel)
@@ -124,7 +133,7 @@ theorem reduced (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
 
 theorem finish (s : ExtraBoundAtFullN frozenBooks B1.Y1 Frozen.gs)
     (w : ExtraBoundAtFullN frozenBooks B1.Y2 Frozen.gw) :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547800 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547400 :=
   Bounded.install A156.Sign.Close.image A156.Sign.Close.machine (reduced s w)
 end AggregateRoute
 end
@@ -253,7 +262,7 @@ end
 
 theorem applyStep
     (d1 : (∃ F : ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Family, ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateAssembly.Fits F ∧ ShrincsGolfCandidate.M_e838ddc691ddff54.AggregateCaps.Certificates F)) :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547800 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547400 :=
   by
     obtain ⟨F,hf,h⟩ := d1
     have s : A156.G2.Consumer.ExtraBoundAtFullN A156.C4Gates.frozenBooks A156.G2.Thinning.B1.Y1 A156.Frozen.gs :=
@@ -274,7 +283,7 @@ set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000
 
 theorem FrozenAggregate.rootResult :
-    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547800 :=
+    ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547400 :=
   (FrozenAggregate.Step1899.applyStep (FrozenAggregate.Step1820.applyStep (FrozenAggregate.Step1823.applyStep) (FrozenAggregate.Step1882.applyStep) (FrozenAggregate.Step1883.applyStep) (FrozenAggregate.Step1884.applyStep) (FrozenAggregate.Step1885.applyStep) (FrozenAggregate.Step1897.applyStep) (FrozenAggregate.Step1898.applyStep)))
 
 #print axioms FrozenAggregate.rootResult
@@ -282,7 +291,7 @@ theorem FrozenAggregate.rootResult :
 end
 
 namespace ShrincsGolf.Challenge
-theorem certificate : ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547800 :=
+theorem certificate : ShrincsGolf.Certificate ShrincsGolf.Challenge.submission 547400 :=
   FrozenAggregate.rootResult
 end ShrincsGolf.Challenge
 

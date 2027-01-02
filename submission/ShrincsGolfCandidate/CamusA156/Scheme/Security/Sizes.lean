@@ -3,7 +3,7 @@ import ShrincsGolf.Statements
 set_option autoImplicit false
 namespace A156.Yukon
 open ShrincsGolf
-abbrev exactSizes : Sizes:=⟨2739⟩
+abbrev exactSizes : Sizes:=⟨2738⟩
 structure Implementation where
  layout : Layout
  image : Program→ Riscv.Image

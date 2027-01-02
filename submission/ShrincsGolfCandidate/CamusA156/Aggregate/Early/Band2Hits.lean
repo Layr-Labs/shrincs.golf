@@ -19,6 +19,7 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.TerminalWindow
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.PrefixBooks
 import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band2
 import ShrincsGolfCandidate.CamusText.Tables
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

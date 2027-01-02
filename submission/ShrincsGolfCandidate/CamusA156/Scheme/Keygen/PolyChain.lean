@@ -12,8 +12,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-def src : Word:=word 0xfbd3f8
-def dst : Word:=word 0xfbd350
+def src : Word:=word 0xfef598
+def dst : Word:=word 0xfef4f0
 def cells (h t : Nat) (xs : List Node) : List Word :=
  word h :: word t :: payloadWords xs
 theorem cells_value (h t : Nat) (xs : List Node) (bh : h < 2^64) :

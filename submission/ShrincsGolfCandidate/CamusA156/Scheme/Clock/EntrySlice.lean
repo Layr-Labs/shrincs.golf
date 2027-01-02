@@ -215,7 +215,7 @@ theorem first_three {s : MachineState} {z : BitVec 256}
   have h2:=guard2_steps (next1 s) rfl sp (by change (11:Word) ≠ 0; decide)
   have h3:=guard3_steps (next2 (next1 s)) rfl sp (by change (11:Word) ≠ 0; decide)
   apply (h1.seq (fun _=>h2.seq (fun _=>h3))).iff
-  change ((limbState s).getReg .x14).toNat ≤ 0xffffffe1a46dfbff ∧
+  change ((limbState s).getReg .x14).toNat ≤ 0xfffffff120ecffff ∧
       ((limbState s).getReg .x11).toNat ≤ 0xffffffa96bf5ffff ∧
       ((limbState s).getReg .x15).toNat ≤ 0xfffffffe6768ffff ↔ _
   rw [a',b',c',cuts,←limb1,←limb2,←limb3]
@@ -231,16 +231,16 @@ open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.KG.Chain
 structure Factors (s : MachineState) : Prop where
- c1 : s.getMem (word 0xfbd688)=0x659008e300#64
- limit : s.getMem (word 0xfbd690)=0x12fb91f0578f37b#64
- ct : s.getMem (word 0xfbd6b0)=0xf0e81595cb6f1c#64
+ c1 : s.getMem (word 0xfbd688)=0x39b3d24000#64
+ limit : s.getMem (word 0xfbd690)=0x2169611c9434fbf#64
+ ct : s.getMem (word 0xfbd6b0)=0x1e2ddf7a50cc103#64
  c3 : s.getMem (word 0xfbd700)=0x3c3f75fc6028ad79#64
 def quotient1 (x : Word) : Word :=
- rv64_divu x 0x659008e300#64 >>> (0 : Nat)
+ rv64_divu x 0x39b3d24000#64 >>> (0 : Nat)
 def quotient3 (x : Word) : Word :=
  rv64_mulhu x 0x3c3f75fc6028ad79#64 >>> (31 : Nat)
 def quotientT (x : Word) : Word :=
- rv64_mulhu x 0xf0e81595cb6f1c#64 >>> (9 : Nat)
+ rv64_mulhu x 0x1e2ddf7a50cc103#64 >>> (10 : Nat)
 theorem quotient1_ok (x : Word) :
   (quotient1 x).toNat=x.toNat / 16 / B₁ := by
  rw [Nat.div_div_eq_div_mul]
@@ -254,11 +254,11 @@ theorem quotient3_ok (x : Word) :
  simpa only [quotient3,BitVec.ushiftRight_zero,Nat.pow_zero,Nat.one_mul] using d
 theorem quotientT_ok (x : Word) (hx : x.toNat < K*T) :
   (quotientT x).toNat=x.toNat / T:=by
- have small : x.toNat / 2^0 * 11824 < 2^(64+9):=by
+ have small : x.toNat / 2^0 * 16556 < 2^(64+10):=by
   simp only [K,T] at hx
   omega
- have d:=reciprocal_of_lt x (m:=T) (C:=0xf0e81595cb6f1c) (a:=0) (b:=9)
-  (d:=11824) (by decide) (by decide) (by decide) small
+ have d:=reciprocal_of_lt x (m:=T) (C:=0x1e2ddf7a50cc103) (a:=0) (b:=10)
+  (d:=16556) (by decide) (by decide) (by decide) small
  simpa only [quotientT,BitVec.ushiftRight_zero,Nat.pow_zero,Nat.one_mul] using d
 theorem gate_word {z : BitVec 256} (pass : cuts (limbs z)) :
     (quotient3 (z.extractLsb' 192 64) + quotient1 (z.extractLsb' 64 64) * 2021583864#64).toNat =
@@ -318,13 +318,13 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling
 attribute [local irreducible] verifyImage
 open A156.KG.Chain
-def joinedLo (x g : Word) : Word:=x*139284#64 + g - quotientT g*139284#64
+def joinedLo (x g : Word) : Word:=x*138980#64 + g - quotientT g*138980#64
 def overflow (lo p : Word) : Word:=if lo.ult p then 1 else 0
 def joinedHi (x y g : Word) : Word :=
- rv64_mulhu x 139284#64 + y*139284#64 + overflow (joinedLo x g) (x*139284#64)
+ rv64_mulhu x 138980#64 + y*138980#64 + overflow (joinedLo x g) (x*138980#64)
 theorem lower_add (x g : Word) (valid : g.toNat < K*T) :
-   joinedLo x g=x*139284#64 + word (g.toNat%T):=by
- have eq : g=word (g.toNat%T) + quotientT g*139284#64:=by
+   joinedLo x g=x*138980#64 + word (g.toNat%T):=by
+ have eq : g=word (g.toNat%T) + quotientT g*138980#64:=by
    apply BitVec.eq_of_toNat_eq
    rw [BitVec.toNat_add,BitVec.toNat_mul,quotientT_ok g valid,word,BitVec.toNat_ofNat]
    change g.toNat=(g.toNat%T%2^64 + g.toNat/T*T%2^64)%2^64
@@ -334,7 +334,7 @@ theorem lower_add (x g : Word) (valid : g.toNat < K*T) :
    have d : g.toNat/T*T < 2^64:=Nat.lt_of_le_of_lt (Nat.div_mul_le_self _ _) a
    rw [Nat.mod_eq_of_lt c,Nat.mod_eq_of_lt d,Nat.mul_comm,b,Nat.mod_eq_of_lt a]
  rw [joinedLo,BitVec.sub_eq_iff_eq_add,BitVec.add_assoc]
- exact congrArg (x*139284#64 + ·) eq
+ exact congrArg (x*138980#64 + ·) eq
 theorem carry_bit (p q : Word) :
    (p+q).toNat + 2^64*(overflow (p+q) p).toNat=p.toNat + q.toNat:=by
  have a:=p.isLt
@@ -351,15 +351,15 @@ theorem carry_bit (p q : Word) :
    omega
 theorem upper_add (x y g : Word) (bound : y.toNat < 2^31) :
    (joinedHi x y g).toNat =
-     (x.toNat*T)/2^64 + y.toNat*T + (overflow (joinedLo x g) (x*139284#64)).toNat:=by
- have bits : (overflow (joinedLo x g) (x*139284#64)).toNat ≤ 1:=by
+     (x.toNat*T)/2^64 + y.toNat*T + (overflow (joinedLo x g) (x*138980#64)).toNat:=by
+ have bits : (overflow (joinedLo x g) (x*138980#64)).toNat ≤ 1:=by
    unfold overflow;split <;> decide
  have fact : x.toNat*T/2^64 < T:=by
    exact (Nat.div_lt_iff_lt_mul (by decide : 0<2^64)).mpr
      ((Nat.mul_lt_mul_of_pos_right x.isLt (by decide : 0<T)).trans_eq (Nat.mul_comm _ _))
  rw [joinedHi,BitVec.toNat_add,BitVec.toNat_add,mulhu_toNat,BitVec.toNat_mul,
-     show (139284#64).toNat=T by rfl]
- generalize (overflow (joinedLo x g) (x*139284#64)).toNat=c at bits ⊢
+     show (138980#64).toNat=T by rfl]
+ generalize (overflow (joinedLo x g) (x*138980#64)).toNat=c at bits ⊢
  generalize x.toNat*T/2^64=q at fact ⊢
  simp only [T] at fact ⊢
  omega
@@ -375,17 +375,17 @@ theorem joined_value (x y g : Word) (bound : y.toNat < 2^31) (valid : g.toNat < 
    (joinedLo x g).toNat + 2^64*(joinedHi x y g).toNat =
      (x.toNat + 2^64*y.toNat)*T + g.toNat%T:=by
  rw [upper_add _ _ _ bound,lower_add _ _ valid]
- have one:=carry_bit (x*139284#64) (word (g.toNat%T))
- generalize (overflow (x*139284#64 + word (g.toNat%T)) (x*139284#64)).toNat=c at one ⊢
- generalize (x*139284#64 + word (g.toNat%T)).toNat=lo at one ⊢
+ have one:=carry_bit (x*138980#64) (word (g.toNat%T))
+ generalize (overflow (x*138980#64 + word (g.toNat%T)) (x*138980#64)).toNat=c at one ⊢
+ generalize (x*138980#64 + word (g.toNat%T)).toNat=lo at one ⊢
  have small : g.toNat%T < 2^64:=lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
- rw [BitVec.toNat_mul,show (139284#64).toNat = T by rfl,word,BitVec.toNat_ofNat,
+ rw [BitVec.toNat_mul,show (138980#64).toNat = T by rfl,word,BitVec.toNat_ofNat,
      Nat.mod_eq_of_lt small] at one
  have two:=Nat.mod_add_div (x.toNat*T) (2^64)
  simp only [T] at one two ⊢
  omega
 theorem shift_gate (a b : Word) :
-  (b >>> (41:Nat)).toNat ≤ 84 ↔ a.toNat + 2^64*b.toNat < 170*2^104:=by
+  (b >>> (42:Nat)).toNat ≤ 39 ↔ a.toNat + 2^64*b.toNat < 160*2^104:=by
  rw [BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow]
  have:=a.isLt
  omega
@@ -400,9 +400,9 @@ attribute [local irreducible] verifyImage
 def lowWord (s : MachineState):=s.getMem (word 0xfbd300)
 def highWord (s : MachineState):=s.getMem (word 0xfbd308)
 def rawLo (x g C : Word) :=
- x*139284#64 + g - (rv64_mulhu g C >>> (9:Nat))*139284#64
+ x*138980#64 + g - (rv64_mulhu g C >>> (10:Nat))*138980#64
 def rawHi (x y g C : Word) :=
- rv64_mulhu x 139284#64 + y*139284#64 + overflow (rawLo x g C) (x*139284#64)
+ rv64_mulhu x 138980#64 + y*138980#64 + overflow (rawLo x g C) (x*138980#64)
 theorem fifth_pair {s : MachineState} (base : s.getReg .x8=word 0xfbc450)
     (d : Factors s) :
     (next5 s).getReg .x16=joinedLo (lowWord s) (s.getReg .x12) ∧
@@ -423,7 +423,7 @@ theorem fifth_value {s : MachineState} (base : s.getReg .x8=word 0xfbc450)
   rw [pairValue,a,b]
   exact joined_value _ _ _ bound valid
 theorem fifth_iff (s : MachineState) :
-  compare5 s ↔ pairValue (next5 s) < 170*2^104:=by
+  compare5 s ↔ pairValue (next5 s) < 160*2^104:=by
  exact shift_gate ((next5 s).getReg .x16) ((next5 s).getReg .x17)
 end A156.VerifyWalk
 end

@@ -1,5 +1,1883 @@
 -- SPDX-License-Identifier: Apache-2.0
 import Std
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 853e22e4850db45f7cd1e41b7ee9a3b90d15b48d824ab7a4e8822e4463e72883
-camus_math 91467 "sA!4@0B#)RWV6yoFM=L)1ER5b@Jt&)kGj!|_Z]eEH>Q3bXun|&<;t$fE@=QX*0RW$!Y6F)kSk.3v>*OANU[$h4,P,Gy2sDyvD,oeOPe0rv$wq7r7F1GEW|G)HNtraq2a@#Yb5Oj]VlnM@RU8Da=9.3Qd$^N4:ghViHNso6y^p[*U5!T>U#yqaa]Mkk#KLIlY!M[p:TYLftQc0RNn+*aiyHdP5jp;qLjr?&p$cH#?A|;K[#9sflpUvG!|ABx)hx(mbI(B*c!5;Apohg3wY=^k+;=LIF:jZK50oyxxgA,xe%MtZ&?#)9SIXB<iSC:=8Z8ISP4F&:,NYO[Gb%q*gUl6OG:ZdM8q:w>z?RiiG[>@tNFyUb%Sp*GLsNc[GeRHiM_HYI_lv!ajTPDv!t?&T)[E#wk[uQsW%YqmEQ:k20oE6ogUPXaoam$0zY@E%pU_64w^W[_[7+9Y[KVW*$v>XMK0%ae5U(PqVC3Y,pmUL:2|e;$BpHKZwrn2y%Fbe,WiIze5Y$<FMW%*fwB,Te>PvP(NIm:1Y<MF$6:fnmSF>woLR3x7t&4N6$(%VM#ZzSWSDt&7kS;Gpb1A(i^]bKT<*>BX9P_r[7s!$qwOef#q62<4wEPFCjC.YGneZ=!bzT0Rnas8LFk&rTQ,G?pug).NTqoXsol|UCJk.=3(mk8R>PzxMlnpIP&1o;0yD2j)G&,|ZWqiSwSWC|:7Nf+Tk5VNd5_57MQQi+<4]YZV3t>RWicUa7uI[P4MB4Ft>;WW7CIlHYUFV_cyVn3e3:6x$|Xw04EY>>k56.Vd2xpE3]JVp9]]hAi5)ccK[Z@LCLuDB0tK0pwfA!:LDw16&pqKejoYmD>Y9snx79#J19VOMsVCs3u^IP+Yq?K9I5F+<Eo|g0wAQr),natigJoD<9U#>al,_yOcf,b=HXES*y;!j^S8|2W[0WON[A$SUmks%p%CuPaF@*mUoiB%Erlyl%<s%xip707OKkTW@c1*)B2JNw=Zu+UB!3[VP$?D7B^!4LvM4S*ee%s5RiFJZ]<Wz)OpDWb2(BSBEd9gom6<h>(elay^+ArNWOUM)&iw02HHpygmD6G^2COHzepq9r!^e,9wwZh:Q))vG;=yHv46u8+ggWHXAcvf9k7Pz7w$T31vsYTmW=0w%wCtTyu>d!*]5[AIkum[w,4p0U=DKI:Ng0qBMbru?f(9vYc0Fj1.;#DTX;g40<M*eUP)bNq,(syny,Tb|7R6T0ME9MVD5>$jbEZwbP!Ntp6_i7O+xTS,ud@:Y=6n+vYo:W_[WK!9%<1X011PqjI*ssu0%%1E1Vbt0Lh]sMlBe8yh8@QB0#fqvp@RA2wh^e!*&e!;IH;dAsfg&aDVY*z&;E2dtgK9=S@C!_4==L_t4M?d37%Zm^Yy]HL.>FPyr9b1GgnaeR&_Ut6ICPt^5tongY:TS+V+2GA7Fz&33pW7]]6xt@92lr,&3?U+aO|x27sYNVQkofRiB$[|trL5pFVS?A(US)gF!?:ny<5>J#YTtXld,70+AP|,i?CMGP?::xt9t?KNDN06FtlRx^J(GU.^p<#I8!@<*rHV=hx1PR#Z)akTI!4RVLk.76EzbElkSFJGCL^tt3vH_#n)9bDIaG[5W63:0wAtO=%7yR]uL91ZgLJJ4JVq;pK(NO!b8Y8$Kgc3_:;Vf!s$SPag#WpaY$P5oxYQ!DZ;L!jPn)ngAUh6A,3WvDGmdZ1F2]qekBQ#$WC(2&U)*K6J0juNE^TOW;n;bhO&W;p25m:gF9Ll5QkqkYi6eR%R5WE^T|SIaJE4u<c2cpIbSiWqWfz@B#wb4O$+LnQQ4.%SY=RGDvm_=*af4Se$0RQiVc:I)bj[E:[yUf@oRTm3_fRz3TNQ<**FAAF#2;4YF<LyWpCmTH^yYMb_HYRA(TC7eD@1?dl<oJ1h?UgV<|?E[+*.C<KzYd2Bt.k=@8aL=e!z[$$:<]9[HtfaW]sZWrU5u&o*boV[F3R)(W50[Fj>t#G?q#W|szG>I3t%H57%q#ZwF7DZ0gJok4ci6gsgLFPDUW>[CcPBJhwH5.t<Tr?;J62EA,9tG,DYY>BFBURYanuBrNK]nvaj*&zZFPAW5TEQr3zjYC=vIOe<&%n1lICmopROdXS>s_kb(&HE=PEkP2s&B+cL7HuELiPs(HF)?Vb)Uo=I>e:I<x^_2gD7tsKMZ.@<IMNArr7zKoT6&?2^]d&7jf?$SO;r;_<.)UgmIZtGVUM3rTq#L@)@JTgS|^a)($s!1<J1;5Wp1cy!b&fgY(eBzCr8G*lK6f=I;)<I$X3s>i_sW(uyt<%BV25+eAedDvew]j?@rq8FR6(WaZE_achE6xS%krAP<9ugJRkmrJo@Wax1#hAOIbQ_TaR5oFR>g(+CK^B4VZ*gov0wifIfcreI+xzBJo|Rp*Y7+JIfPCM+GrG8Phda6uIa[vnTj)oy$.z=hj.^Hm3ZW:%FkUtcc*(j[sMJw_lFyQyCAVReV7r,L0h29@x]:^Wao;4gjn0#h+yG9BtAq0iQ$)WbSCMs@cjraY*Zz,ZkeWp+lSdmb5oJlR|l6u7sGq@T%yAns=hHM*+ubK;iG11?H5!XfmC^p)tQx48o3;H4UT@g5vMw_9(!g2mJ()Di5zBo&?D6Z%K<;a)aV)lb=4Q;NHe.F?]j^jxNuk%l_9m*g0cP<y,m7U^XICd)LCbKV!E,)p[X2V=wR6BXYdFG@Mm:HB;39p$5MlB_5p<24IDI$(mMo4+ye7bLnuQaeMoPN<bI^5^%rr7OlJYByBV*6Al3cVw+90qp_y)Rjo.rWatV0m[gZ5OBXTYb4i2m6Yq0SaC[ZxJFKJ)j,X)x0Ab#Qn$X^jfVX0=e#XQ9m_i)?95t5umOC&)qI6t+ZBiqNS.sHR1o2sBnNV;Vo0_O]XDtLNk+30VAs9BAGwJx#gAo5rIDQrBhPy+:(hsN*dZy@;i7swM=Vms5LeOH7uV3I>+Xcs0=..DY!x1&UCh2z|Lui>[<;TrskL,aY1>Q7KYrXuw$8nOO15Adq^#<|>L+*M)!zHX=70ai6*3BD1JlkphLk]g@?FKV3tmo+=x8rzaFgjZ)q3jX*;wI,uIo*h1:S4%ZDhFG,.WKSASJIt<1uwc%xYKN*6u)|[U8.:j^Zx]j0LST6i&(KBNNEXf+9H@r]?]vg+Zc>9#Gv58kK)5l?R:wUYT$A#,|$qJAGU$@R2]hHc>LjzBT51$!a,eEt1V+V2#UxkEUN7M.eEV:@n.%PPNl]r3(0:mEEbj_VzGR):YXiS)6RUgm+Tku$;gP|Dw&LIGE]w7b8(A+Wiw&R!yn=Cdk6t_=KahT=O|:x9iCLl0gH,,$$7Hdxb4pQD_bl8f!8#MZ+6jb=MqU9;8$fk&Bawx+oE80mrJ%Va2.HQGATW73P*t76h_UZF!=99)Sinrlz.HYGg<>W:HoV2aQF*CiB2yZ3D_:DTX+2A:E@CI?&Ir.Y+h=mLBVC<S^7wd&TZf*SV1WBShcDQHGsPm=5TED,%[.3F;*HTa!;!W3mh^7OJWlIh*gmz>_:G%e1E<YGjtde0iJfs.HIh_wc&:0M|T3iD(gH7(Q1afRP2O1Mh#qGtHHt&]w6Ji7=7]jY1*B%,v!@fPe$o+4AV42=:W9v9w?m&I+vVwlKv7A:yUFo(JU,K(ebiVYV%P([$CV8?KhTC_4QF0WHcuj_7!22=89vd%q(z[b#N2)$!(^+#_?$bRgTk=ufFY[_g1RHmZOU?H60u|Vz&D4Dr^X:ZC:l!]SBccF?q&x]dNlvN4&kJ>M6Gol[OqsD#1uAkrge:SLsdE,r_rr0wWsmPYB&.VcX&IrSz0?V)WtY];Fewy3j4jgEE8+p:iOp+l)kXP143!U*]yYti:FJqf;CJ8F3gYFz*NRTt:#loM(<oM$>mSH#s[vju4uZd6P<h*Bt)1W#6Sq^Av%48;6&bka>i3f[:OH2(mx)##<c>@[u6Zp41k2RR>&qu8$1CgK!^43OshrHWXbvwzKfLm_O5=uw+LiC+5uGV0QFPsgN8TElZ(y63=*,7<03;XzTloJzvapSp6>:!76o;pSS?Y,bxpf:b&4gjpU(SV2@mJtBNz18wJ=;1n@uPOQ,?;kWe.MUVit]V3C7l(Jyt4[9=#Nil6T+_l#^<m<4OONtf!U5xaO)VG>sq?N=ai1+pu#abYy)jr%?(HbRnWGO)4=)Jhf!,82+%([sPPaqOD+68e6EJm>mUctPPk:mgj|I=S9n0oMLpYG|,!^6:c[w8R!S9p<#Es[=q)Q+t9.d&x+%fyZb5D+#P$95gh|XN<nL%824=11jpOWHL&5^tIgs.D,(rFM2f9n6:w>6+@jPCz!)?2|bq8]T[^JXV#KJ&OAkVutATzLWAVrbomfp*osj0]FLRmr;C#;Nro(c!r>CqhP1>sVQs&Iq<dibIjbe8m[Z!m^]rUIfr=C:5,BbK5V3_G;<*[[,LYS&f3h&QtF&LKe4IL%B,5TMkN<BOVW!)2x.o6oF.3KhTnJW5;9j2JTwC(q<|W02WLmaT&,end3lwT0h)Y2?&Cn1&G+y284*QL=*hb,]p51[zs?27=>SWLfW,i8a?<A?JNm*^cRt$C36@ySWNwJsI%;u(*e13,l]]TjO!mj_3)ex5p5N3TH4=lTqg_iyvQkg<*WTYb$E[ris!!t6mp5vid7fUXH2*K&>LbR$n%#>[a(T=rlNv>sOwE>1#^EBh|G:SYH3G)*awp@2)dZW:;lQavEtLz>Km9$ni?d%cnv+EkgQ#7<.gXRE!!8+phM:*8,.xxWdIOkeqU>8QU=<%c8s<y#xPp9@7&IHZaWb9F&*Ikx?P]fIfCoUdg6z72GJV+2#YH!]=Ox&Wo[O>!%De:(R7Pr#EHfAoAndNj.PnHetP8v0btXLN9M^8ewX;gLiVbo_mqUL?OM2A4bcQ+9*.z,L;QEZ8%5(@Kch17)pAizBDG=zQ*D.Upm#$Y(sfKxXcu;qSY[Ab6L]B([]4&z@1f)qX<&]53$5|*9T?JNZ1%;)E5R>x@[41*mGe$Ecw=^8F&EQ+JnPMwfx71Fn0E5V(8#3Rv,_2a@X.B<K|4yhZ;b?6Xlo$VKnNu:4Gvy@7&MC?Emm($]lj52QmwQ(z)ILaOjmI(ReF&xdB#H)U^RlKQe1h7*Aq>xHP7DkXQe#yt8ena0D9)9MWQxXj4g5KL;4Mnd1%hbSFSeP97Om_G?vc2_0(QIi|F?DLL=##&9BN@IswgI:a?8BRxUr)IHo1T3eNiE^n$cWES$X!*guXD#iPDw|%v<V04710oof)HAJ,m,ca](O7h>oZ1q%j6fp1Va?):0;SSsJ^2IPu#JxYEEBgp)vn2#^_qZAURN)X3z6s<a*jYm!q&Z$kCChQ*elR[ac@a2AUgAtV48cB4IbC>..^p19hzN+#7.$UW]|I@,5oDQU0W%+M$XpDs:8.sz|hbSQ):vAU8Ob^Pi+5,T[=V6le,Qr=QoZfy!yBfErYHRrQt+=@74n#(|.Jd!z9C3=pP>WH$*Qp^4;v+T@4p0+0UGk9_HtFsUOz0qG5x29V*X<dR@o1>DWrg?U^k5IywHFHBV[@TO)3YU7cd%tZfK7vaajCYk]Hity$ih1JH#NRgP=:[#|^kjC;OK&Zdz=5fjmZTojC_qL4fQ!VlB4zF&[YK@urjJX+hAp!EsM*APf1oK*>YR^g9Jl&(.5+7Bp.M+|*B$i|9JER7VxWU3k?#rz_r#(UJmR@RogBak8k&G;O@HkpR+HM@L,f^Gzg,I^R:%u7m>&>S)sPAMUcG!u&D:3^7Bk|TPxzEwPCHN.isU^?ZjIV|gMNP4.j1ilLQNnM_VUfI<N2RBK;nj@5ABdSgOUbCDv,mBC?0Xv.eI.nzCAT^6rV9tFg8<j.w_aP>@.yE:cjJij]Rw?r7Q]_1G1b8Bg$GCruB|;Eg|It,Nhz!0e@iH?5*.b*.j!UW!#rLo:YTdGXnXJn8_rR<O#uckBDeLP^h8(>^K@NQ$IjosEI)|BH*cd6&t9!q$)wBQ]hMkqTD%jyTnV_Yl]0H.mX?paK,5aZFKRDmGk%+B@Q+lH2[ht;^AQaQefIvnmGd9o8.WJu<DZ(KBa:^0<3<8]_sq_b31g&@=HN_<HZttH99M96aXm!qvikyz=E3y*u:V)#f^x72eMYBf@@pzDpL$@l6m#nOvZ7Kjn=Fc6wm8u><+C_|CF5tnM*cY]:!,Q>s@:%|D&z9JZA+&8m%E!ePhw]I&[+66kWtp(NLmWh_6ze9TQ)JDw?THx(*!qH288@2SOmz1hm=lJgNDq1Nt4@.LyYYFJ(0q!F%];y](>9d.1c4AwQ$sHkQ08mIG;b(;TSt].5VM9Ws9f3fmCxn4o=r=]l(#iVM7U7TCT5<?D5|)Pgh)vLEd!I0S.Zis+BUz,ux(BOdXk)VUcs@Bf:?$IdcP;OTb@Q[q5S0(J.3OWzm5NCO8:IBUvdmEW%PnXcQBfA@N<?X5j9SLAudK,7)ICR2UQCd<!8;@I&36fg2eqmmnkF>TSDW;&JfDV8uIf8(pnFPqjGbXWS!B>fdgiamz=J&o?hc9&ecf=]qQB<yH.gCQAY@;NtnV##PBsx81cG2+<J]Q1v?EMrUqa(>ga19o:x6w[RXiMAWgnAd^Qn4s$*=2c=(<K3(hag%b[GIhJ+fn4Tx6h7^LGRNaiz7+Y9p&ci.e=ArX8TvQH[K#]rRF6da]Z]6V0,6H1nEiB:7Es&1l+JcpEmVx9M<Ca)sF5HXuu|4<fWCFR8=RuH*R=:?g*nd*efhq6#NSIAd&kdT:?Jfi:eFcnYE=U,R^&ZeT^dsV9?Su6|!dah1$NH;a0b+L&5N2c|!RGZ%itGpwcODg+ZA:^u,?w0RKXkyrbOl1kmU$.mERQl*Pr)wV>ggn?_lS]JWX(kRtbLgzj7nz[kH*3w[0xO!Ff3^HZyE*H!ir%HOOX7Bw>EH=xU=Y6ZS<X!wndgSt8Zg%Ug!eJGyMfP;xMV_q#iW(q4HF%gb!(xT<fW(bV=K5!+.G$VX2wjGL?NA*#x:[0Mw:gZjaDML;PN3G+WzW;=+z50=k0NpdjVQ9Qnlz8e=%Sb9AxY?Z!aEoozd(;h63JKd!Y4TiDHR64!F>NmSo!%N^r795#4cdGW(X%_y+re[|EgWLVT^I<>o)cB<ZGj0rPg%6EskIcLOQs9_6u+uon1a@?%rVgsTRkj:r|:(UU&LpvRQO,G]TT=a,?ZaGV0vNe3+qJS3VqnO,_n=il.=o^%It*HBSOsSm1rW,<+dg)H$j(qd5[a4YEg$DSc*t_4f0uVeZ$xn<418.W@o625GJK%(nI;A!^DcMmCXewQmUuhBUVse|79Yy^S=i^Q96|wp%L*eA7&3:L9c<IJyRp2UbrksRSr[Z1gqX[toId[*)*milDj(>p[Qir3;QkhChqS4Ej@aWSmJ#s0BX#n*F$mh47m16&:($w,q@c^3]F1wu)V4;e>oMFtspJDg@S<^$imI3[=2a3IMbw%,#LWil,UF!A.F>:f=R!.NPCVzC3LUh4g.GeSX!1a?;,YNzzX,K4l^pZktCIoYEvTv.XV8vbhE4S1D,*UFx:RmE5n&oNc?![;Ie#$9I!6|b.!<|H0tXGix!PnI%(B6h6##;!a92!Liwd=r4YJjD_wzr#B^2?e4$>K[xYjblF08=;DGj(J@66BE1xq3y^<[QY;RqLk&?DCp;VopRU_)(v(nAsIU+s0J$._5@E5mxDwl(>5UuXxXAHDEy:J:U+,2R.<leWQinfRrDcKAv&fjYa!SF2rrfg:Jz8dGAbO&B0uzbByA.9)uX3eP@M]ccWx;H_^1AHX+Z.T;0qk2ngcKmP*V]5Y_eK#X<lT:XS=EShFWJV%,;BR;6Dr6Je;TJF;e#vx$q+BBkd9djq.f?_9#p.)tosjo]$?9gppvKxIYiRD4E#tTSd7c&*kG_;]Al(:$$T.l;+3:?;6+<ZkopVn3Qk7%K2TmVRE2YJ4uw)m@=4XUZWjjC*2G$sc,55ysia^B1Ju_Z8a61,ooGpb(rVj>Tv%8C*bw[ZTnL^LMdK5c[)E#&(0r4[#szVQL]0*+@<V)w0u352eq+e5)HkfR27pth3REubchP_1)$sOvvLc%&Q#i,<(*XQ$IfQp+PT]IDc1(g$QM%r7!SPm$0;AQ4w7D,GEjv,tG>+5YzhkX4QJgD:Yf,.2APC+UDypIbcSC@LEEer(l[?X&z4#q*4#&<.h=thNk!s>UH#E(IQh=1mQ1eYjA@Ketw|K(t4:|f%<s1%iDR;>0(6S!rD*os+@)8jBfe5]TmZ>?yU97M_DmHv3q()(HWFHV+VVFd%Uf)f(B$XtH=_<w:YPYZNz>I(_dqvIt*Qo$8!!29NsSOuijEFmFSE@+j$*iTf9rUej=@C_=<PEhn,@f4yBed]^b(RaWU1:RgiNBuk#*mVO:s#Er%>fIZnc?#S8[Jm!KIy+UxisR.V;^EpQhluP+Uhucms^;x%w#?;Yzl%zx..s<$nuC2M&NJO=@&nMW]>n9_yy(o:[VoZTNj8a?rcmwR,bb)pwT?wO)c4;.*4BD7$Z1$.IW1$#+Ww]|ZQ)(.V2q!tZZDH|O8$Z!+PRUby$iF6)]:;gfT$YQ_lS|Kj#nVn4wL!gZ1$$_@iLGit4Z:!L[MN4P?[>VzDy2LZ@&b0U>bpAwh=T>t^t#2wu*NvB6sIOm#;Z7BKO@w4KO<F#DK1V#xFHDomOi|BV!.igY%[F,#7+fvws_P_|Ywu3(_8t&X28ixs29VDc9|)0[iaOMQ!:p9X!60ete<b^e!b4e?pT:p0Pbk<,p3)q4nLLjw1<ra:LjZYR$QX%(]<qR4(:pyQ,zP4Yn.iuEofArfK7k>O=>U2pI8&JOw21!qtf:.*%IExsmMUT3tg5+ZNF%xBgW|9vpp[Tw5ZekSFj]J&=..=|*]5V9tMm,VuL@@HNAY3:VaPj:;mDq89zzND[QsFWO?W;]vPP7g4:Lfft*tKj>Ph$F]x8c:Fqo8LlVmtbn&$.QQ?a:oR!mY=tco(0gv+aYG?ju,D6yHEPD<pi$uU?J^ncaF(5QYcf<)%+Fz0KOU9A.qqt=o*]#u6Vui$l|cN*X#CdAV$4StJfAr$BbZ3:1*5Y).,6(^zN%ovCUPWYW[ehUeq+oxB@ft=CCAG>0wAkdL^O833$To4l4aT>q33Gfhf6Ak=EfmSLu6r!VFL0KTSs[3!HM!DNHdVb$+nPPyQW@$o$7kHqAPp34mKBX3=NorKAIrKTZlv0<n>_n(w!P^uv3H;StQyrVA@C@Un)uTqWhK]_yit6crRGHm<Rcy4,U,Fx5RW5_=ugiT_XIurBuQ(&kY[d)VwW>F|6R0b5mL6&Lh6<ayWE;_xfLgc_fKY(;LC<(0>eS@WKi^(,H,HwO[]e[7=P?dK)g@|]DF+13g7,lS1n>4E6.!A::ffknRQ?|)Opcf_[S%rH^ou0Ajjo^k94(]o,Rx1spgF=%U*h=wql8cLGSacO+>1*l1K6WE.:U:SJkfIEihtW!R[tZ8N14$!$1!HdTB[1wb)Vw)&JC.18::^*EOIW!P%iDb8aC>(gNZ>rG5;UUC1OFJ!u32DVwoEX4yW4kI#!XIpnLjO&3X41!bwJQ@s^fceZF>iqNi.fRkWZXY!oG)6yB1m)fwFkN_E:P3m!Ul@1Pord7*PQ1qyE]d$7iC!E!HT]osEfBJj]ZE:.9ul|:D.$i)3%_?z0SV@af5(+FJ(NbEW)^lAr9@$HrlrnzoBfD?B6iig]cE3H<?:lc19oo?^CPK5qU$+8T,S,^DCJ9Dd<iiP#:AQfwM!+<F|0mpuaEIuGhCp$_MLB+8c#8t40QdF+;9$76F3]MxEx8J9THbSiJAg!C=HslH,qWl,scD1:+L3jvo65:v!B_JWkPZ)U30h!8>A4?(lReuQ6,E]M?W!^5.ulV;udta221DJbSSw%d@83t<9kUegxc4R3]#ujKo1tA.qB*wlp_yGe.i%O,h7;[vj*V1(CNlynN@d6ZvS*;oQ,RQ>mrj_E)IBbF1mKXv<L@djOs1RVMZ1PO#Awxv?[+|,sT@_$tU[iy*s20=VAx*>GipV&ed67JHoE8Z0!*Wn%A.TjusX^<edFp5.&Ox+g@Pm1.@6a]Ihv?5pE7D@bQF;N_wr<QU==v1:bUZgrPjEf3Fmcqsbm[d!]z5hhJw*k!xINM8:rHF<2XLuZQ@)WT9j3;KP1>L(rYrMe_D;G&vGiARehh:^V>wFJw]20|DnoGM7^_P*sGY$GXc:*<<CrcsWcgDc65xi|aqz%=&UPk^Z:YL0B:oEI<Dr|vr=ahA#)#U1)q;P8v6H@!^>VW1ji&f>dQ&Dk,I8ONA^ep$Fax7k>X!RjDGf5MYd<3k*%Mi?>i4Y|^U.,=m^+8:5El;*q0wZW>(cZ$xyDRsROQH=HtjboUW^rl?GfglITz[8j!cX92ZFo);8d,:QlZH0BQlx;kyYz4fUQMecL>#$3|FceTnWrL1mNO#SL#04U_?Orpg|vZm71e2QU]6bDcf#I!mi&2l^8!vY3Z:XIa2f6_:0@|lwLDo,H,KY3C<,C#%Zz$1f;_kBAYzJ*VgfVs0M_B_GFtCDj;*_oj&vlb[eXMqL6EgOL;R:K%y(s&B.3PHw_Q#mGQVLvGLi>c*&C[KDeqd+(m!<K8h2%5mHmvM&,&mMmd49jY4!PrFti]w@JFSdE=&aaed*&a81)HLfK@lhfV91S$G@q[oXDJO%>[;Z6C<EhOb3.E=tT>12BQG2DJP3=bKvRY2]VP(9zByOvcWHISHEp3uI9.oTPH1%il6z&Yu]_ohf0pKnY)Yn_]xem^cG2Z*LL1vV&<l_vdf>W@nA+@6LJckxg^kU2Jv%^#b3c_tE=PE:Qj,ul4)0k.zTxi^8YL%Uu:Wj%j=c[FZGe6y#mV%_).)9@u&9PkFIWIX=xY=EV+lficF!egbl*_Or0nD=n1@r]S6[+QW_h3ZPT@+9|eDb3J!OOYkLiq(z$Of<gEU0FLW.[.@rQebjKSV[DCW7Ii[PlmbXO,[$4SHocEIGyBnepe6a^SR=a>#!+k,0o_Fp:Zjvetv1t.kvQ|&18+IF^A,pjrEN1S_TVlK9G>8:X1Dh1R|D@@nPIILRbYAPAq!w_QD#jWNw&pMH%vKTF|9v(Q35qnZ1s[*#29Fofz2z_Fn|GvsRv5*v:.a2TLcEq8uDg)5s(+91?N+@Sb%hfUnHdnMN0|f2Xe)L><S_u]PeOm=^BB1W0ij<Ct1l2edg:B.s:Hy#gn[^2rG_WuD9d,8tM7,Ci81gf.<JP>y6g6MmowTSj!zTu)KwE5>|Z8lj7oK3vZ$SglHgDCGB,oh7^?i&Cl%3NvC#1tGDM1:H9FA&Tc3NslboX$w$GC4^,[aIsJrT[yP1M=NJ$KC|pUxTL0!>vMs=SVYG4d#M$qs1Im+y2wgXd?T&CF7.6ZAx$zA2p+E<hQ(Z8O=Z3n<79yy+QYDTKfX5?f0BOzAic0mq19XZ+[cb@g4vFoLsd*2(cnYE57V1vT5vfSzhnh3$s0d*5Ujg5<9P$KOO>]#cXZuv|$j]kBSIDTCdrIS*=]M_FZ6REsg2:u*b2ff.WZW2=qxOkyDDVmQ*MH!ev)PBaQ,rfc$ZpZj,,|5MP+MPoc9aw@8[wsO:CvS.@4L)Og3T|lJ:cfMWY0&!Zq2+X[QkLyQWT%GO%c[*mRO11dzRL9R].2g[]MGXok#W?b:y3)3s.Y$%kDk_Cto?.pqDc9s@f9XH)lb3i1a$)*27?CCr[fv*XQG5n)3Gi=KoNS4Ign*9ZGV+?9lAAj.MN])5k;U8HC.(VVoAipUX^;[!X@gUuy5y,c>6>77ny8P$zBy@EFL),>yla;Z+=cY]eirI&V9R0mLu*+q6glW4@hh28faXdi1KL5MFF7PJAz>)|#r6tUhoE5M3^C6p6(!26?T%T[9Ej%%Hh;vO^EJvt0YQfYwR]SVDg=Kox=#eER9Qt8](ZbaF1pSc._qGe9Cll;Qua90i0KZSlIsi,jkoL2t)bb:6Gn_=|b8%zNrFR:Xa&Svx@tcQp.]^oY8,T!KUNGW%2@J>vv]Xezl41W#,>0Z0Y3$,x7,%Qlw,tu]fucb+)LGSHJ^JVWRU+Z3HS_9Qas)Xq3zLuyD*A:>.AkVpcdh;OsBc;k%@9*Xd+jSs7Hd1jA%+5MNass6hwM;iSIh<BuMUl[Q<KHai_KmcTx7jg?@(Uu>,FXTk?<94OENbq24*(E1V4lke03&oT?>Su+Bk@jGq%0UvoF1T2WVdGyl?lN](BIxt!=9M[onSr3!i+9k|17j7.,JBAVD(4K*g3CN%?PnZOM&^;N6d&IT<A^e7ZUTJtK5J8l6[WM1[vMP:]TNEMcV8c[n[Zzs%tn3Y1COt_d_&lJcg704cQR6S+mWZ^pu5Jd],HC%:4j?tjZuKNJ4p.ELoLDOZ)YRbQ>s@=XFh40vz#]4OF6Jg,#Zy0*0*bScZB>lu]WcWjR!5h]iVqpY&O)D_4i$QbQx9@s%xv)Lbk8Wf:OF8qSua@.Io7]Diz7Iv*P,j1ieI8vUKIw.gZ%WtTKgfbyNGaWU0L$qa#nZSs=p%:o8fuMKxUTZ;onp*$VS8<501![MYj6K4CwDMQ+RY6#i]q$LV;7Ewg)]XumfNl&n?2v0Xos.|P+N7otS184T5Tt#FQ!L7L0ZhN6>SobiQiWTw_Z,?>]04B|,X,0A?bCMBu@7+)4EYhtD<9.0,?hjI6Yg08@l[08k5ZT=wshcxIs@cu858lI2%6UPiS2[bo^K|Q>t.w0%gHN<Q:VE[jg!dz3SLsC!5w1*$IbXsvEvVheIbj0]I@qMHmBh=p%8mt)@w]W$K.:e$KK_z6[X*FX>GszbFwP:hi>c8k>Qb@]$NRC!*RFq6d&B(3?hDAs;ij0m|u|!X(F8b>9<vU_zH]ER,,|HCLFWk>F<SWOkNSD,Ca(;dw_e5BRAAt7y#zH4nq+;q&;_f)El884.KVpiDiEyD|mp_>T+l4*7119S&sq(;$W)%:SxWXoo$E(LXn[^XNnP,54&uE9=us3U+,qjAQL@9Gr=VBTl3o#rcT+HG1@N%^[Uq)dU+^;.QVN3>XFw.4@]$%xywo4u*a[WL<]7tf2Hif+bm]jt(ArZ;!iczuH_Vnke&K@Tg1m2zhfDYZ$>EUvzMDUOhi>O0DYzg7kGkJbpW@CO82zqr[#6]Axa.xeDB)cBcbAg7>9:]8#7y(5$=6k(@QmFcb_|qRwnqs1sBjeaukFYX<bF[rjlN2=z(OxwdbVZoc1yToqV@|cY4k6V.xUd^HJ0NXPtFbq1qN.E(rJbE;89WJMKe,:+?clB&LO=*NO8cgn5ir4|SWI[yQdI0,L3c0k.9Zqo*%;qdfjVosbu;Kjn%C4]WPbh<.d>G6P)EGLukaXzM.Tn6SU#rbk%_nEFj*)jA<,MTbY4+5,GLo*&=G*uYJ&^4.l>Vfsoc[w]8v+DJPf^%F.)%6o,ol+AsvVhu<h>44s,qPMV&t]Qkh7mi2,QY?jKa.fG5TRw3CNv;_IsWKqQi6DlAlfMk4%yVy].QNi((XAT8<xNzR+R3cPK)L9#Z765ks2DbBlweRT|ijI2Y,rA@)z>T6Ru_FsqM&V)MLu0qc>tR,&I&p*tHGF>AQ4FgdArV?@>dz5b$mMl+xceSZSUiBUc@h@3.M#o*+3#qv1Cf09R$PXq<Uh(@U91&DcK=^KLZe1qj?]bT8;<%BTb+eb3p(<$|@u5$=Hw6zC:6<05dTk:E%GoJ;3+tQKtuGK|6_k+pOQQy#M^i:ig.]1?6H)UwM5f,JtwJV;L3H90HI@9)+?,bfNXU4jaEvS,F<n|2L;2hA?#y<7n*#cTxO#RJr4.e,o>ZY#Cf!+S%)Ihe5Z|QAlJpV&AA,u,xNqm+]V%AxDl)eXmOHgiVZH:,6<2wP%+G@z?(Qw:Uy7H4BShI*:IZ@_Oy6@z1Z>E^6hrvcrc.]vo<ZGPB|Db8wd&l:[;mkSoZem3!NvsF(tj:dv_l=tDIz^+hVhVUc01(?UgkyH,x7S[YW)5rx&xa7WP?m5M$w:y3%8XZj@ViMSPjNWaoWJGqRSoorOec)h5:0RPtK<BQ$%?EHhO0m+CX>BN[;t=?N?bODGa_?KE>Rx5zs3k^_xGBLWx%82jgBYaL=U!685rps*<<Nn#i|D>^JB?>,qe8CN7zxhy=PHFUC=q6FZpOvOkhjV*$F,G&bynNTnE=C6RFjoYu0(m1R[S7raC,9,!T?!UKRR@|Gq6<7Gme[ynUuP2$_JGKQbL:f6;|;we(>EIf>kcvcCsW^=HWXsumGk6^rujxDd8w_(_ThrQbP16q6(KHUa)=VjlFAK!XD3rTo,k;wj9wLHyHIJ++rTK1@3n=q*1tZ@5cj;Edeivioj]NjFpa;P_TKus>bkCIW*2u1AwK2M5_naD5PHP(E,9vxi(bKcMp.O:C?ert$#IhDLZQ<Z?A<PXJaBOWB3a014o78.FXU8K>f=XIXMZR;X>[UpNqk|Gxr*;!Zfr]CaY(Ocp(v18<Brfv>yo$3Vqa!$NpV%(KMxejK#[def!>KA|7fnya#fvsw9$<=3O!gYiV@ubRHnz%p9DzOz9E3NRl,5AT2n@4Efu;2qpGqFv%V1,*LGtG8qXfj8CvA1zUCaQ?cSF^QX69**&2ZwS7!Kg2z>FJK#^funR<FVak2B#uDsOSWRnI*h;[ah;,wwyUr!a8wPgae6o6f9jQ%h?$#byDS+.l)Im_5<ML6ZrNBY8B<=o*>UAAnIY.c66:<rAr,]1H)O=GM.vDTw1+oa%vy?A;2&cv0*$dBj|W?oH3uy87(1]F;dD*[ONYskqiUZ[f<p#bv8Gigbs.TO#18niBFoB#8olT9UxRr&(Ay6#|]M6;+)5K6:Mw54FeiLbhmJ<d;@fZWJy&z44BFqs^4qAtEI0QM<14BdMwl#ZBjuLgOEJ1c;%=eMDk)!Wr__Amyzh7A51:O]naa^@s,iw7)PwWtb]$0,k|gtuHRnD<nox,Tt9_NuY*|md5[onMsv|!Ztv+0eBYkYbvV2m%vwlAx(Ob63APPymLswxQ1[BI:7I6oVu>4t^O8>X^lhn5a,w,BwqE;8(Ly2!^lfIUmtG7n)N%vx;vovv[uz&Er+Z;#>T_@P6[pFrR5p4=r:ia[:[cV6SJ8UDXmTu*LH>y.pgr2yss*)P<5]ucVuLf=[+1dkcWCe0)L<5FX&Q)P_NiBSv8[lz3Oo)0+U!|Lk<;MoK+XNTs^.QcG+ahP23?C:%uk276bg;xrS3%0+@TdahC8Ka4rs[+Yi:aqBDN<f$DZ7C1cavx[OKhVx]2CqO#l=HtvtLS,mlCXZoD(GGl;w:Pa^(j^MM@Le)LCR9ATl$F@n!q>wxSSfL*+ca57:tXhN_B>qHc<>iq@_3veTnCzOg]q2u5bV%k&8J)xX8=^OZx+jHu[FaabstW)=G^)19WSNx^[JNxfVm?0:J@hbl)#OWcV]iO25u<7s<,S4DWrJlmV6r9GExL>yVMmLozjBYKgc(sF,19Ra4]&UDIZ:6HHm*PH?Y#Y1_3WZ2<[RVsl]zCP*?U?AJm3Aw(H9c&m^>]Yu]aFPA[8!6jkzPk^&GPCHGa7n3kzw,7@,Tc*rZeXYPB):7a@;yWrZZPd[obk!ux0@,:_)S9m7Z$Sux9Efkdm^TwKdb:XylH|H9EP:WuE.B,Hp0MGHcw6[H$ADC|0u*)0pS]+KGke=K<A@TOM<m>]kV,2leGo1<at95j7:G8yr,q!)eiFRe(Foi8H0nDwNpqgPe,Hl%3G7[l<Ee^;mb.r,p%vC$G>HgX36;l1GkTWVFsN6ER(9C9T$c8ybO+2F.]C2SnNLZ*3LG>%WaUHHkINje6!XglVh$noxVSub;DF5?zlL@VLN[1@+mwY)ZV>(p&R^=xZk|;<qb+?YPE8VEExA,Dlj>Y+hf?Xw[<Z5%SvbK0c3EQO^z8Ubtnfx5x)iF0X(Kvo>g@mUO=|7c0Kp5ppbpvVT1i5ZWfk6c>uz%&W3Tf%=M2)O(e>$hQvtDc$gv%7)ZjAeY!vqFLbUA_ov0i|r&uvxTb5n5Pzy8JcrhXm#Fn;@8S3;6i|91uyxvG25F^)XXnkD3kW8O*!;NoO+:ljuzG>$DV1Vh6ePUuqOZQgg6:@aUtBnK],hLqck?X*nxh!@xq=auub__nbLp:mmxvEe,azDuiH8x9?;^E41.GPO?PhI_jXw0vdN]8P|p%yrLmfVDA<goH8H_[ju,$SE1KZ],hoO=TaG]t]2e=P$ya(#I*|(dlkX:@93+VHMQsQW&8Y|TdVbW15(D$NZjnDTZXZ0RqV?q(&1r:JHur?i4l5ut9@AJ%YT$.Hfdt|vpDD?,F>G(BVHJdscT1n(_4nxl.oU,Y7DH)q$PsZuPe4k:p[o(jy:pncbrAkJ6dGLYrh]:[bHx+KCC+rk+V+<<w|g:]nDs9tdhHVCC3qY#(mO,MbY.6%;Mpb<^cnnp>##H5rv*u435]3i[m#EbL?)a;1(EKDaV5RcX<+kcUn93aR7pLrZfH@V^GdO?PnbkCIb.@g4[fV^3=Vs=9C3;U0vWs*[UE#rTXKQ17PLVKTA)8igeDKjA0UgH:9t2w:6nk>1n?xIReMj,L76bsD]NQk9BYBqo6vR.#!zrM(!K$+jx5#1L8^e<p#]DPDW8CTRC!2h.SHYU1+Qq,s).i*6WF=VE0#=L$>q8Q9k!0a@cC&iJ5FV_xf1FJV1EXI85FjuH=ST8&$:0|JOk%4bc@=hnV=%%n@S:,r;)*5PRz8KMpHF:F4t.q2#oFg2YK+rG$zO+?A(),kGFiBaazk$rOOCqrsP,C3i1,Vb]ORNeuI)>9y1Yf0A0qN.P>d[_iEBTvvlsj95YiA^6tp1r;J+F^7JvmnOC3vKk=_KR_f.w1_@%NMG&w*6e7g|@Yr1Jt]vvB6*Qn._0FuH[Lv|,^!be.<Rx_|N;.u^VHN&T4O.vAoc*i#&Yxu]$]B4OexhYvMnsnB@cE%nMa#kkT!*0=Us70l1paJk3zw0TW+qqY6pXFko5?y@,1yM>LaSAj2gsT!jwm?GJQU^edn[1m^LB0QTdt^QUZsVaTySpiMfQpn$@VSbtPbhooXrfaqoe[>MnA9o65?O,F9h*FJ,BGLbrx|@7C*9x62t$fDKzF(.g&#yvVP|lRtyfwrZEC$]S@[1GZ&W21[Cd4d5Wi|NxosY?mhxzbABcaRzI.zIvBui4%=%]_^&ai+>&TM%3[S(R=sl6H|^j$6g^5e87L3<c%1b;ANv<O_*yzSSAj3i2GoGHZ8f8?=1c$#Iw$JZ%rY<TF,tx%KQi$Z@mk*p47zUQicYX!qiaMMvZ|%OgSu?zRWX%@J78+Z]&|>ucL1JV#;zF.Jk,eda@aD#5G;xsVP$KS6U<Zak&%b^e1P)+:S=R8;j4V6@A+6_?XXq$*$6kr8=o*g+d4E4fOzGQmif!rb;c(>.K#7_g9lk?egoYtXw9G.&MQZ_vSiCAMp,.?Hz,>R5.]k8fcmlw67v!xdVH+U)RV9ox)FVbEdF,Tg@3Msg+Z%2R<u;.;Jlj*Vy8WvFj9Wp,>q$Ql.?voLKF$>@aUDI<eT.eL3*d|h*lX8$Z#B%9&y@)cE;iKrj45YB(l!9]UbKJq]!H?s9IHGjbr:#n06Isnsu6,k|b$q=p;zsUj|Qg[hQ6]TuqkWn=o.$^r=Z<>]_p2>]a|P>Hl?(QQ_j2B|fRt>+e5>!4]5(kjtsd+SevYnZ>$=iz_[mjUoJi?yDPrVX]s<@|!K^jw0IHMY&Q.S|A|_iNNI)sj1Nzrj#EjWwNB3sSK5)2c6Z]Yic&8rvJy8ElsLGVym+#H#gTT^nB^x:<]%x%jr@X_q5NKXW?YQIZykxy3:AU_gaGX=uoT<X#Y0?qn17M(Gp;cEoZYptLVzac<iy&a.OjCuDqEEb@fX0o6l*pB_)>6X.0LPvn8(bGFM9qN*wH6@l5e?WU.i+56RJ0#D:TOJT(NV<%E^41#?mKZu27rX_IKdud7v3+>^UbOzUtBgHk*Zwg)ci>*5,HKd9UK=<KP>DnMLX[y1QSIk1v.InUN3s+aZ2k$6VQ!+|nrUAS;Xn9eyyoGgt?FTSt%]$(>qSuBE0@rj=j>kR#SAdj6@v4?NSw+%^IjjDH|3_k^L#7O^wmG.+4H##lrL_HvZsEQ@qoiwwXH@!@n*9QE(ZuWewnuP[|bijD>L|+v$bd?I5F20<q3hes8@#tD!5BMf|sz6Adf._%&X|U*nfLlLEiPGQO.p,8j@]kmQQ3@yu5W$ld)fhQo5%cMBjvaoD#^;.eIpp9,v?65wJUxXKlAX.tb[$=,INpK&fWROPZcWS;U_k&R7ZIF(;VbGg]0.ESN<w0b6]4,*671web+9Px@tq1lnnOhxlgr8^)vZlmAy^P^0otLHD;XAp1SLdJLN7s.y!>]*q*;uBnX!X5.,G&1%>c$f(u)DWA76&tfvQBfn^VI7LyOjdBdI1Sw!iT!UVfLG_74d5.#xY83fL6$]|29<Ncn,%a(r*Fg%EB|>7<NWI6vl+PLDUToKeqVc:c.I+:M*br5gWFB8T3sBVvbwvbI9,uCYrQ!iOWH^7*@,3Cl$L3+g:^!HX@b4<Ok2q[!(6H6]4:.!8Pwi0T!jEx:Mas>]MmK!G?*x^7#5DHp*sSQ;)=:*L%)l)5ZkRm&:XjK.9kb+ldJaezTB2PZ4<CI>38tT|^KaSm@Q=)n%!EKq_9vyK?ws@dXTL9HY$b,|z>)@l?]7$F3jOie@FsvRIz[:WRB?6w2;YG^>wtDdjq99SN!veN9cG_qP@F$RYIy2O[Op9@XS,=VvfXcM4G,kMrhLzv)q0?htNKdr;mRYO%Cj3FDtjJlzt_.4E]2O3BDNU|!HR|mTR.Z58l<^>:OUe3haWp#9>Lv4Yjx>xHOcQ$DcLnYcVv10q)s3>Y[luQsiF*(R68Wwydfn47u96O?WNG<T_t*?fTT(_UXB#1UIb>B|XFTC&MxTOe<f2#X[_hxIF[yNE$1lYuQR.GcF+qZR%y7aH_H+@g:E;Rkr>lM.?l0BsD0PLwz0#!)EXQm$d1NH!1_4V,jXAA3.tj>@_n&N(L0S_dOQiX^IvRKlOvca:K46.Eghhq781(p09A|7D&V0KPz]>9+w9lQ>O86p5(CFrAa*Y+ou!imJ_$I7Qf6O%W0IWJ(^GmsM(Q?M6.$J+88T!^Ng2KwGk,H$SUtp=UHn:,^)]1^6rx10vX1R;N>W&|X7aUY9R350($#o!qUlqMoo?_4.9Yu$[v_[b1j=t6,kkcX,1&^K%3Zr4U#&>U5lYw;+8SiANFv4tu[y2%5gmC%ui3X@6Q%BAnT8=n&t9inLi@RXB+2v%?E2Z,jqABwfj)G=BWQcg?%KHBe,E^HJe),gtz]B]>$#0CKg<q@6+I@j5XbmwM#=C^[;5l,kD+385xq=#IEy;VSgYv;w:%y=WKTn)OC;vm1|n1VF>Lv+q+M:s|g[uj)obYmxXcT@X4P?JSht9N@Zb+[(MgNEb1hshQHPg>A|0(hvPt%.R@8ds6<PKI6wZT:47VR0)H5[bqT,]@?[kab[gLJoVo7zI)es@[*+9.A1oxDW|fBwI3YcWH*$>E077^6Ag:0qg5X&n7wf4H&ZZMIa<eSvHlWaF*U$84)aEdTi:AA)9SA@>q[f7gA<BCceq5ej$P%T%[U_aE*Yil4|Cv:jyC_>CZG[#3]S,MZjY8.>]Onb@or.<R_?fpDG$X(;GPtrr1!|Uum|5YFoOYftXgc6fn4VA9o(4s5S.zkWQl*eX_)h.flA$&H#dz:UrP[o^DHcd$C|^CEK_p[G$Qltg&G@.^k)L_gMOrTW4vNZZ6rSs4Vt6qHRI=Z@g1,b1R.$HYL!Y$zwtHhonJ%j3l,+d4$>Wrqs3.8,+?4d(ZiXNCzET[[ef>mJ>AA2Qq|XF:@(BCxG|8H$;5?C?Z.1_6.mvbQ1fxu46P6IwkkQ[HStg_eNF0DVAtgV8r4aT7LHxG<eqw[^w8uQvtspAvs#vg.(a&>Q2kn2P?gDHYWVyik+0Luphjn(5t|v)3(K>x>Q46HIJAu=qNr]^XY!3&J$Q23?uN2)^5tNKXWd#]Y$.3I>?|<JoM5;3PRq<7JNf&2(v*NisPKlff^.K@5;Eg%O|:>ht>7x2a*>g:LamPbj^QcRIn|p[yl5gbbs[M4WYnYsN($wkg9F*U1&VZ6D27+JGfOVakETaNIrEaZsU,S0m24)uo9]4$L[=RD%ipcKm#j:d4QP+js&edh:,ZxmfB>&u@iQc6M76PANn<ndKE=R:wr[3ZwS1[g9+SqvHJ$gLfC+]SI+xzaAoM:oU_H@3I1i<XcfyGPH=NOOCyqw:7]+3u|4<xGY4|Hmy7qCHHIcHZjNyr9Vvau!@lZb8_p?v^t3wBfz4ZFNoMftG>IsfSpehVIcAbpLX_[FuA6GOc[1u>DUOGbq<E!=h,fw5+RSJ6&,%iqJA>!X+maMNvjDREle3<hT]|(%f2DP&Ng|Q(C=;NCU0lfs1ow01,hQ89vY(3i]Xm7?)Fq2SZ(87LrNvGxEs8#hJd;3++kgMTBprxVRphd05B^<2YO>ucQJR#|qu>%2c23miF@RU3^MnFmL6.T+Ct9Fhq|5[3NQBYf6XULI#Zu_#@madCf#+fw:?NWoK^FG+N*=tR@j[;u<xFjL>XK6DMHZoW;Nb:.c1CC#[x28dZxgM@x&kXmSjd|Z+LlA.k__Kk5VQaM;:cIXvZn1:IWtkxhZAiZX6q]J.V0$!YhUPs#xc$0?2iAr[pjd;<u%2JA>_1&0DtEd,NmcuXJ8WX7vbS^sHDkr,Yco<HwdP<B.H5iw;0wQpkbch1ddI)aK(Ghm$lD!^74EB8U>Um4]zY$9+eHgqgq$Qx(6;e[JD5#cYf9XWoJE>mH3,okIn39mXM6o2^sYf^XgtsVdh5CWr:K63JxC&b%TM_w[_5Lw.>+GC^mR[nreu1VwS@<=#m=lma@(xt,KDTr_](kOEaT7i9[;oQ,)dIfKce9[m#.v:D#okxS,FaQtE=)C!6D)&xC>><4e7I=6ReWCfyS4W[[TR@UM#.)JC^>)A!r1mm0_AHj#8<WoJD]Iw,sllAr6heRRbt&b7ci_(O6CZ3XXJ2u47%>F7<rfEw!<x7W+xh@&_#:!ZQFUW|KWgUzP=&3SU#Da|oLH%joGOG?Jx[:9edXfhRx7nRG<GQ|.RHq8$.LK$kp03jk0JLYr:8@b(2j1M,]Jz;*:J@Oj[*(aq>M]c4E&$Mtf5Z_8tNzUV7K4sd$)@v*Ux7:y6v2HAe$FoXTLFU06=pPK@HQqV9CG6?XupI@2,T7<[98mGeGo_L4v67,l]WAs|0h1>cCb$D[NWG#HQuO3dKm=c6^w,l3AM_J3Y#.KQD0J$SKoUR0aMC)R0zJ,KV7Y7n@naK@Z0!y:sLQN8;dQ>_;=]<A*7ymgE%lN9Uk3e8%yWw0Oe32&8tzMxYLJ@$[_Aw88E5^g5s;#1evW|Z3kKGVXwWQXN(yG35,<X$[R>$Vv=RmWYG@VPJ=p^A895A1]cQpTILPbOdj^?q(VK5NDO]R.tgg#HqYH^|,Ye=M8nYxpi%3NP*J2F5g4eMVZln?auz(hpc!NeAFaEfp[UrUZrfNZoPL!?s2R.N=+UaB[oAP!.lW:?f#?8bkGzM1t]^h.6s8f1[:i.4DCE06]LTPvo<t@W<.cQ%,%?K,wQKPP;?U)H>0l[.?8:;qDJ2V3u<>dc_@75b[[3FpN%Xj*yjDwEhLH)1j?ZXzC$&*W4PKjQp#Ku(TGV+F[OPLoC3sFANK_9QB#.DZIt&Yb4[[&lQT#rMcdY9k?vNOz@@Wo!R2XuiuDESH$Du*spersfur@dQ8l^v4OH%wqrPV*bYO?@zmgGB@Q4w@_@Kya&@qKA.4)+,HK?Nbbmqk3o.:1|<_Oz!7Zpj^?QTIDz4>u#%[a>?5>^FxuS1322;iIG>E,MZX5FNTqnO,TK.Z=y@e>I6+1,!2[,=KX31wPN8NA+Nijxh]WI8K_Gta,?0cQ,uN4O|WvT4g:L<XP?*R7bo.Aidmz58hqK$iIPvN.S$o8Y>aY:rb[Q]aLoVx2s+U<Ye#d,k.NZQ^::d5+Qe$ai4H:E:+4R%HT?n=7ImhRc2UP79Z|_Uy3B0kwNH7B4tDatXYw]P)quY%o4h?DG0Jc&+Hllb&(;lrN(Tb%YchQbfsIHFXTcpUmH44nc4dG6(BD=CrM.SFly@JWxB&>@p=n?+[$B=&IvDhZ>6vNcj!U7500)T6t&2JaRo,5=^dYfptJ=jGCKtn9%aKEApj;!ai4p!:dr9JsZ.+QpLn](k[r@SuJMTvW3N!w9u$C!TY0j?!19:)*m>u5$@W%R^U^2<zE$9:V[+GD^c3rQ0N9tj1LQy(:fL&DX4brS+"
+set_option autoImplicit false
+set_option exponentiation.threshold 4096
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 8000
+section
+namespace A156.G2.Thinning.B1
+def N : Nat:=1101660160000
+def Y0 : Nat:=2826625351680
+def Y1 : Nat:=2826571050756
+def Y2 : Nat:=2787157849860
+def Wmax : Nat:=36
+def betaFrozen : Nat:=2097152
+def betaMonoLinear : Nat:=16
+def betaMonoQuad : Nat:=15
+def sCalls : Nat:=380688
+def Llife : Nat:=1099511627776
+theorem b1_constants :
+  78517370880 * 25 + 27783069696 * 30 +
+   838860800 * 36=Y0 ∧
+  0 < Y2∧Y2 ≤ Y1∧Y1 ≤ Y0 ∧
+  N=2 ^ 40 + 2 ^ 31 + 2 ^ 20 ∧
+  betaFrozen=2 ^ 21 ∧
+  sCalls=412 * 22 * 42 ∧
+  Llife=2 ^ 40:=by
+ decide +kernel
+theorem monotone_linear_16_cert :
+  Y2 + N * Wmax ≤ betaMonoLinear * Y2∧betaMonoLinear ≤ betaFrozen:=by
+ decide +kernel
+theorem monotone_quadratic_15_cert :
+  1 ≤ N ∧
+  1 ≤ betaMonoQuad ∧
+  2 * Y2 ^ 2 + 2 * N * Wmax * Y2 + N * (N - 1) * Wmax ^ 2 ≤
+   betaMonoQuad * (2 * Y2 ^ 2 + (N - 1) * Wmax * Y2) ∧
+  1000000 * (2 * Y2 ^ 2 + 2 * N * Wmax * Y2 + N * (N - 1) * Wmax ^ 2) ≤
+   14352698 * (2 * Y2 ^ 2 + (N - 1) * Wmax * Y2) ∧
+  betaMonoQuad ≤ betaMonoLinear:=by
+ decide +kernel
+end A156.G2.Thinning.B1
+end
+section
+namespace A156.Bill17
+def Q : Nat:=17
+def archivedC19 : Nat:=0x13557f98cb536a96cbf1a903d1ffd4f49d8a1727319ab9be
+def bandLow : Fin 5→ Nat
+ | ⟨0,_⟩=>0
+ | ⟨1,_⟩=>1
+ | ⟨2,_⟩=>2
+ | ⟨3,_⟩=>3
+ | ⟨4,_⟩=>5
+def bandHigh : Fin 5→ Nat
+ | ⟨0,_⟩=>0
+ | ⟨1,_⟩=>1
+ | ⟨2,_⟩=>2
+ | ⟨3,_⟩=>4
+ | ⟨4,_⟩=>12
+def tagOfSites (s : Nat) : Fin 5 :=
+ if s=0 then ⟨0,by decide⟩
+ else if s=1 then ⟨1,by decide⟩
+ else if s=2 then ⟨2,by decide⟩
+ else if s ≤ 4 then ⟨3,by decide⟩
+ else ⟨4,by decide⟩
+theorem le_bandHigh (s : Nat) (hs : s ≤ 12) : s ≤ bandHigh (tagOfSites s):=by
+ unfold tagOfSites
+ split
+ · simp only [bandHigh]; omega
+ · split
+   · simp only [bandHigh]; omega
+   · split
+     · simp only [bandHigh]; omega
+     · split
+       · simp only [bandHigh]; omega
+       · simp only [bandHigh]; omega
+def fall : Nat→ Nat→ Nat
+ | _,0=>1
+ | n,r + 1=>Nat.mul n (fall (Nat.sub n 1) r)
+def binom : Nat→ Nat→ Nat
+ | _,0=>1
+ | 0,_ + 1=>0
+ | n + 1,k + 1=>Nat.add (binom n k) (binom n (k + 1))
+theorem fall_pos : ∀ {n r : Nat},r ≤ n→ 0 < fall n r
+  | _,0,_=>by simp only [fall]; omega
+  | n,r + 1,h=>by
+    unfold fall
+    have hsub : Nat.sub n 1=n - 1:=rfl
+    rw [hsub]
+    exact Nat.mul_pos (by omega) (fall_pos (by omega))
+theorem rat_add_le_add {a b c d : Rat} (h1 : a ≤ b) (h2 : c ≤ d) : a + c ≤ b + d:=by
+  grind
+theorem rat_add_nonneg {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ a + b:=by
+  grind
+theorem rat_inv_nonneg_of_nonneg {b : Rat} (hb : 0 ≤ b) : 0 ≤ b⁻¹ := by
+  by_cases h0 : b=0
+  · subst h0; decide +kernel
+  · have hpos : 0 < b := by grind
+    have hinv_pos : 0 < b⁻¹ := by
+      have hmul : 0 < b * b⁻¹ := by rw [Rat.mul_inv_cancel _ h0]; decide +kernel
+      by_cases hi : b⁻¹ ≤ 0
+      · have hle : b * b⁻¹ ≤ 0:=by
+          have:=Rat.mul_le_mul_of_nonneg_left hi (Rat.le_of_lt hpos)
+          rwa [Rat.mul_zero] at this
+        grind
+      · grind
+    exact Rat.le_of_lt hinv_pos
+theorem rat_div_nonneg {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ a / b:=by
+  rw [Rat.div_def]
+  exact Rat.mul_nonneg ha (rat_inv_nonneg_of_nonneg hb)
+theorem rat_natCast_div_nonneg (a b : Nat) : (0 : Rat) ≤ (a : Rat) / (b : Rat) :=
+ rat_div_nonneg Rat.natCast_nonneg Rat.natCast_nonneg
+theorem rat_mul_le_mul {a b c d : Rat} (ha : 0 ≤ a) (hc : 0 ≤ c) (hab : a ≤ b) (hcd : c ≤ d) :
+    a * c ≤ b * d:=by
+  have hb : 0 ≤ b:=Rat.le_trans ha hab
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_right hab hc)
+    (Rat.mul_le_mul_of_nonneg_left hcd hb)
+theorem rat_div_le_div_of_mul_le {a b c d : Nat} (hb : 0 < b) (hd : 0 < d)
+    (h : a * d ≤ c * b) : (a : Rat) / (b : Rat) ≤ (c : Rat) / (d : Rat):=by
+  have hb' : (0 : Rat) < (b : Rat) := Rat.natCast_pos.mpr hb
+  have hd' : (0 : Rat) < (d : Rat) := Rat.natCast_pos.mpr hd
+  have hbne : (b : Rat) ≠ 0:=Rat.ne_of_gt hb'
+  have hdne : (d : Rat) ≠ 0:=Rat.ne_of_gt hd'
+  have hcast : ((a * d : Nat) : Rat) ≤ ((c * b : Nat) : Rat):=Rat.natCast_le_natCast.mpr h
+  rw [Rat.natCast_mul,Rat.natCast_mul] at hcast
+  have hinv_b : (0 : Rat) ≤ (b : Rat)⁻¹ := rat_inv_nonneg_of_nonneg (Rat.le_of_lt hb')
+  have hinv_d : (0 : Rat) ≤ (d : Rat)⁻¹ := rat_inv_nonneg_of_nonneg (Rat.le_of_lt hd')
+  have hmul:=Rat.mul_le_mul_of_nonneg_right hcast (Rat.mul_nonneg hinv_b hinv_d)
+  have hL : (a : Rat) * (d : Rat) * ((b : Rat)⁻¹ * (d : Rat)⁻¹)=(a : Rat) / (b : Rat):=by
+    rw [Rat.div_def]
+    calc
+      (a : Rat) * (d : Rat) * ((b : Rat)⁻¹ * (d : Rat)⁻¹)
+          = (a : Rat) * (b : Rat)⁻¹ * ((d : Rat) * (d : Rat)⁻¹):=by grind
+      _=(a : Rat) * (b : Rat)⁻¹ * 1:=by rw [Rat.mul_inv_cancel _ hdne]
+      _=(a : Rat) * (b : Rat)⁻¹ := by rw [Rat.mul_one]
+  have hR : (c : Rat) * (b : Rat) * ((b : Rat)⁻¹ * (d : Rat)⁻¹)=(c : Rat) / (d : Rat):=by
+    rw [Rat.div_def]
+    calc
+      (c : Rat) * (b : Rat) * ((b : Rat)⁻¹ * (d : Rat)⁻¹)
+          = (c : Rat) * (d : Rat)⁻¹ * ((b : Rat) * (b : Rat)⁻¹):=by grind
+      _=(c : Rat) * (d : Rat)⁻¹ * 1:=by rw [Rat.mul_inv_cancel _ hbne]
+      _=(c : Rat) * (d : Rat)⁻¹ := by rw [Rat.mul_one]
+  rw [hL,hR] at hmul
+  exact hmul
+def ratListSum : List Rat→ Rat
+ | []=>0
+ | x :: xs=>x + ratListSum xs
+theorem ratListSum_nonneg : ∀ {xs : List Rat},(∀ x ∈ xs,0 ≤ x)→ 0 ≤ ratListSum xs
+  | [],_=>Rat.le_refl
+  | x :: _xs,h =>
+    rat_add_nonneg (h x (List.Mem.head _))
+      (ratListSum_nonneg (fun y hy=>h y (List.Mem.tail _ hy)))
+def sum5 (f : Fin 5→ Rat) : Rat :=
+ f ⟨0,by decide⟩ + f ⟨1,by decide⟩ + f ⟨2,by decide⟩ + f ⟨3,by decide⟩ + f ⟨4,by decide⟩
+def sum7 (f : Fin 7→ Rat) : Rat :=
+ f ⟨0, by decide⟩ + f ⟨1, by decide⟩ + f ⟨2, by decide⟩ + f ⟨3, by decide⟩ +
+   f ⟨4,by decide⟩ + f ⟨5,by decide⟩ + f ⟨6,by decide⟩
+def sumBool (f : Bool→ Rat) : Rat:=f false + f true
+theorem sum5_nonneg {f : Fin 5→ Rat} (h : ∀ i,0 ≤ f i) : 0 ≤ sum5 f:=by
+  unfold sum5
+  exact rat_add_nonneg (rat_add_nonneg (rat_add_nonneg (rat_add_nonneg (h _) (h _)) (h _)) (h _)) (h _)
+theorem sum7_nonneg {f : Fin 7→ Rat} (h : ∀ i,0 ≤ f i) : 0 ≤ sum7 f:=by
+  unfold sum7
+  exact rat_add_nonneg (rat_add_nonneg (rat_add_nonneg (rat_add_nonneg
+    (rat_add_nonneg (rat_add_nonneg (h _) (h _)) (h _)) (h _)) (h _)) (h _)) (h _)
+theorem sumBool_nonneg {f : Bool→ Rat} (h : ∀ b,0 ≤ f b) : 0 ≤ sumBool f :=
+  rat_add_nonneg (h false) (h true)
+theorem sum5_le {f g : Fin 5→ Rat} (h : ∀ i,f i ≤ g i) : sum5 f ≤ sum5 g:=by
+  unfold sum5
+  exact rat_add_le_add (rat_add_le_add (rat_add_le_add (rat_add_le_add (h _) (h _)) (h _)) (h _)) (h _)
+theorem sum7_le {f g : Fin 7→ Rat} (h : ∀ i,f i ≤ g i) : sum7 f ≤ sum7 g:=by
+  unfold sum7
+  exact rat_add_le_add (rat_add_le_add (rat_add_le_add (rat_add_le_add
+    (rat_add_le_add (rat_add_le_add (h _) (h _)) (h _)) (h _)) (h _)) (h _)) (h _)
+theorem sumBool_le {f g : Bool→ Rat} (h : ∀ b,f b ≤ g b) : sumBool f ≤ sumBool g :=
+  rat_add_le_add (h false) (h true)
+theorem sum5_eq {f g : Fin 5→ Rat} (h : ∀ i,f i=g i) : sum5 f=sum5 g:=by
+  unfold sum5; simp only [h]
+theorem sum7_eq {f g : Fin 7→ Rat} (h : ∀ i,f i=g i) : sum7 f=sum7 g:=by
+  unfold sum7; simp only [h]
+theorem sumBool_eq {f g : Bool→ Rat} (h : ∀ b,f b=g b) : sumBool f=sumBool g:=by
+  unfold sumBool; simp only [h]
+structure RawWordRow where
+ n : Nat
+ k : Nat
+ h : Nat
+ i : Nat
+ inc : Nat
+ carry : Nat
+ gap : Nat
+ base : Nat
+ tilt : Nat
+ deriving DecidableEq
+structure WordTable where
+ W : Nat
+ B : Nat
+ rows : List RawWordRow
+structure WordTables where
+ first : WordTable
+ bulk : WordTable
+ end_ : WordTable
+def rowSites (r : RawWordRow) : Nat:=Nat.add r.k (Nat.mul 2 r.h)
+def rowRel (r : RawWordRow) : Nat:=Nat.sub (Nat.add r.n (rowSites r)) r.i
+def rawRowNum (r : RawWordRow) : Nat :=
+ Nat.mul (fall (Nat.sub 17 r.n) (Nat.mul 2 r.h))
+     (binom (Nat.sub (Nat.sub 17 r.n) (Nat.mul 2 r.h)) r.k)
+def rawRowDen (W B : Nat) (r : RawWordRow) : Nat :=
+ Nat.mul (Nat.mul W (Nat.pow B (Nat.add (Nat.add r.n r.k) r.h)))
+     (Nat.pow 4096 (rowSites r))
+def rawRowRate (W B g m : Nat) (r : RawWordRow) : Rat :=
+ let a:=Nat.sub 17 r.i
+ if a ≤ g then 0
+ else
+   let d:=Nat.sub a g
+   let rel:=rowRel r
+   if d < rel then 0
+   else
+     let m0:=if d ≤ m then d else m
+     let num:=rawRowNum r
+     let b' := Nat.mul num r.base
+     let t' := Nat.mul num r.tilt
+     let c:=Nat.add d (Nat.mul 3 m0)
+     let w :=
+       if r.h = rel then Nat.mul b' (Nat.pow c r.h)
+       else Nat.mul
+              (Nat.mul (Nat.add (Nat.mul (Nat.sub d m0) b') (Nat.mul (Nat.mul 2 m0) t'))
+                       (Nat.pow (Nat.add d m0) (Nat.sub (Nat.sub rel r.h) 1)))
+              (Nat.pow c r.h)
+     let top:=Nat.mul w (fall d rel)
+     let bot:=Nat.mul (Nat.mul (rawRowDen W B r) (Nat.pow d rel)) (fall a rel)
+     (top : Rat) / (bot : Rat)
+theorem rawRowRate_nonneg (W B g m : Nat) (r : RawWordRow) : 0 ≤ rawRowRate W B g m r:=by
+ unfold rawRowRate
+ dsimp only
+ split
+ · exact Rat.le_refl
+ · split
+   · exact Rat.le_refl
+   · exact rat_natCast_div_nonneg _ _
+def rowMatches (r : RawWordRow) (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool)
+  (t : Fin 5) (seen : Bool) : Bool :=
+ Nat.beq r.i i.val &&
+ ((!Nat.beq r.carry 0) == carry) &&
+ Nat.beq r.n n.val &&
+ ((!Nat.beq r.inc 0) == inc) &&
+ Nat.beq (tagOfSites (rowSites r)).val t.val &&
+ ((!Nat.beq r.gap 0) == seen)
+def exactMat (wt : WordTable) (g m : Nat) (i : Fin 7) (carry : Bool)
+  (n : Fin 7) (inc : Bool) (t : Fin 5) (seen : Bool) : Rat :=
+ ratListSum (wt.rows.map fun r =>
+  if rowMatches r i carry n inc t seen then rawRowRate wt.W wt.B g m r else 0)
+theorem exactMat_nonneg (wt : WordTable) (g m : Nat) (i : Fin 7) (carry : Bool)
+   (n : Fin 7) (inc : Bool) (t : Fin 5) (seen : Bool) :
+   0 ≤ exactMat wt g m i carry n inc t seen:=by
+ unfold exactMat
+ apply ratListSum_nonneg
+ intro x hx
+ obtain ⟨r,_,rfl⟩:=List.mem_map.mp hx
+ split
+ · exact rawRowRate_nonneg _ _ _ _ _
+ · exact Rat.le_refl
+def guardEps : Nat:=32 * 0 + 16 * 0 + 8 * 0 + 4 * 0 + 2 * 21
+private def zipAdd (a : Nat) : List Nat→ List Nat→ List Nat
+ | x :: xs,y :: ys=>Nat.add (Nat.mul (Nat.sub 1024 a) x) (Nat.mul a y) :: zipAdd a xs ys
+ | _,_=>[]
+def mixStep (a : Nat) (ws : List Nat) : List Nat :=
+ zipAdd a (ws ++ [0]) (0 :: ws)
+def mixWeightsAux (t : Nat) : Nat→ Nat→ List Nat→ List Nat
+ | _,0,ws=>ws
+ | idx,rem + 1,ws =>
+  mixWeightsAux t (idx + 1) rem (mixStep (if idx < t then 126 else 63) ws)
+def mixWeights (len t : Nat) : List Nat :=
+ mixWeightsAux t 0 len [1]
+def mixDot (prefix6 : Nat→ Nat→ Nat) (n : Nat) : Nat→ List Nat→ Nat
+ | _,[]=>0
+ | idx,w :: ws =>
+  let cell:=if idx < 15 then prefix6 n idx else Nat.pow 2 192
+  Nat.add (Nat.mul w cell) (mixDot prefix6 n (idx + 1) ws)
+def rootsFormula (prefix6 : Nat→ Nat→ Nat) (q n t : Nat) : Rat :=
+ if 6 ≤ n then 1
+ else
+   let len:=Nat.sub q n
+   let ws:=mixWeights len t
+   let vNum:=mixDot prefix6 n 0 ws
+   let vDen:=Nat.mul (Nat.pow 2 192) (Nat.pow 1024 len)
+   let v : Rat:=(vNum : Rat) / (vDen : Rat)
+   let corr : Rat :=
+     if n=0 then ((Nat.mul (Nat.mul t guardEps) (Nat.add q t) : Nat) : Rat) /
+                   ((1024 * 3264 * 1024 : Nat) : Rat)
+     else ((Nat.mul t guardEps : Nat) : Rat) / ((1024 * 3264 : Nat) : Rat)
+   min 1 (v + corr)
+private theorem rat_min_nonneg_spec {a b : Rat} (ha : 0 ≤ a) (hb : 0 ≤ b) : 0 ≤ min a b:=by
+  change 0 ≤ (if a ≤ b then a else b)
+  split <;> assumption
+theorem rootsFormula_nonneg (prefix6 : Nat→ Nat→ Nat) (q n t : Nat) :
+   0 ≤ rootsFormula prefix6 q n t:=by
+ unfold rootsFormula
+ split
+ · decide +kernel
+ · dsimp only
+   apply rat_min_nonneg_spec (by decide +kernel)
+   apply rat_add_nonneg (rat_natCast_div_nonneg _ _)
+   split <;> exact rat_natCast_div_nonneg _ _
+def initialCost (rootBound : Nat→ Nat→ Nat→ Rat) (n : Fin 7) (t0 t1 t2 t3 : Fin 5) : Rat :=
+ let exc:=min (17 - n.val) (bandLow t0)
+ let tHot:=min (17 - n.val - exc) (bandHigh t1 + bandHigh t2 + bandHigh t3)
+ ((binom 17 n.val : Rat) / ((Nat.pow 1024 n.val : Nat) : Rat)) *
+  rootBound (17 - exc) n.val tHot
+theorem initialCost_nonneg {rootBound : Nat→ Nat→ Nat→ Rat}
+    (hr : ∀ q n t,n ≤ 6→ n ≤ q→ q ≤ 17→ t ≤ q - n→ 0 ≤ rootBound q n t)
+    (n : Fin 7) (t0 t1 t2 t3 : Fin 5) :
+    0 ≤ initialCost rootBound n t0 t1 t2 t3:=by
+  unfold initialCost
+  dsimp only
+  refine Rat.mul_nonneg (rat_natCast_div_nonneg _ _) (hr _ _ _ ?_ ?_ ?_ ?_) <;> omega
+abbrev State:=Fin 7 × Bool × Fin 5 × Fin 5 × Fin 5 × Fin 5
+def initState (s : State) : Rat × Rat :=
+ if s=(⟨0,by decide⟩,false,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩)
+ then (1,0) else (0,0)
+theorem initState_nonneg (s : State) : 0 ≤ (initState s).1∧0 ≤ (initState s).2:=by
+ unfold initState
+ split <;> exact ⟨by decide +kernel,by decide +kernel⟩
+def exactStep (wt : WordTable) (late : Bool) (prev : State → Rat × Rat) (s' : State) : Rat × Rat :=
+ let (n,inc,t,t0,t1,t2):=s'
+ let g:=bandLow t0 + bandLow t1
+ let a' := sum5 fun t3 =>
+   let m:=if late then 0 else bandHigh t2 + bandHigh t3
+   sum7 fun i=>sumBool fun carry =>
+     (prev (i,carry,t0,t1,t2,t3)).1 * exactMat wt g m i carry n inc t false
+ let b' := sum5 fun t3 =>
+   let m:=if late then 0 else bandHigh t2 + bandHigh t3
+   sum7 fun i=>sumBool fun carry =>
+     let ab:=prev (i,carry,t0,t1,t2,t3)
+     ab.2 * exactMat wt g m i carry n inc t false +
+       (ab.1 + ab.2) * exactMat wt g m i carry n inc t true
+ (a',b')
+theorem exactStep_nonneg (wt : WordTable) (late : Bool) {prev : State→ Rat × Rat}
+    (hp : ∀ s, 0 ≤ (prev s).1 ∧ 0 ≤ (prev s).2) (s' : State) :
+    0 ≤ (exactStep wt late prev s').1∧0 ≤ (exactStep wt late prev s').2:=by
+  rcases s' with ⟨n, inc, t, t0, t1, t2⟩
+  unfold exactStep
+  constructor
+  · exact sum5_nonneg fun t3=>sum7_nonneg fun i=>sumBool_nonneg fun carry =>
+      Rat.mul_nonneg (hp _).1 (exactMat_nonneg ..)
+  · exact sum5_nonneg fun t3=>sum7_nonneg fun i=>sumBool_nonneg fun carry =>
+      rat_add_nonneg
+        (Rat.mul_nonneg (hp _).2 (exactMat_nonneg ..))
+        (Rat.mul_nonneg (rat_add_nonneg (hp _).1 (hp _).2) (exactMat_nonneg ..))
+theorem exactStep_mono (wt : WordTable) (late : Bool) {p1 p2 : State→ Rat × Rat}
+    (h : ∀ s, (p1 s).1 ≤ (p2 s).1 ∧ (p1 s).2 ≤ (p2 s).2) (s' : State) :
+    (exactStep wt late p1 s').1 ≤ (exactStep wt late p2 s').1 ∧
+    (exactStep wt late p1 s').2 ≤ (exactStep wt late p2 s').2:=by
+  rcases s' with ⟨n, inc, t, t0, t1, t2⟩
+  unfold exactStep
+  constructor
+  · exact sum5_le fun t3=>sum7_le fun i=>sumBool_le fun carry =>
+      Rat.mul_le_mul_of_nonneg_right (h _).1 (exactMat_nonneg ..)
+  · exact sum5_le fun t3=>sum7_le fun i=>sumBool_le fun carry =>
+      rat_add_le_add
+        (Rat.mul_le_mul_of_nonneg_right (h _).2 (exactMat_nonneg ..))
+        (Rat.mul_le_mul_of_nonneg_right (rat_add_le_add (h _).1 (h _).2) (exactMat_nonneg ..))
+def stepKind (tabs : WordTables) (k : Nat) : WordTable :=
+ if k=0 then tabs.end_ else if k=12 then tabs.first else tabs.bulk
+def stepLate (k : Nat) : Bool:=decide (k < 3)
+def exactState (tabs : WordTables) : Nat→ State→ Rat × Rat
+ | 0=>initState
+ | k + 1=>exactStep (stepKind tabs k) (stepLate k) (exactState tabs k)
+theorem exactState_nonneg (tabs : WordTables) :
+  ∀ (k : Nat) (s : State),0 ≤ (exactState tabs k s).1∧0 ≤ (exactState tabs k s).2
+ | 0,s=>initState_nonneg s
+ | k + 1,s=>exactStep_nonneg _ _ (exactState_nonneg tabs k) s
+def exactByLive (tabs : WordTables) (rootBound : Nat→ Nat→ Nat→ Rat) (n : Fin 7) : Rat :=
+ sum5 fun t0=>sum5 fun t1=>sum5 fun t2=>sum5 fun t3 =>
+  (exactState tabs 13 (n,false,t0,t1,t2,t3)).2 * initialCost rootBound n t0 t1 t2 t3
+def exactTotal (tabs : WordTables) (rootBound : Nat→ Nat→ Nat→ Rat) : Rat :=
+ sum7 (exactByLive tabs rootBound)
+end A156.Bill17
+end
+section
+namespace A156.Bill17
+def unitP : Nat:=72057594037927936
+def stepUnit : Nat:=0x8000000000000000
+def rootUnit : Nat:=0x10000000000000000
+def boostFactor : Nat:=128
+theorem unitP_pos : 0 < unitP:=by unfold unitP; decide
+theorem stepUnit_pos : 0 < stepUnit:=by unfold stepUnit; decide
+theorem rootUnit_pos : 0 < rootUnit:=by unfold rootUnit; decide
+theorem stepUnit_eq : stepUnit=unitP * boostFactor:=by
+ unfold stepUnit unitP boostFactor; decide
+def layerScale (k : Nat) : Nat:=Nat.mul unitP (Nat.pow boostFactor k)
+theorem layerScale_zero : layerScale 0=unitP:=by
+ unfold layerScale
+ change unitP * boostFactor ^ 0=unitP
+ rw [Nat.pow_zero,Nat.mul_one]
+theorem layerScale_succ (k : Nat) : layerScale (k + 1)=layerScale k * boostFactor:=by
+ unfold layerScale
+ change unitP * boostFactor ^ (k + 1)=(unitP * boostFactor ^ k) * boostFactor
+ rw [Nat.pow_succ,Nat.mul_assoc]
+theorem layerScale_pos (k : Nat) : 0 < layerScale k:=by
+ unfold layerScale
+ exact Nat.mul_pos unitP_pos (Nat.pow_pos (by unfold boostFactor; decide))
+theorem layerScale_mul_stepUnit (k : Nat) :
+  layerScale k * stepUnit=layerScale (k + 1) * unitP:=by
+ rw [layerScale_succ,stepUnit_eq]
+ have h1 : layerScale k * (unitP * boostFactor)=layerScale k * boostFactor * unitP:=by
+  calc
+   layerScale k * (unitP * boostFactor)
+     = layerScale k * (boostFactor * unitP):=by rw [Nat.mul_comm unitP boostFactor]
+   _=layerScale k * boostFactor * unitP:=(Nat.mul_assoc _ _ _).symm
+ exact h1
+theorem final_denom_eq_pow300 :
+  layerScale 13 * rootUnit * Nat.pow 1024 6 * Nat.pow 2 29=Nat.pow 2 300:=by
+ unfold layerScale unitP boostFactor rootUnit
+ decide +kernel
+def ceilDiv (a b : Nat) : Nat:=Nat.div (Nat.add a (Nat.sub b 1)) b
+theorem le_ceilDiv_mul {a b : Nat} (hb : 0 < b) : a ≤ ceilDiv a b * b:=by
+  unfold ceilDiv
+  have h1 : a + (b - 1)=b * ((a + (b - 1)) / b) + (a + (b - 1)) % b :=
+    (Nat.div_add_mod (a + (b - 1)) b).symm
+  have hlt : (a + (b - 1)) % b < b:=Nat.mod_lt _ hb
+  have hcomm : b * ((a + (b - 1)) / b)=((a + (b - 1)) / b) * b:=Nat.mul_comm _ _
+  change a ≤ ((a + (b - 1)) / b) * b
+  omega
+theorem div_le_ceilDiv_div {a b S : Nat} (hb : 0 < b) (hS : 0 < S) :
+    (a : Rat) / (b : Rat) ≤ (ceilDiv (a * S) b : Rat) / (S : Rat) :=
+  rat_div_le_div_of_mul_le hb hS (le_ceilDiv_mul hb)
+private theorem rat_div_add_div (a b c : Rat) : a / c + b / c=(a + b) / c:=by
+ simp only [Rat.div_def]
+ exact (Rat.add_mul a b c⁻¹).symm
+private theorem rat_natCast_div_add (a b d : Nat) :
+  (a : Rat) / (d : Rat) + (b : Rat) / (d : Rat)=((Nat.add a b : Nat) : Rat) / (d : Rat):=by
+ rw [rat_div_add_div,← Rat.natCast_add]; rfl
+private theorem rat_inv_mul_eq (b d : Rat) : (b * d)⁻¹ = b⁻¹ * d⁻¹ := by
+ by_cases hb : b=0
+ · subst hb; simp [Rat.zero_mul]
+ · by_cases hd : d=0
+   · subst hd; simp [Rat.mul_zero]
+   · have hbd : b * d ≠ 0 := by intro h; grind
+     have h1 : (b * d) * (b⁻¹ * d⁻¹)=1:=by
+       calc
+         (b * d) * (b⁻¹ * d⁻¹)=(b * b⁻¹) * (d * d⁻¹):=by grind
+         _=1 * 1:=by rw [Rat.mul_inv_cancel _ hb,Rat.mul_inv_cancel _ hd]
+         _=1:=by decide +kernel
+     calc
+       (b * d)⁻¹ = (b * d)⁻¹ * 1:=(Rat.mul_one _).symm
+       _=(b * d)⁻¹ * ((b * d) * (b⁻¹ * d⁻¹)):=by rw [h1]
+       _=((b * d)⁻¹ * (b * d)) * (b⁻¹ * d⁻¹):=by grind
+       _=1 * (b⁻¹ * d⁻¹):=by rw [Rat.mul_comm _ (b * d),Rat.mul_inv_cancel _ hbd]
+       _=b⁻¹ * d⁻¹ := Rat.one_mul _
+private theorem rat_zero_div (d : Rat) : (0 : Rat) / d=0:=by
+ rw [Rat.div_def,Rat.zero_mul]
+private theorem rat_div_self {d : Rat} (hd : d ≠ 0) : d / d=1:=by
+  rw [Rat.div_def]; exact Rat.mul_inv_cancel d hd
+private theorem rat_div_mul_cancel {a b c : Rat} (hc : c ≠ 0) :
+    a / b=(a * c) / (b * c):=by
+  simp only [Rat.div_def,rat_inv_mul_eq]
+  calc
+    a * b⁻¹ = a * b⁻¹ * 1:=(Rat.mul_one _).symm
+    _=a * b⁻¹ * (c * c⁻¹):=by rw [Rat.mul_inv_cancel _ hc]
+    _=a * c * (b⁻¹ * c⁻¹):=by grind
+private theorem rat_mul_div_mul (a b c d : Rat) : (a / b) * (c / d)=(a * c) / (b * d):=by
+ simp only [Rat.div_def,rat_inv_mul_eq]
+ grind
+private theorem rat_natCast_mul_div (a b c d : Nat) :
+  ((a : Rat) / (b : Rat)) * ((c : Rat) / (d : Rat)) =
+  ((Nat.mul a c : Nat) : Rat) / ((Nat.mul b d : Nat) : Rat):=by
+ rw [rat_mul_div_mul,← Rat.natCast_mul,← Rat.natCast_mul]; rfl
+inductive S7 where
+ | z
+ | nz (x0 x1 x2 x3 x4 x5 x6 : Nat)
+def S7.get : S7→ Fin 7→ Nat
+ | .z,_=>0
+ | .nz x0 x1 x2 x3 x4 x5 x6,i =>
+  match i with
+  | ⟨0,_⟩=>x0 | ⟨1,_⟩=>x1 | ⟨2,_⟩=>x2 | ⟨3,_⟩=>x3
+  | ⟨4,_⟩=>x4 | ⟨5,_⟩=>x5 | ⟨6,_⟩=>x6
+def addS7 : S7→ S7→ S7
+ | .z,y=>y
+ | x,.z=>x
+ | .nz x0 x1 x2 x3 x4 x5 x6,.nz y0 y1 y2 y3 y4 y5 y6 =>
+  .nz (Nat.add x0 y0) (Nat.add x1 y1) (Nat.add x2 y2) (Nat.add x3 y3)
+    (Nat.add x4 y4) (Nat.add x5 y5) (Nat.add x6 y6)
+theorem addS7_get (x y : S7) (i : Fin 7) : (addS7 x y).get i=x.get i + y.get i:=by
+ cases x <;> cases y <;> rcases i with ⟨k,hk⟩
+ · rfl
+ · simp [addS7,S7.get]
+ · simp [addS7,S7.get]
+ · match k with
+   | 0 | 1 | 2 | 3 | 4 | 5 | 6=>rfl
+def dotS7 (w x : S7) (acc : Nat) : Nat :=
+ match w,x with
+ | .z,_=>acc
+ | _,.z=>acc
+ | .nz w0 w1 w2 w3 w4 w5 w6,.nz x0 x1 x2 x3 x4 x5 x6 =>
+   Nat.add acc
+     (Nat.add (Nat.add (Nat.add (Nat.mul w0 x0) (Nat.mul w1 x1))
+                       (Nat.add (Nat.mul w2 x2) (Nat.mul w3 x3)))
+              (Nat.add (Nat.add (Nat.mul w4 x4) (Nat.mul w5 x5))
+                       (Nat.mul w6 x6)))
+theorem dotS7_rat (w x : S7) (acc : Nat) :
+   (dotS7 w x acc : Rat) =
+   (acc : Rat) + sum7 (fun i=>(x.get i : Rat) * (w.get i : Rat)):=by
+ cases w <;> cases x
+ · unfold dotS7 sum7 S7.get; simp; grind
+ · unfold dotS7 sum7 S7.get; simp; grind
+ · unfold dotS7 sum7 S7.get; simp; grind
+ · unfold dotS7 sum7 S7.get
+   change ((acc + (((_ * _ + _ * _) + (_ * _ + _ * _)) + ((_ * _ + _ * _) + _ * _)) : Nat) : Rat)=_
+   simp only [Rat.natCast_add,Rat.natCast_mul]
+   grind
+inductive RW where
+ | z
+ | mk (w00 w01 w11 : S7)
+def RW.get (r : RW) (i : Fin 7) (carry seen : Bool) : Nat :=
+ match r with
+ | .z=>0
+ | .mk w00 w01 w11 =>
+  match carry,seen with
+  | false,false=>w00.get i
+  | false,true=>w01.get i
+  | true,false=>0
+  | true,true=>w11.get i
+structure M7 where
+ r0 : RW
+ r1 : RW
+ r2 : RW
+ r3 : RW
+ r4 : RW
+ r5 : RW
+ r6 : RW
+def M7.get (m : M7) : Fin 7→ RW
+ | ⟨0,_⟩=>m.r0 | ⟨1,_⟩=>m.r1 | ⟨2,_⟩=>m.r2 | ⟨3,_⟩=>m.r3
+ | ⟨4,_⟩=>m.r4 | ⟨5,_⟩=>m.r5 | ⟨6,_⟩=>m.r6
+structure M14 where
+ c0 : M7
+ c1 : M7
+def M14.get (m : M14) : Bool→ M7
+ | false=>m.c0
+ | true=>m.c1
+structure MBlk where
+ t0 : M14
+ t1 : M14
+ t2 : M14
+ t3 : M14
+ t4 : M14
+def MBlk.get (m : MBlk) : Fin 5→ M14
+ | ⟨0,_⟩=>m.t0 | ⟨1,_⟩=>m.t1 | ⟨2,_⟩=>m.t2 | ⟨3,_⟩=>m.t3 | ⟨4,_⟩=>m.t4
+def MBlk.weight (mb : MBlk) (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool)
+  (t : Fin 5) (seen : Bool) : Nat :=
+ (((mb.get t).get inc).get n).get i carry seen
+structure C7 where
+ a0 : S7
+ b0 : S7
+ a1 : S7
+ b1 : S7
+def C7.zero : C7:=⟨.z,.z,.z,.z⟩
+def C7.getA (c : C7) (i : Fin 7) : Bool→ Nat
+ | false=>c.a0.get i
+ | true=>c.a1.get i
+def C7.getB (c : C7) (i : Fin 7) : Bool→ Nat
+ | false=>c.b0.get i
+ | true=>c.b1.get i
+structure PSlice where
+ a0 : S7
+ b0 : S7
+ s0 : S7
+ s1 : S7
+def PSlice.ofC7 (c : C7) : PSlice :=
+ ⟨c.a0,c.b0,addS7 c.a0 c.b0,addS7 c.a1 c.b1⟩
+def dotRWa (r : RW) (p : PSlice) (acc : Nat) : Nat :=
+ match r with
+ | .z=>acc
+ | .mk w00 _ _=>dotS7 w00 p.a0 acc
+def dotRWb (r : RW) (p : PSlice) (acc : Nat) : Nat :=
+ match r with
+ | .z=>acc
+ | .mk w00 w01 w11=>dotS7 w11 p.s1 (dotS7 w01 p.s0 (dotS7 w00 p.b0 acc))
+theorem dotRWa_rat (r : RW) (c : C7) (acc : Nat) :
+  (dotRWa r (PSlice.ofC7 c) acc : Rat) =
+  (acc : Rat) + sum7 (fun i=>sumBool (fun carry =>
+   (c.getA i carry : Rat) * (r.get i carry false : Rat))):=by
+ cases r with
+ | z =>
+  unfold dotRWa RW.get sum7 sumBool; simp; grind
+ | mk w00 w01 w11 =>
+  unfold dotRWa PSlice.ofC7
+  rw [dotS7_rat]
+  congr 1
+  apply sum7_eq; intro i
+  unfold sumBool C7.getA RW.get
+  simp; grind
+theorem dotRWb_rat (r : RW) (c : C7) (acc : Nat) :
+  (dotRWb r (PSlice.ofC7 c) acc : Rat) =
+  (acc : Rat) + sum7 (fun i=>sumBool (fun carry =>
+   (c.getB i carry : Rat) * (r.get i carry false : Rat) +
+   ((c.getA i carry : Rat) + (c.getB i carry : Rat)) * (r.get i carry true : Rat))):=by
+ cases r with
+ | z =>
+  unfold dotRWb RW.get sum7 sumBool; simp; grind
+ | mk w00 w01 w11 =>
+  unfold dotRWb PSlice.ofC7
+  rw [dotS7_rat,dotS7_rat,dotS7_rat]
+  have h0 : ∀ i : Fin 7,((addS7 c.a0 c.b0).get i : Rat)=(c.a0.get i : Rat) + (c.b0.get i : Rat):=by
+   intro i; rw [addS7_get,Rat.natCast_add]
+  have h1 : ∀ i : Fin 7,((addS7 c.a1 c.b1).get i : Rat)=(c.a1.get i : Rat) + (c.b1.get i : Rat):=by
+   intro i; rw [addS7_get,Rat.natCast_add]
+  simp only [h0,h1]
+  unfold sum7 sumBool C7.getA C7.getB RW.get
+  grind
+inductive PRL where
+ | nil
+ | cons (r h base tilt den : Nat) (rest : PRL)
+def prlBeq : PRL→ PRL→ Bool
+ | .nil,.nil=>true
+ | .cons r1 h1 b1 t1 d1 xs1,.cons r2 h2 b2 t2 d2 xs2 =>
+  Nat.beq r1 r2 && Nat.beq h1 h2 && Nat.beq b1 b2 && Nat.beq t1 t2 && Nat.beq d1 d2 &&
+  prlBeq xs1 xs2
+ | _,_=>false
+theorem prlBeq_eq : ∀ {a b : PRL},prlBeq a b=true→ a=b
+  | .nil,.nil,_=>rfl
+  | .cons r1 h1 b1 t1 d1 xs1,.cons r2 h2 b2 t2 d2 xs2,h=>by
+    simp only [prlBeq,Bool.and_eq_true,Nat.beq_eq] at h
+    rcases h with ⟨⟨⟨⟨⟨rfl,rfl⟩,rfl⟩,rfl⟩,rfl⟩,hxs⟩
+    rw [prlBeq_eq hxs]
+def evalPRL (i g m : Nat) (rs : PRL) (acc : Nat) : Nat :=
+ let a:=Nat.sub 17 i
+ if Nat.ble a g then acc
+ else
+   let d:=Nat.sub a g
+   let m0:=if Nat.ble d m then d else m
+   let rec go : PRL → Nat → Nat
+     | .nil,s=>s
+     | .cons r h base tilt den rest,s =>
+       if Nat.ble r d then
+         let c:=Nat.add d (Nat.mul 3 m0)
+         let w :=
+           if Nat.beq h r then Nat.mul base (Nat.pow c h)
+           else Nat.mul
+                  (Nat.mul (Nat.add (Nat.mul (Nat.sub d m0) base) (Nat.mul (Nat.mul 2 m0) tilt))
+                           (Nat.pow (Nat.add d m0) (Nat.sub (Nat.sub r h) 1)))
+                  (Nat.pow c h)
+         let top:=Nat.mul w (fall d r)
+         let bot:=Nat.mul (Nat.mul den (Nat.pow d r)) (fall a r)
+         go rest (Nat.add s (ceilDiv (Nat.mul top stepUnit) bot))
+       else go rest s
+   go rs acc
+def prepRowRate (i g m r h base tilt den : Nat) : Rat :=
+ let a:=Nat.sub 17 i
+ if a ≤ g then 0
+ else
+   let d:=Nat.sub a g
+   if d < r then 0
+   else
+     let m0:=if d ≤ m then d else m
+     let c:=Nat.add d (Nat.mul 3 m0)
+     let w :=
+       if h=r then Nat.mul base (Nat.pow c h)
+       else Nat.mul
+              (Nat.mul (Nat.add (Nat.mul (Nat.sub d m0) base) (Nat.mul (Nat.mul 2 m0) tilt))
+                       (Nat.pow (Nat.add d m0) (Nat.sub (Nat.sub r h) 1)))
+              (Nat.pow c h)
+     let top:=Nat.mul w (fall d r)
+     let bot:=Nat.mul (Nat.mul den (Nat.pow d r)) (fall a r)
+     (top : Rat) / (bot : Rat)
+def sumPRLRat (i g m : Nat) : PRL→ Rat
+ | .nil=>0
+ | .cons r h base tilt den rest=>prepRowRate i g m r h base tilt den + sumPRLRat i g m rest
+def prlAllPos : PRL→ Prop
+ | .nil=>True
+ | .cons _ _ _ _ den rest=>0 < den∧prlAllPos rest
+private theorem evalPRL_go_add (a d m0 : Nat) :
+   ∀ (rs : PRL) (acc : Nat),
+     evalPRL.go a d m0 rs acc=Nat.add acc (evalPRL.go a d m0 rs 0)
+ | .nil,acc=>(Nat.add_zero acc).symm
+ | .cons r h base tilt den rest,acc=>by
+   unfold evalPRL.go
+   split
+   · rw [evalPRL_go_add a d m0 rest (Nat.add acc _),
+         evalPRL_go_add a d m0 rest (Nat.add 0 _)]
+     simp only [Nat.add_eq,Nat.zero_add,Nat.add_assoc]
+   · exact evalPRL_go_add a d m0 rest acc
+private theorem evalPRL_go_sound {i g m : Nat} (hg : ¬ (Nat.sub 17 i ≤ g)) :
+    ∀ (rs : PRL),prlAllPos rs→
+      let a:=Nat.sub 17 i
+      let d:=Nat.sub a g
+      let m0:=if Nat.ble d m then d else m
+      sumPRLRat i g m rs ≤ (evalPRL.go a d m0 rs 0 : Rat) / (stepUnit : Rat)
+  | .nil,_=>by
+    simp only [sumPRLRat,evalPRL.go]
+    change (0 : Rat) ≤ (0 : Rat) / (stepUnit : Rat)
+    rw [rat_zero_div]; exact Rat.le_refl
+  | .cons r h base tilt den rest,⟨hden,hrest⟩=>by
+    dsimp only
+    have ih := @evalPRL_go_sound i g m hg rest hrest
+    dsimp only at ih
+    unfold sumPRLRat evalPRL.go
+    have hdm : (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m then Nat.sub (Nat.sub 17 i) g else m) =
+        (if Nat.sub (Nat.sub 17 i) g ≤ m then Nat.sub (Nat.sub 17 i) g else m):=by
+      by_cases hle : Nat.sub (Nat.sub 17 i) g ≤ m
+      · rw [if_pos (Nat.ble_eq.mpr hle),if_pos hle]
+      · have hbf : Nat.ble (Nat.sub (Nat.sub 17 i) g) m=false:=by
+          cases hb : Nat.ble (Nat.sub (Nat.sub 17 i) g) m
+          · rfl
+          · exact False.elim (hle (Nat.ble_eq.mp hb))
+        rw [hbf,if_neg hle]; rfl
+    by_cases hrd : r ≤ Nat.sub (Nat.sub 17 i) g
+    · have hble : Nat.ble r (Nat.sub (Nat.sub 17 i) g)=true:=Nat.ble_eq.mpr hrd
+      rw [if_pos hble,evalPRL_go_add]
+      have hz0 : Nat.add 0 (ceilDiv (Nat.mul (Nat.mul (if Nat.beq h r=true then Nat.mul base (Nat.pow (Nat.add (Nat.sub (Nat.sub 17 i) g) (Nat.mul 3 (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m))) h) else Nat.mul (Nat.mul (Nat.add (Nat.mul (Nat.sub (Nat.sub (Nat.sub 17 i) g) (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m)) base) (Nat.mul (Nat.mul 2 (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m)) tilt)) (Nat.pow (Nat.add (Nat.sub (Nat.sub 17 i) g) (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m)) (Nat.sub (Nat.sub r h) 1))) (Nat.pow (Nat.add (Nat.sub (Nat.sub 17 i) g) (Nat.mul 3 (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m))) h)) (fall (Nat.sub (Nat.sub 17 i) g) r)) stepUnit) (Nat.mul (Nat.mul den (Nat.pow (Nat.sub (Nat.sub 17 i) g) r)) (fall (Nat.sub 17 i) r))) =
+          ceilDiv (Nat.mul (Nat.mul (if Nat.beq h r=true then Nat.mul base (Nat.pow (Nat.add (Nat.sub (Nat.sub 17 i) g) (Nat.mul 3 (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m))) h) else Nat.mul (Nat.mul (Nat.add (Nat.mul (Nat.sub (Nat.sub (Nat.sub 17 i) g) (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m)) base) (Nat.mul (Nat.mul 2 (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m)) tilt)) (Nat.pow (Nat.add (Nat.sub (Nat.sub 17 i) g) (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m)) (Nat.sub (Nat.sub r h) 1))) (Nat.pow (Nat.add (Nat.sub (Nat.sub 17 i) g) (Nat.mul 3 (if Nat.ble (Nat.sub (Nat.sub 17 i) g) m=true then Nat.sub (Nat.sub 17 i) g else m))) h)) (fall (Nat.sub (Nat.sub 17 i) g) r)) stepUnit) (Nat.mul (Nat.mul den (Nat.pow (Nat.sub (Nat.sub 17 i) g) r)) (fall (Nat.sub 17 i) r)):=Nat.zero_add _
+      rw [hz0,← rat_natCast_div_add]
+      apply rat_add_le_add _ ih
+      unfold prepRowRate
+      rw [if_neg hg,if_neg (Nat.not_lt.mpr hrd)]
+      dsimp only
+      have hd_pos : 0 < Nat.sub (Nat.sub 17 i) g:=by
+        change 0 < (17 - i) - g
+        have : ¬ (17 - i ≤ g):=hg
+        omega
+      have hra : r ≤ Nat.sub 17 i:=by
+        change r ≤ 17 - i
+        have : r ≤ (17 - i) - g:=hrd
+        omega
+      have hbot_pos : 0 < Nat.mul (Nat.mul den (Nat.pow (Nat.sub (Nat.sub 17 i) g) r))
+          (fall (Nat.sub 17 i) r) :=
+        Nat.mul_pos (Nat.mul_pos hden (Nat.pow_pos hd_pos)) (fall_pos hra)
+      have hbeq : ∀ {x y : Nat},(if Nat.beq h r=true then x else y)=(if h=r then x else y):=by
+        intro x y
+        by_cases he : h=r
+        · rw [if_pos (Nat.beq_eq.mpr he),if_pos he]
+        · have hbf : Nat.beq h r=false:=by
+            cases hb : Nat.beq h r
+            · rfl
+            · exact False.elim (he (Nat.beq_eq.mp hb))
+          rw [hbf,if_neg he]; rfl
+      rw [hdm,hbeq]
+      exact div_le_ceilDiv_div hbot_pos stepUnit_pos
+    · have hbf : Nat.ble r (Nat.sub (Nat.sub 17 i) g)=false:=by
+        cases hb : Nat.ble r (Nat.sub (Nat.sub 17 i) g)
+        · rfl
+        · exact False.elim (hrd (Nat.ble_eq.mp hb))
+      rw [hbf]
+      simp only [Bool.false_eq_true,↓reduceIte]
+      have hlt : Nat.sub (Nat.sub 17 i) g < r:=Nat.lt_of_not_ge hrd
+      have hz : prepRowRate i g m r h base tilt den=0:=by
+        unfold prepRowRate; rw [if_neg hg,if_pos hlt]
+      rw [hz,Rat.zero_add]
+      exact ih
+theorem evalPRL_sound (i g m : Nat) (rs : PRL) (hpos : prlAllPos rs) :
+   sumPRLRat i g m rs ≤ (evalPRL i g m rs 0 : Rat) / (stepUnit : Rat):=by
+ unfold evalPRL
+ dsimp only
+ by_cases hg : Nat.sub 17 i ≤ g
+ · rw [if_pos (Nat.ble_eq.mpr hg)]
+   have hz : ∀ xs : PRL,sumPRLRat i g m xs=0:=by
+     intro xs; induction xs with
+     | nil=>rfl
+     | cons r h b t d rest ih =>
+       unfold sumPRLRat prepRowRate; rw [if_pos hg,ih,Rat.zero_add]
+   rw [hz rs]
+   change (0 : Rat) ≤ (0 : Rat) / (stepUnit : Rat)
+   rw [rat_zero_div]; exact Rat.le_refl
+ · have hbf : Nat.ble (Nat.sub 17 i) g=false:=by
+     cases hb : Nat.ble (Nat.sub 17 i) g
+     · rfl
+     · exact False.elim (hg (Nat.ble_eq.mp hb))
+   rw [hbf]
+   exact evalPRL_go_sound hg rs hpos
+structure P7 where
+ p0 : PRL
+ p1 : PRL
+ p2 : PRL
+ p3 : PRL
+ p4 : PRL
+ p5 : PRL
+ p6 : PRL
+def P7.empty : P7:=⟨.nil,.nil,.nil,.nil,.nil,.nil,.nil⟩
+def P7.get (p : P7) : Fin 7→ PRL
+ | ⟨0,_⟩=>p.p0 | ⟨1,_⟩=>p.p1 | ⟨2,_⟩=>p.p2 | ⟨3,_⟩=>p.p3
+ | ⟨4,_⟩=>p.p4 | ⟨5,_⟩=>p.p5 | ⟨6,_⟩=>p.p6
+def P7.modify (p : P7) (i : Nat) (f : PRL→ PRL) : P7 :=
+ match i with
+ | 0=>{ p with p0:=f p.p0 }
+ | 1=>{ p with p1:=f p.p1 }
+ | 2=>{ p with p2:=f p.p2 }
+ | 3=>{ p with p3:=f p.p3 }
+ | 4=>{ p with p4:=f p.p4 }
+ | 5=>{ p with p5:=f p.p5 }
+ | 6=>{ p with p6:=f p.p6 }
+ | _=>p
+def p7Beq (a b : P7) : Bool :=
+ prlBeq a.p0 b.p0 && prlBeq a.p1 b.p1 && prlBeq a.p2 b.p2 && prlBeq a.p3 b.p3 &&
+ prlBeq a.p4 b.p4 && prlBeq a.p5 b.p5 && prlBeq a.p6 b.p6
+theorem p7Beq_eq {a b : P7} (h : p7Beq a b=true) : a=b:=by
+  cases a; cases b
+  simp only [p7Beq,Bool.and_eq_true] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩
+  rw [prlBeq_eq h0,prlBeq_eq h1,prlBeq_eq h2,prlBeq_eq h3,
+      prlBeq_eq h4,prlBeq_eq h5,prlBeq_eq h6]
+structure PRW where
+ r00 : P7
+ r01 : P7
+ r11 : P7
+def PRW.empty : PRW:=⟨.empty,.empty,.empty⟩
+def PRW.get (p : PRW) (i : Fin 7) (carry seen : Bool) : PRL :=
+ match carry,seen with
+ | false,false=>p.r00.get i
+ | false,true=>p.r01.get i
+ | true,false => .nil
+ | true,true=>p.r11.get i
+def prwBeq (a b : PRW) : Bool :=
+ p7Beq a.r00 b.r00 && p7Beq a.r01 b.r01 && p7Beq a.r11 b.r11
+theorem prwBeq_eq {a b : PRW} (h : prwBeq a b=true) : a=b:=by
+  cases a; cases b
+  simp only [prwBeq,Bool.and_eq_true] at h
+  rw [p7Beq_eq h.1.1,p7Beq_eq h.1.2,p7Beq_eq h.2]
+structure PM7 where
+ n0 : PRW
+ n1 : PRW
+ n2 : PRW
+ n3 : PRW
+ n4 : PRW
+ n5 : PRW
+ n6 : PRW
+def PM7.empty : PM7:=⟨.empty,.empty,.empty,.empty,.empty,.empty,.empty⟩
+def PM7.get (p : PM7) : Fin 7→ PRW
+ | ⟨0,_⟩=>p.n0 | ⟨1,_⟩=>p.n1 | ⟨2,_⟩=>p.n2 | ⟨3,_⟩=>p.n3
+ | ⟨4,_⟩=>p.n4 | ⟨5,_⟩=>p.n5 | ⟨6,_⟩=>p.n6
+def PM7.modify (p : PM7) (n : Nat) (f : PRW→ PRW) : PM7 :=
+ match n with
+ | 0=>{ p with n0:=f p.n0 }
+ | 1=>{ p with n1:=f p.n1 }
+ | 2=>{ p with n2:=f p.n2 }
+ | 3=>{ p with n3:=f p.n3 }
+ | 4=>{ p with n4:=f p.n4 }
+ | 5=>{ p with n5:=f p.n5 }
+ | 6=>{ p with n6:=f p.n6 }
+ | _=>p
+def pm7Beq (a b : PM7) : Bool :=
+ prwBeq a.n0 b.n0 && prwBeq a.n1 b.n1 && prwBeq a.n2 b.n2 && prwBeq a.n3 b.n3 &&
+ prwBeq a.n4 b.n4 && prwBeq a.n5 b.n5 && prwBeq a.n6 b.n6
+theorem pm7Beq_eq {a b : PM7} (h : pm7Beq a b=true) : a=b:=by
+  cases a; cases b
+  simp only [pm7Beq,Bool.and_eq_true] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩
+  rw [prwBeq_eq h0,prwBeq_eq h1,prwBeq_eq h2,prwBeq_eq h3,
+      prwBeq_eq h4,prwBeq_eq h5,prwBeq_eq h6]
+structure PM14 where
+ c0 : PM7
+ c1 : PM7
+def PM14.empty : PM14:=⟨.empty,.empty⟩
+def PM14.get (p : PM14) : Bool→ PM7
+ | false=>p.c0
+ | true=>p.c1
+def pm14Beq (a b : PM14) : Bool:=pm7Beq a.c0 b.c0 && pm7Beq a.c1 b.c1
+theorem pm14Beq_eq {a b : PM14} (h : pm14Beq a b=true) : a=b:=by
+  cases a; cases b
+  simp only [pm14Beq,Bool.and_eq_true] at h
+  rw [pm7Beq_eq h.1,pm7Beq_eq h.2]
+structure PMBlk where
+ t0 : PM14
+ t1 : PM14
+ t2 : PM14
+ t3 : PM14
+ t4 : PM14
+def PMBlk.empty : PMBlk:=⟨.empty,.empty,.empty,.empty,.empty⟩
+def PMBlk.get (p : PMBlk) : Fin 5→ PM14
+ | ⟨0,_⟩=>p.t0 | ⟨1,_⟩=>p.t1 | ⟨2,_⟩=>p.t2 | ⟨3,_⟩=>p.t3 | ⟨4,_⟩=>p.t4
+def PMBlk.slot (p : PMBlk) (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool)
+  (t : Fin 5) (seen : Bool) : PRL :=
+ (((p.get t).get inc).get n).get i carry seen
+def PMBlk.modify (p : PMBlk) (t : Fin 5) (f : PM14→ PM14) : PMBlk :=
+ match t with
+ | ⟨0,_⟩=>{ p with t0:=f p.t0 }
+ | ⟨1,_⟩=>{ p with t1:=f p.t1 }
+ | ⟨2,_⟩=>{ p with t2:=f p.t2 }
+ | ⟨3,_⟩=>{ p with t3:=f p.t3 }
+ | ⟨4,_⟩=>{ p with t4:=f p.t4 }
+def pmBlkBeq (a b : PMBlk) : Bool :=
+ pm14Beq a.t0 b.t0 && pm14Beq a.t1 b.t1 && pm14Beq a.t2 b.t2 &&
+ pm14Beq a.t3 b.t3 && pm14Beq a.t4 b.t4
+theorem pmBlkBeq_eq {a b : PMBlk} (h : pmBlkBeq a b=true) : a=b:=by
+  cases a; cases b
+  simp only [pmBlkBeq,Bool.and_eq_true] at h
+  rcases h with ⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩
+  rw [pm14Beq_eq h0,pm14Beq_eq h1,pm14Beq_eq h2,pm14Beq_eq h3,pm14Beq_eq h4]
+def rawRowValid (W B : Nat) (r : RawWordRow) : Bool :=
+ Nat.ble 1 W && Nat.ble 1 B && Nat.ble r.i 6 && Nat.ble r.n 6 &&
+ (Nat.beq r.carry 0 || !Nat.beq r.gap 0)
+def insertRow (W B : Nat) (r : RawWordRow) (pm : PMBlk) : PMBlk :=
+ let num:=rawRowNum r
+ let b' := Nat.mul num r.base
+ let t' := Nat.mul num r.tilt
+ let den:=rawRowDen W B r
+ let rel:=rowRel r
+ let t:=tagOfSites (rowSites r)
+ let inc := !Nat.beq r.inc 0
+ let carry := !Nat.beq r.carry 0
+ let seen := !Nat.beq r.gap 0
+ let addEntry : PRL → PRL := fun xs => PRL.cons rel r.h b' t' den xs
+ let updPRW (prw : PRW) : PRW :=
+   match carry,seen with
+   | false,false=>{ prw with r00:=prw.r00.modify r.i addEntry }
+   | false,true=>{ prw with r01:=prw.r01.modify r.i addEntry }
+   | true,false=>prw
+   | true,true=>{ prw with r11:=prw.r11.modify r.i addEntry }
+ let updPM14 (p14 : PM14) : PM14 :=
+   if inc then { p14 with c1:=p14.c1.modify r.n updPRW }
+   else { p14 with c0:=p14.c0.modify r.n updPRW }
+ pm.modify t updPM14
+def insertAll (W B : Nat) : List RawWordRow→ PMBlk
+ | []=>PMBlk.empty
+ | r :: rs=>insertRow W B r (insertAll W B rs)
+private theorem p7_get_modify (p : P7) (k : Nat) (f : PRL→ PRL) (i : Fin 7) :
+  (p.modify k f).get i=if k=i.val then f (p.get i) else p.get i:=by
+ rcases i with ⟨iv,hi⟩
+ match k with
+ | 0 | 1 | 2 | 3 | 4 | 5 | 6 =>
+  match iv with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6=>simp [P7.modify,P7.get]
+ | k + 7 =>
+  have hne : k + 7 ≠ iv:=by omega
+  simp [P7.modify,hne]
+private theorem pm7_get_modify (p : PM7) (k : Nat) (f : PRW→ PRW) (n : Fin 7) :
+  (p.modify k f).get n=if k=n.val then f (p.get n) else p.get n:=by
+ rcases n with ⟨nv,hn⟩
+ match k with
+ | 0 | 1 | 2 | 3 | 4 | 5 | 6 =>
+  match nv with
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6=>simp [PM7.modify,PM7.get]
+ | k + 7 =>
+  have hne : k + 7 ≠ nv:=by omega
+  simp [PM7.modify,hne]
+private theorem pmBlk_get_modify (p : PMBlk) (k : Fin 5) (f : PM14→ PM14) (t : Fin 5) :
+  (p.modify k f).get t=if k.val=t.val then f (p.get t) else p.get t:=by
+ rcases k with ⟨kv,hk⟩; rcases t with ⟨tv,ht⟩
+ match kv with
+ | 0 | 1 | 2 | 3 | 4 =>
+  match tv with
+  | 0 | 1 | 2 | 3 | 4=>simp [PMBlk.modify,PMBlk.get]
+private theorem insertRow_slot (W B : Nat) (r : RawWordRow) (hv : rawRowValid W B r=true)
+   (pm : PMBlk) (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool) (t : Fin 5) (seen : Bool) :
+   (insertRow W B r pm).slot i carry n inc t seen =
+   if rowMatches r i carry n inc t seen then
+     PRL.cons (rowRel r) r.h (Nat.mul (rawRowNum r) r.base) (Nat.mul (rawRowNum r) r.tilt)
+       (rawRowDen W B r) (pm.slot i carry n inc t seen)
+   else pm.slot i carry n inc t seen:=by
+ have hcg : (!Nat.beq r.carry 0)=true→ (!Nat.beq r.gap 0)=true:=by
+   cases h1 : Nat.beq r.carry 0 <;> cases h2 : Nat.beq r.gap 0 <;> simp_all [rawRowValid]
+ unfold insertRow PMBlk.slot
+ dsimp only
+ rw [pmBlk_get_modify]
+ by_cases ht : (tagOfSites (rowSites r)).val=t.val
+ · rw [if_pos ht]
+   cases hinc : (!Nat.beq r.inc 0) <;> cases inc
+   · simp only [Bool.false_eq_true,↓reduceIte,PM14.get,pm7_get_modify]
+     by_cases hn : r.n=n.val
+     · rw [if_pos hn]
+       cases hc : (!Nat.beq r.carry 0) <;> cases hs : (!Nat.beq r.gap 0)
+       · cases carry <;> cases seen
+         · simp only [PRW.get,p7_get_modify]
+           by_cases hi : r.i=i.val
+           · simp [hi,rowMatches,ht,hn,hinc,hc,hs]
+           · simp [hi,rowMatches,Nat.beq_eq]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+       · cases carry <;> cases seen
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp only [PRW.get,p7_get_modify]
+           by_cases hi : r.i=i.val
+           · simp [hi,rowMatches,ht,hn,hinc,hc,hs]
+           · simp [hi,rowMatches,Nat.beq_eq]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+       · exact False.elim (by have h:=hcg hc; rw [hs] at h; cases h)
+       · cases carry <;> cases seen
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp only [PRW.get,p7_get_modify]
+           by_cases hi : r.i=i.val
+           · simp [hi,rowMatches,ht,hn,hinc,hc,hs]
+           · simp [hi,rowMatches,Nat.beq_eq]
+     · rw [if_neg hn]
+       have hm : rowMatches r i carry n false t seen=false:=by
+         unfold rowMatches
+         have hbf : Nat.beq r.n n.val=false:=by
+           cases hb : Nat.beq r.n n.val
+           · rfl
+           · exact False.elim (hn (Nat.beq_eq.mp hb))
+         simp [hbf]
+       rw [hm]; rfl
+   · simp [PM14.get,rowMatches,hinc]
+   · simp [PM14.get,rowMatches,hinc]
+   · simp only [↓reduceIte,PM14.get,pm7_get_modify]
+     by_cases hn : r.n=n.val
+     · rw [if_pos hn]
+       cases hc : (!Nat.beq r.carry 0) <;> cases hs : (!Nat.beq r.gap 0)
+       · cases carry <;> cases seen
+         · simp only [PRW.get,p7_get_modify]
+           by_cases hi : r.i=i.val
+           · simp [hi,rowMatches,ht,hn,hinc,hc,hs]
+           · simp [hi,rowMatches,Nat.beq_eq]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+       · cases carry <;> cases seen
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp only [PRW.get,p7_get_modify]
+           by_cases hi : r.i=i.val
+           · simp [hi,rowMatches,ht,hn,hinc,hc,hs]
+           · simp [hi,rowMatches,Nat.beq_eq]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+       · exact False.elim (by have h:=hcg hc; rw [hs] at h; cases h)
+       · cases carry <;> cases seen
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp [PRW.get,rowMatches,hc,hs]
+         · simp only [PRW.get,p7_get_modify]
+           by_cases hi : r.i=i.val
+           · simp [hi,rowMatches,ht,hn,hinc,hc,hs]
+           · simp [hi,rowMatches,Nat.beq_eq]
+     · rw [if_neg hn]
+       have hm : rowMatches r i carry n true t seen=false:=by
+         unfold rowMatches
+         have hbf : Nat.beq r.n n.val=false:=by
+           cases hb : Nat.beq r.n n.val
+           · rfl
+           · exact False.elim (hn (Nat.beq_eq.mp hb))
+         simp [hbf]
+       rw [hm]; rfl
+ · rw [if_neg ht]
+   have hm : rowMatches r i carry n inc t seen=false:=by
+     unfold rowMatches
+     have hbf : Nat.beq (tagOfSites (rowSites r)).val t.val=false:=by
+       cases hb : Nat.beq (tagOfSites (rowSites r)).val t.val
+       · rfl
+       · exact False.elim (ht (Nat.beq_eq.mp hb))
+     simp [hbf]
+   rw [hm]; rfl
+private theorem pmBlk_empty_slot (i : Fin 7) (carry : Bool) (n : Fin 7)
+  (inc : Bool) (t : Fin 5) (seen : Bool) :
+  PMBlk.empty.slot i carry n inc t seen = .nil:=by
+ have hp7 : ∀ j : Fin 7,P7.empty.get j = .nil:=fun ⟨j,hj⟩=>by
+  match j with | 0 | 1 | 2 | 3 | 4 | 5 | 6=>rfl
+ have hprw : PRW.empty.get i carry seen = .nil:=by
+  cases carry <;> cases seen <;> simp [PRW.empty,PRW.get,hp7]
+ have hpm7 : PM7.empty.get n=PRW.empty:=by
+  rcases n with ⟨nv,hn⟩; match nv with | 0 | 1 | 2 | 3 | 4 | 5 | 6=>rfl
+ have hpm14 : PM14.empty.get inc=PM7.empty:=by cases inc <;> rfl
+ have hblk : PMBlk.empty.get t=PM14.empty:=by
+  rcases t with ⟨tv,ht⟩; match tv with | 0 | 1 | 2 | 3 | 4=>rfl
+ unfold PMBlk.slot; rw [hblk,hpm14,hpm7,hprw]
+private theorem insertAll_slot_pos (W B : Nat) :
+   ∀ (rows : List RawWordRow),(∀ r ∈ rows,rawRowValid W B r=true)→
+     ∀ i carry n inc t seen,prlAllPos ((insertAll W B rows).slot i carry n inc t seen)
+ | [],_,i,carry,n,inc,t,seen=>by
+   unfold insertAll; rw [pmBlk_empty_slot]; trivial
+ | r :: rs,hv,i,carry,n,inc,t,seen=>by
+   have hr:=hv r (List.Mem.head _)
+   have ih:=insertAll_slot_pos W B rs (fun x hx=>hv x (List.Mem.tail _ hx)) i carry n inc t seen
+   unfold insertAll
+   rw [insertRow_slot W B r hr]
+   split
+   · refine ⟨?_,ih⟩
+     simp only [rawRowValid,Bool.and_eq_true,Nat.ble_eq] at hr
+     unfold rawRowDen
+     exact Nat.mul_pos (Nat.mul_pos hr.1.1.1.1 (Nat.pow_pos hr.1.1.1.2))
+       (Nat.pow_pos (by decide))
+   · exact ih
+theorem sumPRLRat_insertAll_eq_exactMat (W B g m : Nat) :
+   ∀ (rows : List RawWordRow),(∀ r ∈ rows,rawRowValid W B r=true)→
+     ∀ i carry n inc t seen,
+       sumPRLRat i.val g m ((insertAll W B rows).slot i carry n inc t seen) =
+       exactMat ⟨W,B,rows⟩ g m i carry n inc t seen
+ | [],_,i,carry,n,inc,t,seen=>by
+   unfold exactMat ratListSum insertAll
+   rw [pmBlk_empty_slot]; rfl
+ | r :: rs,hv,i,carry,n,inc,t,seen=>by
+   have hr:=hv r (List.Mem.head _)
+   have ih:=sumPRLRat_insertAll_eq_exactMat W B g m rs
+     (fun x hx=>hv x (List.Mem.tail _ hx)) i carry n inc t seen
+   unfold insertAll
+   rw [insertRow_slot W B r hr]
+   unfold exactMat at ih ⊢
+   simp only [List.map_cons,ratListSum]
+   by_cases hm : rowMatches r i carry n inc t seen=true
+   · rw [if_pos hm,if_pos hm,sumPRLRat,ih]
+     congr 1
+     have hi : r.i=i.val:=by
+       unfold rowMatches at hm
+       simp only [Bool.and_eq_true,Nat.beq_eq] at hm
+       exact hm.1.1.1.1.1
+     unfold prepRowRate rawRowRate
+     rw [hi]
+   · rw [if_neg hm,if_neg hm,Rat.zero_add,ih]
+def chkS7Mat (g m : Nat) (p : P7) (w : S7) : Bool :=
+ match w with
+ | .z =>
+  Nat.beq (evalPRL 0 g m p.p0 0) 0 && Nat.beq (evalPRL 1 g m p.p1 0) 0 &&
+  Nat.beq (evalPRL 2 g m p.p2 0) 0 && Nat.beq (evalPRL 3 g m p.p3 0) 0 &&
+  Nat.beq (evalPRL 4 g m p.p4 0) 0 && Nat.beq (evalPRL 5 g m p.p5 0) 0 &&
+  Nat.beq (evalPRL 6 g m p.p6 0) 0
+ | .nz w0 w1 w2 w3 w4 w5 w6 =>
+  Nat.ble (evalPRL 0 g m p.p0 0) w0 && Nat.ble (evalPRL 1 g m p.p1 0) w1 &&
+  Nat.ble (evalPRL 2 g m p.p2 0) w2 && Nat.ble (evalPRL 3 g m p.p3 0) w3 &&
+  Nat.ble (evalPRL 4 g m p.p4 0) w4 && Nat.ble (evalPRL 5 g m p.p5 0) w5 &&
+  Nat.ble (evalPRL 6 g m p.p6 0) w6
+theorem chkS7Mat_sound {g m : Nat} {p : P7} {w : S7} (h : chkS7Mat g m p w=true) (i : Fin 7) :
+    evalPRL i.val g m (p.get i) 0 ≤ w.get i:=by
+  cases w with
+  | z =>
+    simp only [chkS7Mat,Bool.and_eq_true,Nat.beq_eq] at h
+    rcases h with ⟨⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩
+    rcases i with ⟨k,hk⟩
+    match k with
+    | 0=>simp [P7.get,S7.get,h0]
+    | 1=>simp [P7.get,S7.get,h1]
+    | 2=>simp [P7.get,S7.get,h2]
+    | 3=>simp [P7.get,S7.get,h3]
+    | 4=>simp [P7.get,S7.get,h4]
+    | 5=>simp [P7.get,S7.get,h5]
+    | 6=>simp [P7.get,S7.get,h6]
+  | nz w0 w1 w2 w3 w4 w5 w6 =>
+    simp only [chkS7Mat,Bool.and_eq_true,Nat.ble_eq] at h
+    rcases h with ⟨⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩,h6⟩
+    rcases i with ⟨k,hk⟩
+    match k with
+    | 0=>exact h0 | 1=>exact h1 | 2=>exact h2 | 3=>exact h3
+    | 4=>exact h4 | 5=>exact h5 | 6=>exact h6
+def chkPRW (g m : Nat) (p : PRW) (w : RW) : Bool :=
+ match w with
+ | .z=>chkS7Mat g m p.r00 S7.z && chkS7Mat g m p.r01 S7.z && chkS7Mat g m p.r11 S7.z
+ | .mk w00 w01 w11=>chkS7Mat g m p.r00 w00 && chkS7Mat g m p.r01 w01 && chkS7Mat g m p.r11 w11
+theorem chkPRW_sound {g m : Nat} {p : PRW} {w : RW} (h : chkPRW g m p w=true)
+    (i : Fin 7) (carry seen : Bool) :
+    evalPRL i.val g m (p.get i carry seen) 0 ≤ w.get i carry seen:=by
+  cases w with
+  | z =>
+    simp only [chkPRW,Bool.and_eq_true] at h
+    cases carry <;> cases seen
+    · exact chkS7Mat_sound h.1.1 i
+    · exact chkS7Mat_sound h.1.2 i
+    · simp [PRW.get,RW.get,evalPRL,evalPRL.go]
+    · exact chkS7Mat_sound h.2 i
+  | mk w00 w01 w11 =>
+    simp only [chkPRW,Bool.and_eq_true] at h
+    cases carry <;> cases seen
+    · exact chkS7Mat_sound h.1.1 i
+    · exact chkS7Mat_sound h.1.2 i
+    · simp [PRW.get,RW.get,evalPRL,evalPRL.go]
+    · exact chkS7Mat_sound h.2 i
+def chkPM7 (g m : Nat) (p : PM7) (w : M7) : Bool :=
+ chkPRW g m p.n0 w.r0 && chkPRW g m p.n1 w.r1 && chkPRW g m p.n2 w.r2 &&
+ chkPRW g m p.n3 w.r3 && chkPRW g m p.n4 w.r4 && chkPRW g m p.n5 w.r5 &&
+ chkPRW g m p.n6 w.r6
+def chkPM14 (g m : Nat) (p : PM14) (w : M14) : Bool :=
+ chkPM7 g m p.c0 w.c0 && chkPM7 g m p.c1 w.c1
+def chkPMBlk (g m : Nat) (p : PMBlk) (w : MBlk) : Bool :=
+ chkPM14 g m p.t0 w.t0 && chkPM14 g m p.t1 w.t1 && chkPM14 g m p.t2 w.t2 &&
+ chkPM14 g m p.t3 w.t3 && chkPM14 g m p.t4 w.t4
+theorem chkPMBlk_slot_le {g m : Nat} {p : PMBlk} {w : MBlk} (h : chkPMBlk g m p w=true)
+    (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool) (t : Fin 5) (seen : Bool) :
+    evalPRL i.val g m (p.slot i carry n inc t seen) 0 ≤ w.weight i carry n inc t seen:=by
+  simp only [chkPMBlk,Bool.and_eq_true] at h
+  rcases h with ⟨⟨⟨⟨ht0,ht1⟩,ht2⟩,ht3⟩,ht4⟩
+  have h14 : chkPM14 g m (p.get t) (w.get t)=true:=by
+    rcases t with ⟨tv,htv⟩
+    match tv with | 0=>exact ht0 | 1=>exact ht1 | 2=>exact ht2 | 3=>exact ht3 | 4=>exact ht4
+  simp only [chkPM14,Bool.and_eq_true] at h14
+  have h7 : chkPM7 g m ((p.get t).get inc) ((w.get t).get inc)=true:=by
+    cases inc; exact h14.1; exact h14.2
+  simp only [chkPM7,Bool.and_eq_true] at h7
+  rcases h7 with ⟨⟨⟨⟨⟨⟨hn0,hn1⟩,hn2⟩,hn3⟩,hn4⟩,hn5⟩,hn6⟩
+  have hrw : chkPRW g m (((p.get t).get inc).get n) (((w.get t).get inc).get n)=true:=by
+    rcases n with ⟨nv,hnv⟩
+    match nv with
+    | 0=>exact hn0 | 1=>exact hn1 | 2=>exact hn2 | 3=>exact hn3
+    | 4=>exact hn4 | 5=>exact hn5 | 6=>exact hn6
+  exact chkPRW_sound hrw i carry seen
+theorem chkPMBlk_sound {wt : WordTable} {pm : PMBlk} {g m : Nat} {mb : MBlk}
+    (hvalid : wt.rows.all (rawRowValid wt.W wt.B)=true)
+    (hpart : pmBlkBeq (insertAll wt.W wt.B wt.rows) pm=true)
+    (hchk : chkPMBlk g m pm mb=true)
+    (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool) (t : Fin 5) (seen : Bool) :
+    exactMat wt g m i carry n inc t seen ≤
+    (mb.weight i carry n inc t seen : Rat) / (stepUnit : Rat):=by
+  have hv : ∀ r ∈ wt.rows,rawRowValid wt.W wt.B r=true:=List.all_eq_true.mp hvalid
+  have hpeq : insertAll wt.W wt.B wt.rows=pm:=pmBlkBeq_eq hpart
+  have hmat:=sumPRLRat_insertAll_eq_exactMat wt.W wt.B g m wt.rows hv i carry n inc t seen
+  have hpos:=insertAll_slot_pos wt.W wt.B wt.rows hv i carry n inc t seen
+  rw [hpeq] at hmat hpos
+  rw [← hmat]
+  refine Rat.le_trans (evalPRL_sound i.val g m _ hpos) ?_
+  exact rat_div_le_div_of_mul_le stepUnit_pos stepUnit_pos
+    (Nat.mul_le_mul_right stepUnit (chkPMBlk_slot_le hchk i carry n inc t seen))
+def chkOne (r0 r1 r2 r3 r4 : RW) (p0 p1 p2 p3 p4 : PSlice) (ca cb : Nat) : Bool :=
+ let sa:=dotRWa r4 p4 (dotRWa r3 p3 (dotRWa r2 p2 (dotRWa r1 p1 (dotRWa r0 p0 0))))
+ let sb:=dotRWb r4 p4 (dotRWb r3 p3 (dotRWb r2 p2 (dotRWb r1 p1 (dotRWb r0 p0 0))))
+ Nat.ble sa (Nat.mul ca unitP) && Nat.ble sb (Nat.mul cb unitP)
+def chkM7 (m0 m1 m2 m3 m4 : M7) (p0 p1 p2 p3 p4 : PSlice) (ca cb : S7) : Bool :=
+ chkOne m0.r0 m1.r0 m2.r0 m3.r0 m4.r0 p0 p1 p2 p3 p4 (ca.get ⟨0,by decide⟩) (cb.get ⟨0,by decide⟩) &&
+ chkOne m0.r1 m1.r1 m2.r1 m3.r1 m4.r1 p0 p1 p2 p3 p4 (ca.get ⟨1,by decide⟩) (cb.get ⟨1,by decide⟩) &&
+ chkOne m0.r2 m1.r2 m2.r2 m3.r2 m4.r2 p0 p1 p2 p3 p4 (ca.get ⟨2,by decide⟩) (cb.get ⟨2,by decide⟩) &&
+ chkOne m0.r3 m1.r3 m2.r3 m3.r3 m4.r3 p0 p1 p2 p3 p4 (ca.get ⟨3,by decide⟩) (cb.get ⟨3,by decide⟩) &&
+ chkOne m0.r4 m1.r4 m2.r4 m3.r4 m4.r4 p0 p1 p2 p3 p4 (ca.get ⟨4,by decide⟩) (cb.get ⟨4,by decide⟩) &&
+ chkOne m0.r5 m1.r5 m2.r5 m3.r5 m4.r5 p0 p1 p2 p3 p4 (ca.get ⟨5,by decide⟩) (cb.get ⟨5,by decide⟩) &&
+ chkOne m0.r6 m1.r6 m2.r6 m3.r6 m4.r6 p0 p1 p2 p3 p4 (ca.get ⟨6,by decide⟩) (cb.get ⟨6,by decide⟩)
+def chkM14 (m0 m1 m2 m3 m4 : M14) (p0 p1 p2 p3 p4 : PSlice) (c : C7) : Bool :=
+ chkM7 m0.c0 m1.c0 m2.c0 m3.c0 m4.c0 p0 p1 p2 p3 p4 c.a0 c.b0 &&
+ chkM7 m0.c1 m1.c1 m2.c1 m3.c1 m4.c1 p0 p1 p2 p3 p4 c.a1 c.b1
+def chkSlice (b0 b1 b2 b3 b4 : MBlk) (prev0 prev1 prev2 prev3 prev4 : C7)
+  (c0 c1 c2 c3 c4 : C7) : Bool :=
+ let p0:=PSlice.ofC7 prev0
+ let p1:=PSlice.ofC7 prev1
+ let p2:=PSlice.ofC7 prev2
+ let p3:=PSlice.ofC7 prev3
+ let p4:=PSlice.ofC7 prev4
+ chkM14 b0.t0 b1.t0 b2.t0 b3.t0 b4.t0 p0 p1 p2 p3 p4 c0 &&
+ chkM14 b0.t1 b1.t1 b2.t1 b3.t1 b4.t1 p0 p1 p2 p3 p4 c1 &&
+ chkM14 b0.t2 b1.t2 b2.t2 b3.t2 b4.t2 p0 p1 p2 p3 p4 c2 &&
+ chkM14 b0.t3 b1.t3 b2.t3 b3.t3 b4.t3 p0 p1 p2 p3 p4 c3 &&
+ chkM14 b0.t4 b1.t4 b2.t4 b3.t4 b4.t4 p0 p1 p2 p3 p4 c4
+abbrev LayerTable:=Fin 5→ Fin 5→ Fin 5→ Fin 5→ C7
+def LayerBound (scale : Nat) (L : LayerTable) (st : State→ Rat × Rat) : Prop :=
+ ∀ (i : Fin 7) (carry : Bool) (t0 t1 t2 t3 : Fin 5),
+  (st (i,carry,t0,t1,t2,t3)).1 ≤ ((L t0 t1 t2 t3).getA i carry : Rat) / (scale : Rat) ∧
+  (st (i,carry,t0,t1,t2,t3)).2 ≤ ((L t0 t1 t2 t3).getB i carry : Rat) / (scale : Rat)
+def MatDominates (wt : WordTable) (late : Bool)
+  (M : Fin 5→ Fin 5→ Fin 5→ Fin 5→ MBlk) : Prop :=
+ ∀ (t0 t1 t2 t3 : Fin 5) (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool)
+  (t : Fin 5) (seen : Bool),
+  exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+   i carry n inc t seen ≤
+  ((M t0 t1 t2 t3).weight i carry n inc t seen : Rat) / (stepUnit : Rat)
+private theorem sum5_div_const (f : Fin 5→ Rat) (D : Rat) :
+  sum5 (fun t=>f t / D)=sum5 f / D:=by
+ unfold sum5; simp only [rat_div_add_div]
+private theorem sum7_div_const (f : Fin 7→ Rat) (D : Rat) :
+  sum7 (fun i=>f i / D)=sum7 f / D:=by
+ unfold sum7; simp only [rat_div_add_div]
+private theorem sumBool_div_const (f : Bool→ Rat) (D : Rat) :
+  sumBool (fun b=>f b / D)=sumBool f / D:=by
+ unfold sumBool; exact rat_div_add_div _ _ _
+theorem chkSlice_sound {wt : WordTable} {late : Bool} {k : Nat}
+    {M : Fin 5→ Fin 5→ Fin 5→ Fin 5→ MBlk}
+    {Lprev Lnxt : LayerTable} {prev : State→ Rat × Rat}
+    (hM : MatDominates wt late M)
+    (hprev : LayerBound (layerScale k) Lprev prev)
+    (hnn : ∀ s,0 ≤ (prev s).1∧0 ≤ (prev s).2)
+    (t0 t1 t2 : Fin 5)
+    (hchk : chkSlice
+      (M t0 t1 t2 ⟨0,by decide⟩) (M t0 t1 t2 ⟨1,by decide⟩)
+      (M t0 t1 t2 ⟨2,by decide⟩) (M t0 t1 t2 ⟨3,by decide⟩) (M t0 t1 t2 ⟨4,by decide⟩)
+      (Lprev t0 t1 t2 ⟨0,by decide⟩) (Lprev t0 t1 t2 ⟨1,by decide⟩)
+      (Lprev t0 t1 t2 ⟨2,by decide⟩) (Lprev t0 t1 t2 ⟨3,by decide⟩) (Lprev t0 t1 t2 ⟨4,by decide⟩)
+      (Lnxt ⟨0,by decide⟩ t0 t1 t2) (Lnxt ⟨1,by decide⟩ t0 t1 t2)
+      (Lnxt ⟨2,by decide⟩ t0 t1 t2) (Lnxt ⟨3,by decide⟩ t0 t1 t2) (Lnxt ⟨4,by decide⟩ t0 t1 t2)=true)
+    (t : Fin 5) (n : Fin 7) (inc : Bool) :
+    (exactStep wt late prev (n,inc,t,t0,t1,t2)).1 ≤
+      ((Lnxt t t0 t1 t2).getA n inc : Rat) / (layerScale (k + 1) : Rat) ∧
+    (exactStep wt late prev (n,inc,t,t0,t1,t2)).2 ≤
+      ((Lnxt t t0 t1 t2).getB n inc : Rat) / (layerScale (k + 1) : Rat):=by
+  unfold chkSlice at hchk
+  dsimp only at hchk
+  simp only [Bool.and_eq_true] at hchk
+  rcases hchk with ⟨⟨⟨⟨ht0,ht1⟩,ht2⟩,ht3⟩,ht4⟩
+  have hm14 : chkM14
+      ((M t0 t1 t2 ⟨0,by decide⟩).get t) ((M t0 t1 t2 ⟨1,by decide⟩).get t)
+      ((M t0 t1 t2 ⟨2,by decide⟩).get t) ((M t0 t1 t2 ⟨3,by decide⟩).get t)
+      ((M t0 t1 t2 ⟨4,by decide⟩).get t)
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩)) (Lnxt t t0 t1 t2)=true:=by
+    rcases t with ⟨tv,htv⟩
+    match tv with | 0=>exact ht0 | 1=>exact ht1 | 2=>exact ht2 | 3=>exact ht3 | 4=>exact ht4
+  simp only [chkM14,Bool.and_eq_true] at hm14
+  have hm7 : chkM7
+      (((M t0 t1 t2 ⟨0,by decide⟩).get t).get inc) (((M t0 t1 t2 ⟨1,by decide⟩).get t).get inc)
+      (((M t0 t1 t2 ⟨2,by decide⟩).get t).get inc) (((M t0 t1 t2 ⟨3,by decide⟩).get t).get inc)
+      (((M t0 t1 t2 ⟨4,by decide⟩).get t).get inc)
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+      (if inc then (Lnxt t t0 t1 t2).a1 else (Lnxt t t0 t1 t2).a0)
+      (if inc then (Lnxt t t0 t1 t2).b1 else (Lnxt t t0 t1 t2).b0)=true:=by
+    cases inc; exact hm14.1; exact hm14.2
+  simp only [chkM7,Bool.and_eq_true] at hm7
+  rcases hm7 with ⟨⟨⟨⟨⟨⟨hn0,hn1⟩,hn2⟩,hn3⟩,hn4⟩,hn5⟩,hn6⟩
+  have hone : chkOne
+      ((((M t0 t1 t2 ⟨0,by decide⟩).get t).get inc).get n)
+      ((((M t0 t1 t2 ⟨1,by decide⟩).get t).get inc).get n)
+      ((((M t0 t1 t2 ⟨2,by decide⟩).get t).get inc).get n)
+      ((((M t0 t1 t2 ⟨3,by decide⟩).get t).get inc).get n)
+      ((((M t0 t1 t2 ⟨4,by decide⟩).get t).get inc).get n)
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+      ((Lnxt t t0 t1 t2).getA n inc) ((Lnxt t t0 t1 t2).getB n inc)=true:=by
+    have hA : (if inc then (Lnxt t t0 t1 t2).a1 else (Lnxt t t0 t1 t2).a0).get n =
+        (Lnxt t t0 t1 t2).getA n inc:=by cases inc <;> rfl
+    have hB : (if inc then (Lnxt t t0 t1 t2).b1 else (Lnxt t t0 t1 t2).b0).get n =
+        (Lnxt t t0 t1 t2).getB n inc:=by cases inc <;> rfl
+    rw [← hA,← hB]
+    rcases n with ⟨nv,hnv⟩
+    match nv with
+    | 0=>exact hn0 | 1=>exact hn1 | 2=>exact hn2 | 3=>exact hn3
+    | 4=>exact hn4 | 5=>exact hn5 | 6=>exact hn6
+  unfold chkOne at hone
+  dsimp only at hone
+  simp only [Bool.and_eq_true,Nat.ble_eq] at hone
+  have hden_eq : layerScale k * stepUnit=layerScale (k + 1) * unitP:=layerScale_mul_stepUnit k
+  have hden_pos : 0 < layerScale k * stepUnit:=Nat.mul_pos (layerScale_pos k) stepUnit_pos
+  have hsc_pos : 0 < layerScale (k + 1):=layerScale_pos (k + 1)
+  constructor
+  ·
+    have hstepA :
+        (exactStep wt late prev (n,inc,t,t0,t1,t2)).1 ≤
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          (((Lprev t0 t1 t2 t3).getA i carry : Rat) *
+            ((M t0 t1 t2 t3).weight i carry n inc t false : Rat)) /
+          ((layerScale k * stepUnit : Nat) : Rat)))):=by
+      unfold exactStep
+      apply sum5_le; intro t3
+      apply sum7_le; intro i
+      apply sumBool_le; intro carry
+      have h1:=rat_mul_le_mul (hnn _).1 (exactMat_nonneg ..)
+        (hprev i carry t0 t1 t2 t3).1 (hM t0 t1 t2 t3 i carry n inc t false)
+      rw [rat_mul_div_mul,← Rat.natCast_mul (layerScale k) stepUnit] at h1
+      exact h1
+    refine Rat.le_trans hstepA ?_
+    simp only [sumBool_div_const,sum7_div_const,sum5_div_const]
+    have hsumA_eq :
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          ((Lprev t0 t1 t2 t3).getA i carry : Rat) *
+          ((M t0 t1 t2 t3).weight i carry n inc t false : Rat)))) =
+        (dotRWa ((((M t0 t1 t2 ⟨4, by decide⟩).get t).get inc).get n)
+                (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+          (dotRWa ((((M t0 t1 t2 ⟨3, by decide⟩).get t).get inc).get n)
+                  (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+            (dotRWa ((((M t0 t1 t2 ⟨2, by decide⟩).get t).get inc).get n)
+                    (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩))
+              (dotRWa ((((M t0 t1 t2 ⟨1, by decide⟩).get t).get inc).get n)
+                      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+                (dotRWa ((((M t0 t1 t2 ⟨0, by decide⟩).get t).get inc).get n)
+                        (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) 0)))) : Rat):=by
+      simp only [dotRWa_rat,sum5,MBlk.weight]
+      change _=(0 : Rat) + _ + _ + _ + _ + _
+      rw [Rat.zero_add]
+    rw [hsumA_eq]
+    apply rat_div_le_div_of_mul_le hden_pos hsc_pos
+    rw [hden_eq]
+    have hmul :
+        dotRWa ((((M t0 t1 t2 ⟨4, by decide⟩).get t).get inc).get n)
+               (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+          (dotRWa ((((M t0 t1 t2 ⟨3, by decide⟩).get t).get inc).get n)
+                  (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+            (dotRWa ((((M t0 t1 t2 ⟨2, by decide⟩).get t).get inc).get n)
+                    (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩))
+              (dotRWa ((((M t0 t1 t2 ⟨1, by decide⟩).get t).get inc).get n)
+                      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+                (dotRWa ((((M t0 t1 t2 ⟨0, by decide⟩).get t).get inc).get n)
+                        (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) 0)))) * layerScale (k + 1) ≤
+        ((Lnxt t t0 t1 t2).getA n inc * unitP) * layerScale (k + 1) :=
+      Nat.mul_le_mul_right _ hone.1
+    have hrhs : ((Lnxt t t0 t1 t2).getA n inc * unitP) * layerScale (k + 1) =
+        (Lnxt t t0 t1 t2).getA n inc * (layerScale (k + 1) * unitP):=by
+      rw [Nat.mul_assoc,Nat.mul_comm unitP (layerScale (k + 1))]
+    rw [← hrhs]; exact hmul
+  ·
+    have hstepB :
+        (exactStep wt late prev (n,inc,t,t0,t1,t2)).2 ≤
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          (((Lprev t0 t1 t2 t3).getB i carry : Rat) *
+              ((M t0 t1 t2 t3).weight i carry n inc t false : Rat) +
+            (((Lprev t0 t1 t2 t3).getA i carry : Rat) +
+              ((Lprev t0 t1 t2 t3).getB i carry : Rat)) *
+              ((M t0 t1 t2 t3).weight i carry n inc t true : Rat)) /
+          ((layerScale k * stepUnit : Nat) : Rat)))):=by
+      unfold exactStep
+      apply sum5_le; intro t3
+      apply sum7_le; intro i
+      apply sumBool_le; intro carry
+      have h1:=rat_mul_le_mul (hnn _).2 (exactMat_nonneg ..)
+        (hprev i carry t0 t1 t2 t3).2 (hM t0 t1 t2 t3 i carry n inc t false)
+      have h2:=rat_mul_le_mul (rat_add_nonneg (hnn _).1 (hnn _).2) (exactMat_nonneg ..)
+        (rat_add_le_add (hprev i carry t0 t1 t2 t3).1 (hprev i carry t0 t1 t2 t3).2)
+        (hM t0 t1 t2 t3 i carry n inc t true)
+      rw [rat_div_add_div] at h2
+      rw [rat_mul_div_mul,← Rat.natCast_mul (layerScale k) stepUnit] at h1 h2
+      have h12:=rat_add_le_add h1 h2
+      rwa [rat_div_add_div] at h12
+    refine Rat.le_trans hstepB ?_
+    simp only [sumBool_div_const,sum7_div_const,sum5_div_const]
+    have hsumB_eq :
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          ((Lprev t0 t1 t2 t3).getB i carry : Rat) *
+            ((M t0 t1 t2 t3).weight i carry n inc t false : Rat) +
+          (((Lprev t0 t1 t2 t3).getA i carry : Rat) +
+            ((Lprev t0 t1 t2 t3).getB i carry : Rat)) *
+            ((M t0 t1 t2 t3).weight i carry n inc t true : Rat)))) =
+        (dotRWb ((((M t0 t1 t2 ⟨4, by decide⟩).get t).get inc).get n)
+                (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+          (dotRWb ((((M t0 t1 t2 ⟨3, by decide⟩).get t).get inc).get n)
+                  (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+            (dotRWb ((((M t0 t1 t2 ⟨2, by decide⟩).get t).get inc).get n)
+                    (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩))
+              (dotRWb ((((M t0 t1 t2 ⟨1, by decide⟩).get t).get inc).get n)
+                      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+                (dotRWb ((((M t0 t1 t2 ⟨0, by decide⟩).get t).get inc).get n)
+                        (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) 0)))) : Rat):=by
+      simp only [dotRWb_rat,sum5,MBlk.weight]
+      change _=(0 : Rat) + _ + _ + _ + _ + _
+      rw [Rat.zero_add]
+    rw [hsumB_eq]
+    apply rat_div_le_div_of_mul_le hden_pos hsc_pos
+    rw [hden_eq]
+    have hmul :
+        dotRWb ((((M t0 t1 t2 ⟨4, by decide⟩).get t).get inc).get n)
+               (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+          (dotRWb ((((M t0 t1 t2 ⟨3, by decide⟩).get t).get inc).get n)
+                  (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+            (dotRWb ((((M t0 t1 t2 ⟨2, by decide⟩).get t).get inc).get n)
+                    (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩))
+              (dotRWb ((((M t0 t1 t2 ⟨1, by decide⟩).get t).get inc).get n)
+                      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+                (dotRWb ((((M t0 t1 t2 ⟨0, by decide⟩).get t).get inc).get n)
+                        (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) 0)))) * layerScale (k + 1) ≤
+        ((Lnxt t t0 t1 t2).getB n inc * unitP) * layerScale (k + 1) :=
+      Nat.mul_le_mul_right _ hone.2
+    have hrhs : ((Lnxt t t0 t1 t2).getB n inc * unitP) * layerScale (k + 1) =
+        (Lnxt t t0 t1 t2).getB n inc * (layerScale (k + 1) * unitP):=by
+      rw [Nat.mul_assoc,Nat.mul_comm unitP (layerScale (k + 1))]
+    rw [← hrhs]; exact hmul
+theorem exactStep_zero_of_prev_zero {wt : WordTable} {late : Bool} {k : Nat}
+    {Lprev Lnxt : LayerTable} {prev : State→ Rat × Rat}
+    (hprev : LayerBound (layerScale k) Lprev prev)
+    (hnn : ∀ s,0 ≤ (prev s).1∧0 ≤ (prev s).2)
+    (t0 t1 t2 : Fin 5)
+    (hzero : ∀ t3 : Fin 5,Lprev t0 t1 t2 t3=C7.zero)
+    (t : Fin 5) (n : Fin 7) (inc : Bool) :
+    (exactStep wt late prev (n,inc,t,t0,t1,t2)).1 ≤
+      ((Lnxt t t0 t1 t2).getA n inc : Rat) / (layerScale (k + 1) : Rat) ∧
+    (exactStep wt late prev (n,inc,t,t0,t1,t2)).2 ≤
+      ((Lnxt t t0 t1 t2).getB n inc : Rat) / (layerScale (k + 1) : Rat):=by
+  have hp0 : ∀ t3 i carry,(prev (i,carry,t0,t1,t2,t3)).1=0 ∧
+      (prev (i,carry,t0,t1,t2,t3)).2=0:=by
+    intro t3 i carry
+    have hb:=hprev i carry t0 t1 t2 t3
+    have hnn' := hnn (i, carry, t0, t1, t2, t3)
+    rw [hzero t3] at hb
+    have hA0 : C7.zero.getA i carry=0:=by cases carry <;> rfl
+    have hB0 : C7.zero.getB i carry=0:=by cases carry <;> rfl
+    rw [hA0,hB0] at hb
+    have hz : ((0 : Nat) : Rat) / (layerScale k : Rat)=0:=by
+      change (0 : Rat) / (layerScale k : Rat)=0; exact rat_zero_div _
+    rw [hz] at hb
+    exact ⟨by grind,by grind⟩
+  have hsum0 : (exactStep wt late prev (n,inc,t,t0,t1,t2)).1=0 ∧
+      (exactStep wt late prev (n,inc,t,t0,t1,t2)).2=0:=by
+    unfold exactStep
+    constructor
+    · have h1 : (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          (prev (i,carry,t0,t1,t2,t3)).1 *
+          exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+            i carry n inc t false)))=fun _=>(0 : Rat):=by
+        funext t3
+        have h2 : (fun i=>sumBool (fun carry =>
+            (prev (i,carry,t0,t1,t2,t3)).1 *
+            exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+              i carry n inc t false))=fun _=>(0 : Rat):=by
+          funext i; unfold sumBool; dsimp only; rw [(hp0 t3 i false).1,(hp0 t3 i true).1]
+          simp only [Rat.zero_mul]; decide +kernel
+        rw [h2]; unfold sum7; decide +kernel
+      dsimp only; rw [h1]; unfold sum5; decide +kernel
+    · have h1 : (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          (prev (i,carry,t0,t1,t2,t3)).2 *
+            exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+              i carry n inc t false +
+          ((prev (i,carry,t0,t1,t2,t3)).1 + (prev (i,carry,t0,t1,t2,t3)).2) *
+            exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+              i carry n inc t true)))=fun _=>(0 : Rat):=by
+        funext t3
+        have h2 : (fun i=>sumBool (fun carry =>
+            (prev (i,carry,t0,t1,t2,t3)).2 *
+              exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+                i carry n inc t false +
+            ((prev (i,carry,t0,t1,t2,t3)).1 + (prev (i,carry,t0,t1,t2,t3)).2) *
+              exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+                i carry n inc t true))=fun _=>(0 : Rat):=by
+          funext i; unfold sumBool; dsimp only
+          rw [(hp0 t3 i false).1,(hp0 t3 i false).2,(hp0 t3 i true).1,(hp0 t3 i true).2]
+          simp only [Rat.zero_add,Rat.zero_mul]
+        rw [h2]; unfold sum7; decide +kernel
+      dsimp only; rw [h1]; unfold sum5; decide +kernel
+  rw [hsum0.1,hsum0.2]
+  exact ⟨rat_natCast_div_nonneg _ _,rat_natCast_div_nonneg _ _⟩
+theorem chkSlice_sound_at {wt : WordTable} {late : Bool} {k : Nat}
+    {b0 b1 b2 b3 b4 : MBlk}
+    {Lprev Lnxt : LayerTable} {prev : State→ Rat × Rat}
+    (t0 t1 t2 : Fin 5)
+    (hM : ∀ (t3 : Fin 5) (i : Fin 7) (carry : Bool) (n : Fin 7) (inc : Bool)
+      (t : Fin 5) (seen : Bool),
+      exactMat wt (bandLow t0 + bandLow t1) (if late then 0 else bandHigh t2 + bandHigh t3)
+        i carry n inc t seen ≤
+      ((match t3 with
+        | ⟨0,_⟩=>b0 | ⟨1,_⟩=>b1 | ⟨2,_⟩=>b2 | ⟨3,_⟩=>b3 | ⟨4,_⟩=>b4).weight
+        i carry n inc t seen : Rat) / (stepUnit : Rat))
+    (hprev : LayerBound (layerScale k) Lprev prev)
+    (hnn : ∀ s,0 ≤ (prev s).1∧0 ≤ (prev s).2)
+    (hchk : chkSlice b0 b1 b2 b3 b4
+      (Lprev t0 t1 t2 ⟨0,by decide⟩) (Lprev t0 t1 t2 ⟨1,by decide⟩)
+      (Lprev t0 t1 t2 ⟨2,by decide⟩) (Lprev t0 t1 t2 ⟨3,by decide⟩) (Lprev t0 t1 t2 ⟨4,by decide⟩)
+      (Lnxt ⟨0,by decide⟩ t0 t1 t2) (Lnxt ⟨1,by decide⟩ t0 t1 t2)
+      (Lnxt ⟨2,by decide⟩ t0 t1 t2) (Lnxt ⟨3,by decide⟩ t0 t1 t2) (Lnxt ⟨4,by decide⟩ t0 t1 t2)=true)
+    (t : Fin 5) (n : Fin 7) (inc : Bool) :
+    (exactStep wt late prev (n,inc,t,t0,t1,t2)).1 ≤
+      ((Lnxt t t0 t1 t2).getA n inc : Rat) / (layerScale (k + 1) : Rat) ∧
+    (exactStep wt late prev (n,inc,t,t0,t1,t2)).2 ≤
+      ((Lnxt t t0 t1 t2).getB n inc : Rat) / (layerScale (k + 1) : Rat):=by
+  let M : Fin 5 → Fin 5 → Fin 5 → Fin 5 → MBlk := fun _ _ _ t3 =>
+    match t3 with | ⟨0,_⟩=>b0 | ⟨1,_⟩=>b1 | ⟨2,_⟩=>b2 | ⟨3,_⟩=>b3 | ⟨4,_⟩=>b4
+  unfold chkSlice at hchk
+  dsimp only at hchk
+  simp only [Bool.and_eq_true] at hchk
+  rcases hchk with ⟨⟨⟨⟨ht0,ht1⟩,ht2⟩,ht3⟩,ht4⟩
+  have hm14 : chkM14 (b0.get t) (b1.get t) (b2.get t) (b3.get t) (b4.get t)
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩)) (Lnxt t t0 t1 t2)=true:=by
+    rcases t with ⟨tv,htv⟩
+    match tv with | 0=>exact ht0 | 1=>exact ht1 | 2=>exact ht2 | 3=>exact ht3 | 4=>exact ht4
+  simp only [chkM14,Bool.and_eq_true] at hm14
+  have hm7 : chkM7 ((b0.get t).get inc) ((b1.get t).get inc) ((b2.get t).get inc)
+      ((b3.get t).get inc) ((b4.get t).get inc)
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+      (if inc then (Lnxt t t0 t1 t2).a1 else (Lnxt t t0 t1 t2).a0)
+      (if inc then (Lnxt t t0 t1 t2).b1 else (Lnxt t t0 t1 t2).b0)=true:=by
+    cases inc; exact hm14.1; exact hm14.2
+  simp only [chkM7,Bool.and_eq_true] at hm7
+  rcases hm7 with ⟨⟨⟨⟨⟨⟨hn0,hn1⟩,hn2⟩,hn3⟩,hn4⟩,hn5⟩,hn6⟩
+  have hone : chkOne (((b0.get t).get inc).get n) (((b1.get t).get inc).get n)
+      (((b2.get t).get inc).get n) (((b3.get t).get inc).get n) (((b4.get t).get inc).get n)
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2,by decide⟩)) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3,by decide⟩))
+      (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4,by decide⟩))
+      ((Lnxt t t0 t1 t2).getA n inc) ((Lnxt t t0 t1 t2).getB n inc)=true:=by
+    have hA : (if inc then (Lnxt t t0 t1 t2).a1 else (Lnxt t t0 t1 t2).a0).get n =
+        (Lnxt t t0 t1 t2).getA n inc:=by cases inc <;> rfl
+    have hB : (if inc then (Lnxt t t0 t1 t2).b1 else (Lnxt t t0 t1 t2).b0).get n =
+        (Lnxt t t0 t1 t2).getB n inc:=by cases inc <;> rfl
+    rw [← hA,← hB]
+    rcases n with ⟨nv,hnv⟩
+    match nv with
+    | 0=>exact hn0 | 1=>exact hn1 | 2=>exact hn2 | 3=>exact hn3
+    | 4=>exact hn4 | 5=>exact hn5 | 6=>exact hn6
+  unfold chkOne at hone; dsimp only at hone
+  simp only [Bool.and_eq_true,Nat.ble_eq] at hone
+  have hden_eq:=layerScale_mul_stepUnit k
+  have hden_pos:=Nat.mul_pos (layerScale_pos k) stepUnit_pos
+  have hsc_pos:=layerScale_pos (k + 1)
+  constructor
+  · have hstepA : (exactStep wt late prev (n,inc,t,t0,t1,t2)).1 ≤
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          (((Lprev t0 t1 t2 t3).getA i carry : Rat) *
+            ((M t0 t1 t2 t3).weight i carry n inc t false : Rat)) /
+          ((layerScale k * stepUnit : Nat) : Rat)))):=by
+      unfold exactStep; apply sum5_le; intro t3; apply sum7_le; intro i; apply sumBool_le; intro carry
+      have h1:=rat_mul_le_mul (hnn _).1 (exactMat_nonneg ..)
+        (hprev i carry t0 t1 t2 t3).1 (hM t3 i carry n inc t false)
+      rw [rat_mul_div_mul,← Rat.natCast_mul (layerScale k) stepUnit] at h1; exact h1
+    refine Rat.le_trans hstepA ?_
+    simp only [sumBool_div_const,sum7_div_const,sum5_div_const]
+    have hsumA_eq :
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          ((Lprev t0 t1 t2 t3).getA i carry : Rat) *
+          ((M t0 t1 t2 t3).weight i carry n inc t false : Rat)))) =
+        (dotRWa (((b4.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4, by decide⟩))
+          (dotRWa (((b3.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3, by decide⟩))
+            (dotRWa (((b2.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2, by decide⟩))
+              (dotRWa (((b1.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1, by decide⟩))
+                (dotRWa (((b0.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) 0)))) : Rat):=by
+      simp only [dotRWa_rat,sum5,M,MBlk.weight]
+      change _=(0 : Rat) + _ + _ + _ + _ + _
+      rw [Rat.zero_add]
+    rw [hsumA_eq]
+    apply rat_div_le_div_of_mul_le hden_pos hsc_pos
+    rw [hden_eq]
+    have hmul:=Nat.mul_le_mul_right (layerScale (k + 1)) hone.1
+    have hrhs : ((Lnxt t t0 t1 t2).getA n inc * unitP) * layerScale (k + 1) =
+        (Lnxt t t0 t1 t2).getA n inc * (layerScale (k + 1) * unitP):=by
+      rw [Nat.mul_assoc,Nat.mul_comm unitP (layerScale (k + 1))]
+    rw [← hrhs]; exact hmul
+  · have hstepB : (exactStep wt late prev (n,inc,t,t0,t1,t2)).2 ≤
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          (((Lprev t0 t1 t2 t3).getB i carry : Rat) *
+              ((M t0 t1 t2 t3).weight i carry n inc t false : Rat) +
+            (((Lprev t0 t1 t2 t3).getA i carry : Rat) +
+              ((Lprev t0 t1 t2 t3).getB i carry : Rat)) *
+              ((M t0 t1 t2 t3).weight i carry n inc t true : Rat)) /
+          ((layerScale k * stepUnit : Nat) : Rat)))):=by
+      unfold exactStep; apply sum5_le; intro t3; apply sum7_le; intro i; apply sumBool_le; intro carry
+      have h1:=rat_mul_le_mul (hnn _).2 (exactMat_nonneg ..)
+        (hprev i carry t0 t1 t2 t3).2 (hM t3 i carry n inc t false)
+      have h2:=rat_mul_le_mul (rat_add_nonneg (hnn _).1 (hnn _).2) (exactMat_nonneg ..)
+        (rat_add_le_add (hprev i carry t0 t1 t2 t3).1 (hprev i carry t0 t1 t2 t3).2)
+        (hM t3 i carry n inc t true)
+      rw [rat_div_add_div] at h2
+      rw [rat_mul_div_mul,← Rat.natCast_mul (layerScale k) stepUnit] at h1 h2
+      have h12:=rat_add_le_add h1 h2
+      rwa [rat_div_add_div] at h12
+    refine Rat.le_trans hstepB ?_
+    simp only [sumBool_div_const,sum7_div_const,sum5_div_const]
+    have hsumB_eq :
+        sum5 (fun t3=>sum7 (fun i=>sumBool (fun carry =>
+          ((Lprev t0 t1 t2 t3).getB i carry : Rat) *
+            ((M t0 t1 t2 t3).weight i carry n inc t false : Rat) +
+          (((Lprev t0 t1 t2 t3).getA i carry : Rat) +
+            ((Lprev t0 t1 t2 t3).getB i carry : Rat)) *
+            ((M t0 t1 t2 t3).weight i carry n inc t true : Rat)))) =
+        (dotRWb (((b4.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨4, by decide⟩))
+          (dotRWb (((b3.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨3, by decide⟩))
+            (dotRWb (((b2.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨2, by decide⟩))
+              (dotRWb (((b1.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨1, by decide⟩))
+                (dotRWb (((b0.get t).get inc).get n) (PSlice.ofC7 (Lprev t0 t1 t2 ⟨0,by decide⟩)) 0)))) : Rat):=by
+      simp only [dotRWb_rat,sum5,M,MBlk.weight]
+      change _=(0 : Rat) + _ + _ + _ + _ + _
+      rw [Rat.zero_add]
+    rw [hsumB_eq]
+    apply rat_div_le_div_of_mul_le hden_pos hsc_pos
+    rw [hden_eq]
+    have hmul:=Nat.mul_le_mul_right (layerScale (k + 1)) hone.2
+    have hrhs : ((Lnxt t t0 t1 t2).getB n inc * unitP) * layerScale (k + 1) =
+        (Lnxt t t0 t1 t2).getB n inc * (layerScale (k + 1) * unitP):=by
+      rw [Nat.mul_assoc,Nat.mul_comm unitP (layerScale (k + 1))]
+    rw [← hrhs]; exact hmul
+def initLayer : LayerTable:=fun t0 t1 t2 t3 =>
+ if t0.val=0∧t1.val=0∧t2.val=0∧t3.val=0 then
+  ⟨.nz unitP 0 0 0 0 0 0,.z,.z,.z⟩
+ else C7.zero
+theorem initLayer_sound : LayerBound (layerScale 0) initLayer initState:=by
+ intro i carry t0 t1 t2 t3
+ rw [layerScale_zero]
+ unfold initState initLayer
+ by_cases h0 : t0.val=0∧t1.val=0∧t2.val=0∧t3.val=0
+ · rw [if_pos h0]
+   by_cases hic : i.val=0∧carry=false
+   · have heq : (i,carry,t0,t1,t2,t3) =
+         (⟨0,by decide⟩,false,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩):=by
+       rcases i with ⟨iv,hi⟩; rcases t0 with ⟨a0,ha0⟩; rcases t1 with ⟨a1,ha1⟩
+       rcases t2 with ⟨a2,ha2⟩; rcases t3 with ⟨a3,ha3⟩
+       simp only [Prod.mk.injEq,Fin.mk.injEq]
+       exact ⟨hic.1,hic.2,h0.1,h0.2.1,h0.2.2.1,h0.2.2.2⟩
+     rw [if_pos heq]
+     have hA : (C7.mk (.nz unitP 0 0 0 0 0 0) .z .z .z).getA i carry=unitP:=by
+       rcases i with ⟨iv,hi⟩; rcases hic with ⟨rfl,rfl⟩; rfl
+     have hB : (C7.mk (.nz unitP 0 0 0 0 0 0) .z .z .z).getB i carry=0:=by
+       cases carry <;> rfl
+     rw [hA,hB]
+     have hu : (unitP : Rat) / (unitP : Rat)=1 :=
+       rat_div_self (Rat.ne_of_gt (Rat.natCast_pos.mpr unitP_pos))
+     rw [hu]; exact ⟨Rat.le_refl,by decide +kernel⟩
+   · have hne : (i,carry,t0,t1,t2,t3) ≠
+         (⟨0,by decide⟩,false,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩):=by
+       intro heq
+       have h1:=congrArg (fun x=>x.1.val) heq
+       have h2:=congrArg (fun x=>x.2.1) heq
+       exact hic ⟨h1,h2⟩
+     rw [if_neg hne]
+     exact ⟨rat_natCast_div_nonneg _ _,rat_natCast_div_nonneg _ _⟩
+ · rw [if_neg h0]
+   have hne : (i,carry,t0,t1,t2,t3) ≠
+       (⟨0,by decide⟩,false,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩,⟨0,by decide⟩):=by
+     intro heq
+     exact h0 ⟨congrArg (fun x=>x.2.2.1.val) heq,congrArg (fun x=>x.2.2.2.1.val) heq,
+       congrArg (fun x=>x.2.2.2.2.1.val) heq,congrArg (fun x=>x.2.2.2.2.2.val) heq⟩
+   rw [if_neg hne]
+   exact ⟨rat_natCast_div_nonneg _ _,rat_natCast_div_nonneg _ _⟩
+def rootsCeil64 (prefix6 : Nat→ Nat→ Nat) (q n t : Nat) : Nat :=
+ if Nat.ble 6 n then rootUnit
+ else
+  let len:=Nat.sub q n
+  let ws:=mixWeights len t
+  let vNum:=mixDot prefix6 n 0 ws
+  let vDen:=Nat.mul (Nat.pow 2 192) (Nat.pow 1024 len)
+  let cNum:=if Nat.beq n 0 then Nat.mul (Nat.mul t guardEps) (Nat.add q t) else Nat.mul t guardEps
+  let cDen:=if Nat.beq n 0 then 1024 * 3264 * 1024 else 1024 * 3264
+  let top:=Nat.add (Nat.mul vNum cDen) (Nat.mul cNum vDen)
+  let bot:=Nat.mul vDen cDen
+  let val:=ceilDiv (Nat.mul top rootUnit) bot
+  if Nat.ble rootUnit val then rootUnit else val
+theorem rootsFormula_le_rootsCeil64 (prefix6 : Nat→ Nat→ Nat) (q n t : Nat) :
+   rootsFormula prefix6 q n t ≤ (rootsCeil64 prefix6 q n t : Rat) / (rootUnit : Rat):=by
+ unfold rootsFormula rootsCeil64
+ by_cases h6 : 6 ≤ n
+ · rw [if_pos h6,if_pos (Nat.ble_eq.mpr h6)]
+   rw [rat_div_self (Rat.ne_of_gt (Rat.natCast_pos.mpr rootUnit_pos))]
+   exact Rat.le_refl
+ · have hbf : Nat.ble 6 n=false:=by
+     cases hb : Nat.ble 6 n
+     · rfl
+     · exact False.elim (h6 (Nat.ble_eq.mp hb))
+   rw [if_neg h6,hbf]
+   simp only [Bool.false_eq_true,↓reduceIte]
+   let len:=Nat.sub q n
+   let vNum:=mixDot prefix6 n 0 (mixWeights len t)
+   let vDen:=Nat.mul (Nat.pow 2 192) (Nat.pow 1024 len)
+   let cNum:=if Nat.beq n 0 then Nat.mul (Nat.mul t guardEps) (Nat.add q t) else Nat.mul t guardEps
+   let cDen:=if Nat.beq n 0 then 1024 * 3264 * 1024 else 1024 * 3264
+   have hvDen_pos : 0 < vDen:=Nat.mul_pos (Nat.pow_pos (by decide)) (Nat.pow_pos (by decide))
+   have hcDen_pos : 0 < cDen:=by
+     dsimp only [cDen]; split <;> decide
+   have hbot_pos : 0 < Nat.mul vDen cDen:=Nat.mul_pos hvDen_pos hcDen_pos
+   have hsum_eq :
+       (vNum : Rat) / (vDen : Rat) +
+         (if n=0 then ((Nat.mul (Nat.mul t guardEps) (Nat.add q t) : Nat) : Rat) /
+                         ((1024 * 3264 * 1024 : Nat) : Rat)
+          else ((Nat.mul t guardEps : Nat) : Rat) / ((1024 * 3264 : Nat) : Rat)) =
+       ((Nat.add (Nat.mul vNum cDen) (Nat.mul cNum vDen) : Nat) : Rat) /
+         ((Nat.mul vDen cDen : Nat) : Rat):=by
+     have hc_eq :
+         (if n=0 then ((Nat.mul (Nat.mul t guardEps) (Nat.add q t) : Nat) : Rat) /
+                         ((1024 * 3264 * 1024 : Nat) : Rat)
+          else ((Nat.mul t guardEps : Nat) : Rat) / ((1024 * 3264 : Nat) : Rat)) =
+         (cNum : Rat) / (cDen : Rat):=by
+       dsimp only [cNum,cDen]
+       by_cases hn0 : n=0
+       · simp [hn0]
+       · have hbf0 : Nat.beq n 0=false:=by
+           cases hb : Nat.beq n 0
+           · rfl
+           · exact False.elim (hn0 (Nat.beq_eq.mp hb))
+         simp [hn0,hbf0]
+     rw [hc_eq]
+     have hvne : (vDen : Rat) ≠ 0:=Rat.ne_of_gt (Rat.natCast_pos.mpr hvDen_pos)
+     have hcne : (cDen : Rat) ≠ 0:=Rat.ne_of_gt (Rat.natCast_pos.mpr hcDen_pos)
+     change (vNum : Rat) / (vDen : Rat) + (cNum : Rat) / (cDen : Rat) =
+       ((vNum * cDen + cNum * vDen : Nat) : Rat) / ((vDen * cDen : Nat) : Rat)
+     rw [rat_div_mul_cancel (a:=(vNum : Rat)) (b:=(vDen : Rat)) hcne,
+         rat_div_mul_cancel (a:=(cNum : Rat)) (b:=(cDen : Rat)) hvne,
+         Rat.mul_comm (cDen : Rat) (vDen : Rat),rat_div_add_div,
+         ← Rat.natCast_mul vNum cDen,← Rat.natCast_mul cNum vDen,
+         ← Rat.natCast_add,← Rat.natCast_mul vDen cDen]
+   change min 1 ((vNum : Rat) / (vDen : Rat) + _) ≤ _
+   rw [hsum_eq]
+   by_cases hcap : rootUnit ≤ ceilDiv (Nat.mul (Nat.add (Nat.mul vNum cDen) (Nat.mul cNum vDen)) rootUnit) (Nat.mul vDen cDen)
+   · have hble : Nat.ble rootUnit (ceilDiv (Nat.mul (Nat.add (Nat.mul vNum cDen) (Nat.mul cNum vDen)) rootUnit) (Nat.mul vDen cDen))=true :=
+       Nat.ble_eq.mpr hcap
+     rw [if_pos hble,rat_div_self (Rat.ne_of_gt (Rat.natCast_pos.mpr rootUnit_pos))]
+     change (if (1 : Rat) ≤ _ then (1 : Rat) else _) ≤ 1
+     split
+     · exact Rat.le_refl
+     · grind
+   · have hbf2 : Nat.ble rootUnit (ceilDiv (Nat.mul (Nat.add (Nat.mul vNum cDen) (Nat.mul cNum vDen)) rootUnit) (Nat.mul vDen cDen))=false:=by
+       cases hb : Nat.ble rootUnit (ceilDiv (Nat.mul (Nat.add (Nat.mul vNum cDen) (Nat.mul cNum vDen)) rootUnit) (Nat.mul vDen cDen))
+       · rfl
+       · exact False.elim (hcap (Nat.ble_eq.mp hb))
+     rw [hbf2]
+     simp only [Bool.false_eq_true,↓reduceIte]
+     have hmin_r : ∀ a b : Rat,min a b ≤ b:=by
+       intro a b; change (if a ≤ b then a else b) ≤ b; split <;> grind
+     exact Rat.le_trans (hmin_r _ _) (div_le_ceilDiv_div hbot_pos rootUnit_pos)
+def sum5Nat (f : Fin 5→ Nat) : Nat :=
+ Nat.add (Nat.add (Nat.add (Nat.add (f ⟨0, by decide⟩) (f ⟨1, by decide⟩))
+   (f ⟨2,by decide⟩)) (f ⟨3,by decide⟩)) (f ⟨4,by decide⟩)
+def sum7Nat (f : Fin 7→ Nat) : Nat :=
+ Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (f ⟨0, by decide⟩) (f ⟨1, by decide⟩))
+   (f ⟨2,by decide⟩)) (f ⟨3,by decide⟩)) (f ⟨4,by decide⟩)) (f ⟨5,by decide⟩)) (f ⟨6,by decide⟩)
+private theorem sum5_natCast (f : Fin 5→ Nat) :
+  sum5 (fun t=>(f t : Rat))=(sum5Nat f : Rat):=by
+ unfold sum5 sum5Nat; simp only [Nat.add_eq,Rat.natCast_add]
+def finalTermNat (L0 : LayerTable) (rGrid : Nat→ Nat→ Nat→ Nat)
+   (n : Fin 7) (t0 t1 t2 t3 : Fin 5) : Nat :=
+ let exc:=min (17 - n.val) (bandLow t0)
+ let tHot:=min (17 - n.val - exc) (bandHigh t1 + bandHigh t2 + bandHigh t3)
+ Nat.mul (Nat.mul (Nat.mul ((L0 t0 t1 t2 t3).getB n false) (binom 17 n.val))
+                  (rGrid (17 - exc) n.val tHot))
+         (Nat.pow 1024 (6 - n.val))
+def finalByLiveNat (L0 : LayerTable) (rGrid : Nat→ Nat→ Nat→ Nat) (n : Fin 7) : Nat :=
+ sum5Nat fun t0=>sum5Nat fun t1=>sum5Nat fun t2=>sum5Nat fun t3 =>
+  finalTermNat L0 rGrid n t0 t1 t2 t3
+def finalTotalNat (L0 : LayerTable) (rGrid : Nat→ Nat→ Nat→ Nat) : Nat :=
+ sum7Nat (finalByLiveNat L0 rGrid)
+theorem finalByLive_sound {tabs : WordTables} {L0 : LayerTable}
+    {rGrid : Nat→ Nat→ Nat→ Nat} {rootBound : Nat→ Nat→ Nat→ Rat}
+    (hL0 : LayerBound (layerScale 13) L0 (exactState tabs 13))
+    (hr : ∀ q n t,n ≤ 6→ n ≤ q→ q ≤ 17→ t ≤ q - n→
+      0 ≤ rootBound q n t∧rootBound q n t ≤ (rGrid q n t : Rat) / (rootUnit : Rat))
+    (n : Fin 7) :
+    exactByLive tabs rootBound n ≤
+    ((finalByLiveNat L0 rGrid n * Nat.pow 2 29 : Nat) : Rat) / ((Nat.pow 2 300 : Nat) : Rat):=by
+  let D271 : Nat:=layerScale 13 * rootUnit * Nat.pow 1024 6
+  have hD271_pos : 0 < D271 :=
+    Nat.mul_pos (Nat.mul_pos (layerScale_pos 13) rootUnit_pos) (Nat.pow_pos (by decide))
+  have hstep :
+      exactByLive tabs rootBound n ≤
+      sum5 (fun t0=>sum5 (fun t1=>sum5 (fun t2=>sum5 (fun t3 =>
+        (finalTermNat L0 rGrid n t0 t1 t2 t3 : Rat) / (D271 : Rat))))):=by
+    unfold exactByLive
+    apply sum5_le; intro t0; apply sum5_le; intro t1; apply sum5_le; intro t2; apply sum5_le; intro t3
+    have hst_nn:=(exactState_nonneg tabs 13 (n,false,t0,t1,t2,t3)).2
+    have hst_le:=(hL0 n false t0 t1 t2 t3).2
+    let exc:=min (17 - n.val) (bandLow t0)
+    let tHot:=min (17 - n.val - exc) (bandHigh t1 + bandHigh t2 + bandHigh t3)
+    have hr_bound:=hr (17 - exc) n.val tHot (by omega) (by omega) (by omega) (by omega)
+    have hinit_nn : 0 ≤ initialCost rootBound n t0 t1 t2 t3 :=
+      Rat.mul_nonneg (rat_natCast_div_nonneg _ _) hr_bound.1
+    have hinit_le : initialCost rootBound n t0 t1 t2 t3 ≤
+        ((binom 17 n.val : Rat) / ((Nat.pow 1024 n.val : Nat) : Rat)) *
+          ((rGrid (17 - exc) n.val tHot : Rat) / (rootUnit : Rat)) :=
+      Rat.mul_le_mul_of_nonneg_left hr_bound.2 (rat_natCast_div_nonneg _ _)
+    have hprod:=rat_mul_le_mul hst_nn hinit_nn hst_le hinit_le
+    refine Rat.le_trans hprod ?_
+    have hpow_eq : Nat.pow 1024 n.val * Nat.pow 1024 (6 - n.val)=Nat.pow 1024 6:=by
+      have hn6 : n.val + (6 - n.val)=6:=by omega
+      change 1024 ^ n.val * 1024 ^ (6 - n.val)=1024 ^ 6
+      rw [← Nat.pow_add,hn6]
+    have hpow_pos : 0 < Nat.pow 1024 (6 - n.val):=Nat.pow_pos (by decide)
+    have hpow_ne : ((Nat.pow 1024 (6 - n.val) : Nat) : Rat) ≠ 0 :=
+      Rat.ne_of_gt (Rat.natCast_pos.mpr hpow_pos)
+    have hrew :
+        (((L0 t0 t1 t2 t3).getB n false : Rat) / (layerScale 13 : Rat)) *
+          (((binom 17 n.val : Rat) / ((Nat.pow 1024 n.val : Nat) : Rat)) *
+            ((rGrid (17 - exc) n.val tHot : Rat) / (rootUnit : Rat))) =
+        (finalTermNat L0 rGrid n t0 t1 t2 t3 : Rat) / (D271 : Rat):=by
+      rw [rat_natCast_mul_div,rat_natCast_mul_div]
+      have hden_mul :
+          Nat.mul (layerScale 13) (Nat.mul (Nat.pow 1024 n.val) rootUnit) * Nat.pow 1024 (6 - n.val) =
+          D271:=by
+        dsimp only [D271]
+        have h1 : layerScale 13 * (Nat.pow 1024 n.val * rootUnit) * Nat.pow 1024 (6 - n.val) =
+            layerScale 13 * rootUnit * (Nat.pow 1024 n.val * Nat.pow 1024 (6 - n.val)):=by
+          ac_rfl
+        change layerScale 13 * (Nat.pow 1024 n.val * rootUnit) * Nat.pow 1024 (6 - n.val)=_
+        rw [h1,hpow_eq]
+      have hnum_mul :
+          Nat.mul ((L0 t0 t1 t2 t3).getB n false) (Nat.mul (binom 17 n.val) (rGrid (17 - exc) n.val tHot)) *
+            Nat.pow 1024 (6 - n.val) =
+          finalTermNat L0 rGrid n t0 t1 t2 t3:=by
+        unfold finalTermNat
+        change ((L0 t0 t1 t2 t3).getB n false * (binom 17 n.val * rGrid (17 - exc) n.val tHot)) *
+            Nat.pow 1024 (6 - n.val) =
+          (((L0 t0 t1 t2 t3).getB n false * binom 17 n.val) * rGrid (17 - exc) n.val tHot) *
+            Nat.pow 1024 (6 - n.val)
+        ac_rfl
+      rw [← hnum_mul,← hden_mul,Rat.natCast_mul,Rat.natCast_mul]
+      exact rat_div_mul_cancel hpow_ne
+    rw [hrew]; exact Rat.le_refl
+  refine Rat.le_trans hstep ?_
+  simp only [sum5_div_const,sum5_natCast]
+  change (finalByLiveNat L0 rGrid n : Rat) / (D271 : Rat) ≤ _
+  apply rat_div_le_div_of_mul_le hD271_pos (Nat.pow_pos (by decide))
+  change finalByLiveNat L0 rGrid n * Nat.pow 2 300 ≤ (finalByLiveNat L0 rGrid n * Nat.pow 2 29) * D271
+  rw [← final_denom_eq_pow300]
+  have heq : finalByLiveNat L0 rGrid n * (D271 * Nat.pow 2 29) =
+      (finalByLiveNat L0 rGrid n * Nat.pow 2 29) * D271:=by ac_rfl
+  exact Nat.le_of_eq heq
+theorem finalTotal_sound {tabs : WordTables} {L0 : LayerTable}
+    {rGrid : Nat→ Nat→ Nat→ Nat} {rootBound : Nat→ Nat→ Nat→ Rat}
+    (hL0 : LayerBound (layerScale 13) L0 (exactState tabs 13))
+    (hr : ∀ q n t,n ≤ 6→ n ≤ q→ q ≤ 17→ t ≤ q - n→
+      0 ≤ rootBound q n t∧rootBound q n t ≤ (rGrid q n t : Rat) / (rootUnit : Rat)) :
+    exactTotal tabs rootBound ≤
+    ((finalTotalNat L0 rGrid * Nat.pow 2 29 : Nat) : Rat) / ((Nat.pow 2 300 : Nat) : Rat):=by
+  unfold exactTotal
+  refine Rat.le_trans (sum7_le (finalByLive_sound hL0 hr)) ?_
+  rw [sum7_div_const]
+  have hmul : sum7 (fun n=>((finalByLiveNat L0 rGrid n * Nat.pow 2 29 : Nat) : Rat)) =
+      ((finalTotalNat L0 rGrid * Nat.pow 2 29 : Nat) : Rat):=by
+    have h1 : (fun n : Fin 7=>((finalByLiveNat L0 rGrid n * Nat.pow 2 29 : Nat) : Rat)) =
+        fun n=>(finalByLiveNat L0 rGrid n : Rat) * ((Nat.pow 2 29 : Nat) : Rat):=by
+      funext n; exact Rat.natCast_mul _ _
+    rw [h1]
+    unfold finalTotalNat sum7 sum7Nat
+    simp only [Nat.add_eq,Rat.natCast_mul,Rat.natCast_add]
+    grind
+  rw [hmul]; exact Rat.le_refl
+end A156.Bill17
+end
+

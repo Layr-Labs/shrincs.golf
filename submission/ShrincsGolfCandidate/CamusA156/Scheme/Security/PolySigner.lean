@@ -1,5 +1,2643 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.EarlyFalling
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 b7758cc7af0a34a4e8ad71e527bf58ae3a2c14b9e1a9db0011544b29a846f868
-camus_math 118051 "s*PX,pD9>XKfX(H,ocrcNqiT9nFcGbE36e)2cd](T9Uk%ioqM$&y[iFeZrUvSb*Ky@3b0lwe^Yg8,4hWlufFXSnYMkqCR+$S9UE.98#yM*|2<4TL>kDp[o8XV(V)g[R+wy[Qxt>[cyprfw,Bv^C5B5UtFfKhSM(!piic*[=o0J_dF)xlqV(?DwWjuQrR>GP?CfQ:Jlg>LWI]D;GG6oQx?Q:qjd:?M2H95CTK?Jx.&VzqClreGnMv:4N$_u@5!nzukNO?MaVGVy<6l|y0+HM*yQhXJMrPs]*f)ooJqDdft@1x,Akd&Y_i+i*D|+r&?,Vqkedli7)V_QHE&m=O9mRDQ+.x)kD_#8<NOGu_hgSJ^h%o^W.|DtATg=o@XWL2=y*@N!><jgDO4uHW:s:Aw1r**$ZT?L]:$0a3(HGdxvN^lxNkH=49e?TtWKZ)$RQM5Cor1tTD*MH$lP@H(Fw(q@KuIT)hj:g4r:5CFS.?fZ@Xg]6e<W8uo6@>F$8:EtHG3Iv.]2NibQ#9+57Tz53mX4)[d21<9LEL1bAHmUQBKpN<VLpv^^uVx[I9AZek5C01aJ3Q@Uyp&K3RAj2mXw3!m!Ex#D!p9Yc&ng3khVvg3:c$6*jRXdj.+?|xP|YAnzy^:+[]hBsrS=+vq(@JM3K+5KJ@$ZTeO[87de0cO8_Nnq*q!nxFB;A>RWx6p19[f>fS(.*8&imx%9tU3Hm%b!%42G?YFEO$ev_o_Drtd%.qB?2rJnp:AA*MMvI7;!_lhi;IbBk_0O*GBTU]>z*lha470jx5Do1YoRshb)uk[aG1?,yJXu0nAp(9C&c.e9Tb4*>V,oOrSWAf>zTXxn)6k:.)t9Pv,2:tIN<St3jA!]kjc.@>OQX+!O0p*pxid4;y+0A?H2[IS6bb&f^G6tJ%jg9JE[kgNMjHvZ1wTw#%XF,0mERsPSoJ?eETI_J0mZ5;yS&u0HPt,QH=!6^&I8poj|7(|oR|g*v!._gBxo0tr[rtm]uLw1]<C;)Mp@ZCD%NKBKK5Gv24,9>x[R?O6#B!=.Mo+#i*l15OhDCfy:^*ofwXjV^ujCvBBE)33tQo2PixAYtu8d1;^(^X1EL]D!zlC.KjQ)uu*alQJ*z4D+JVf9GxvKhk@XJXFDTaC7$UMQa;<N6twB+QL>0dz?qF_ties3$D.v>@,ZHCl,Ey$%c4Y36$TzEQPm*t(z%guI34xr]Xoerl@+(NOy8<^q5:1]3bR=rVyu1m%|$YUxj46#H_$7MM_bqS+lPv$1ywHt#O6tPy)#w*uvq0S2.i.i.r@@5!PL=>47%oP#sO9b^Ql2FV?6^<b)jD[Fq+t1xgsPC2M&$@]24(i^%[VwS^2A+++RP*WfV3?tb0+cjNS&=sN:$f$;Qx:TadR[&K6x:yQWAA<D+cX!ibL!*KD4VIx$GkiYkDO=3VbW0ka8AZjk(]Cbj&jrROrh<(y:5mY%[MNEqZRpPu+p!L49QW]Ro:k4q]*3t%5_f8.XAHm_]#R@@VV7Bb@Qhfw!WLk!SqTqUs?B[lr_][?0Oqe;6Sr5pM16@E0bSvRI+ykj&6&4eM;ogAPXPl<7Z>htlfIJta+7ncYhxoml.Jhl,4K:c6G]qRH,#)V<B$iS*TA>rQD$]$XgD0uk,xrC;Qc6vO;jsto)h9i3WNoh_f]#<USAu4G;E;Zh)ilh7T@j<q=e<H?Bic?f34#>B=i<u>Pnkn=ZSB<BG%))jYdBBsZ%>|s:x=29i[#BI[ktv=1MT*fNG8THhx!Zo5J<?lhSNHqLvk:.Qj4rD3D1A)U1Th^cL$U5QCU5t$S97:[Y>23O2eRoI#B8@^sc&V#H09EH63A6H6NMQP4fvsaH_<_Zif,2,O[IQEqw9(tENb7u38=%Rvl_#Pe:Xx8_S]BUn4N:ojIH&Snqi0$h>m[0T:K_j&g5KCd>ImYgkcNfkt@Vq?gsO*]x4q<LYj,9VrqUjSROQ@+(fFu^CAv8#F^hm.$]hOD4YHwDvfd6rjfju8j?:ugnPZ.:Qozfp=WR)m_nsZo(C^ptdCC0nCDy[99%+wTzYMfBe7;q(#jEOtavtR%+ux[+LG4?f#lKMhm_$+q+T;P<Rk+Lf5H^Hi^GL8*hrY5w1g@Uk0d2M*dW1)h1ds3)EL=kRL,n%DcBj&h=KoYTPL:]<A=i$tIqlvac.,w48x0@Nv)0)(i:31mT@5iXvH*GYYE!BW!lU8JJGpsrywpawo6Y.<KF4e*SB;Q=qhei|o1e2ic70@E>xN)+ojV.(HM1+MQZC:Y[BSjzg>chQdw2#JnFm%LZzbeqUug$X*#tVHB[nUm<0ZXWSRg&JEnsCoG<csfp*1QrYvux7|aSdNg^Ma4vNwMqLAQ)S99;6mN#Vlk^:;:<rP+u=[gE3K1SOVvb6bFtUn%wY=Prn$yz+#7[uY1;oNZ$N0xN3qJoWfEUCP:,Efa*mSYV!B@|!?zO_W^Sa2oy9c*W8UJ@b3zc:I(m##09wuJHxsIOrttV+orPZPk?R0<#8SJEgS<2arw?S(Yss#]zXC]HqvAJn<G5;NjpMl#canbpjMc*A4sS5g0r89:9=7E5h?dcb|mjG_WUgLRB[<fuQi8C%i7nFZA#h_+7&#If!gK?IO>VpuY2,5N|)2yeM]!b&f9H+GW>9:Cw;.ZH?.=&ap9:x$ww1(j8ALGRXO#jR7A;e1H5e!FotID?cK!Zy9t2t8;v!SPV,ktdv]f:E=GX6tUrIAb^%p>V,dz[cr6YiwohxU4%QK3mw8a5yd1R0mZ<fW@%#H^*0.j9o7(Wu0K:kH>rtap>|D]=UNS+GP7^C4]K7z=|xP=X)arHmw1<[vclUOh*ccjDO?o$OyeqrzN&tkRleYTZyTQWOR=Y^g+S$|oaM#P]TkPndm$HAvqP@0vLo71ie9rNG%,9BlytX2:8qwb1Agx$kc&$eoK7nJv59=wHZsrb69QC;:!f=T)21[4c,1dt=Q:vVC1Qbc_Dt45pp;Zp)FESu5RJHaGn_).n.M]$GQWvyMT0&?@2$%?^>y9d&Bzn=wVgjCXp6!,vzDc41WA&qYR5fwZniZyY!cXR,)zl9oasxO3plk>bd9RM5GBs0_bOxo+;gb&;sw&(?w_cSVl6cEQZ7fw1n#,]*Lxn|1n;jJ71?87s@x8^5Qx0qFMPV:%#a[nR$$m@&k|2fnJ&,qbRKshC_hrrE6v1Kg;7]LLzZIv*2eGJy*f1g63Y?j>7|M)nrP2yYY0S<vn&JDj%*X,%I>%j2=viJ]i4b9j27I^8X)(5^QRe|J2x66T!%(!m?+fxq=8rEXCnuMQzCU=oYb0S^s=V>)iV+J=Gr@IX+NV&:C=8&,pj]2cAF=r6cenh,euQ[=Y9(&uMd@hhh3SS,zA.!C0$X77)?2tg?[$HWHQ>Sts40d$fzsxJgC%*iDxbZV*&;j<NY15p*_#lHu[*!bXf@fC6,)q1C6+Jg(]Cd=_uHFSjpOVWcl>4^KfN=hl1IXn:^$>!C^D7DpbTD<dl,@bQX]nz1Im.fx;O^RLqD#bG(D*HOEMYk+$u^r2K(g5S&4(=O8cuHg?uEyQsZmBhCHrX.#_BCg6Lns#D@q1k:aV=F|<B0XXTVlB,@2s;2j=aC5hu#.?@N9XrAB?BE4EeAN6itETWyAwWu95OKNdi.@*+?)x07Z+1Yw<UipW?5t,>dpR+yqy*v<E0RNqlBH;$Yqc%<>@vsJ&x%$mfWXgyp<hcF=,Rlw#6pGDW)o7uSm:$!E7paBhq.$@hkNS?+Ks;d|Fal(%c7uAvFe.*96S75Sk:Y8<i,(b)e[@?rv)$+S7ltu.1VufP>)B7gbP4;?[A3,Q[%*rS>nKql<(KW,84XMYHSh*i:D+L,Zau_0eAV9GEZ,gmnNU9<I3ZozRnOdmteU|?j^avKs1K0U7+H(tkedn3+I;y?znrq7!.WKA)Si|Z$02D8oB)P?!EPhBvq:&L7|qOri|O03C8sW9xP*!LWwLxY2[KvQ6*JIpy27lIT_(%NDVsGcY&sfq1vHLv6>uIf+z7MX4cGKFDS:Rg<ATcogcPDfk!C_]Oy(yg3LmuqfEP<8<E$qu6L$>hzAs.M]W6iQXYIv^<qw[UM_0t>Mf%+?*|<Ar)dxk5A%P,PZnhV4m<G]&wSe&FpSql&I8=U4bANJkdsS]p0X^AWCJ1MEq)SrC.cXRNH%wZ=IQINnnp10P%BF:3H%2TjB6AXsmlEBTmG;*oon>n2o:VMa7bOM?+u49hOB*@@tpCM[4PXn|?P#EH]g61TCh;)V:&n+&dz0Htix1euPHUwS[PHYpD)*@uHi%[AN.+QoXUPi?EuM.>CIv4w1&iIi5wSkzqZL0qD%9GF%W5x<t?Qj@ePDPdA^TLN5dj1n?30v0WfF^|.9MHDN=gDZd15Jk=6NO_Ug+GY<v#2!%O,4,Ri5aF(5juG(5eq;R,T&)vi8n#a]#^$iL_#X*6dlNEr[R$|aitLHp!S8&o_5pnjXY|?:m;4jk7rU@S[R)GIZZ6=LGDr2,U!plutjv$&kGO&i6H_.mCtM1cOa6zJSDZIM@[zSgN?HC@kOa_+@a;<f@Ldr)nTZseM&tvAirlE+q^cAi?Lp|F#__KCMnjoQNWfYfMkSEEgHBBqlk^5ex$]@]kp?+:@.=s[;=nwMl7]v#3Rei@q]QgkLf6EDgUgCM?%5*bKA)VXmThl?^i.ABE=b]n>q7qF0|YvPkD_KnZ;!6Ol8__05sVDeIhH+P2XmH71Ymp?lu%8SDi=8R)vHQEr1u|FZJd5][nr4@eAoC$l%cw$sZKhL8<5o7nbylQNdC?8kKo:+^E:CUgkAP[D=X@euB*hWZ=ts_p+[Q!y4?Mg+&52g9j9,oS2nbye,eWWQU05%F*2*lXLhKh777ckd#%(eDABN:,O&]n+]G*r*rV[|Qo2c^7_wA%DU;yzMr<c)9(;x;0<OZ!OoxI)Z%rH7;Fi4xiM3sju_QU)e_73a#Qp[JQ03:*l8)@a?vC7y7dwicQ((7V+9h:g65Jk6#R^[x]hTM:j_2jIY4LW<@lf!,69itMK1IGwetiO5hhBM0opTW*ozc%NmMtelanov!_+T0U]q<qxsTetjYwDKtLk7ph?^5<tuWR,6#yy:@;3EFiKPf4Dh2>vB1U?E5g;74=,*WvcadnM(T^>W*oe=(@*+1DWFoSih2_RA7wCYOv#]1zU_g[N+Lbekd3f+BTa,BxI(tE|!<nk,t*n%L!)?5+LG>?.jcUAO8^A)Gs^%qFgD!<lucHpPRY2^2C%<u[$k,@b<D#@7;78=O#IKt2a?e1qPGUK?0wGWMZK=pY,19J.04DtvJI*SG^K88q?GX;KOKTn15%kn1W^>bQ2CgyFNFUqju30|qTnv,b0+DRwE=#6ZkH?@W8(0ma$FxXZCUtAiHDDJB<AKyM&*;8(o:3#]lwE,2RQ@w#rK%>)*P.%|[2t!M9knP*:h^,6EqmxN1o?r07UmHS*.cIG%K!Zx9CH6SVk6<:LSiIKCC]Jmg[Twr.j*W)gYvk38l6UDr_^|y1%1W^3+kX$tZ6Qyum]X$F69!5l&GV+9])+cX?(8orG?q3ZiW?,iA2kkihTH,0+!B(%C*)hY#msnNJlRo@Xn:|*5?O0b3^8t1n9I<(q4>7Exc#=O[;our_!jI7R@dUO.FP%Pb_?3TqHTF^SUIeFL,pW])f&A,x;TcDwzXDQIwtAtiri3bm[WZ^BNd<Ad2jL,Hk%O!<$$@FLR+M]t;%,Xnu>H2tcXp.:6!%S,hklAY#919Ms0Ez)hEo@+>4KN3A|XO_YY)4)tR],.|jg_<$pO>*%MJutTB0Lp+lqvD9vyMUku!F.k%tUO9S@4o%oY,VAL3UI.P18n(qX+M*fg!D0c50>hCjH]*%Uq_R[NknYcNelcS<<CSNOhpDIC&D<R^xo2t8J1|N7M3?zW0uZ#V7Zv+&90FYN5jgJc*6P<95%JVW%jfEu,JStsm&:G2no<#+?xl|za2ODwRdM$o&PabmwRub,eLuUxyHlr^B:M)@VpE_sn^X;1$HE97&ME_OBHAOIaKfVh5[pqSRe0.,.bqe[a^.Aq7bzf$s;2$_RvW*8U2+Cy|e^37>Gdck0XKN^(cFOvD,?L9)*WY=**k]]Hin<d&YJJT[,#V@mebr1J$]>M1!EPMnY^xm2x4D;9W$=?z,kRm(vX)]@LELN1KkbTlP&LR6xQDr?lGC=,[rOHO24rLQj!vu<i*X:k2Qmt$rpp;3S4#[Qslssb$nz)9=RLM0nrkZ8D@gCRsEYBm07#NO:%@;3+k38mO=3%9uY0#TkKY*(SlbP6IDH.xkZVUl;VxH(<jT(3#?H]vQ@qRwD>,|2)YYSC8BN1J;!x:z1;DB$Oh49:JL^517Z1W(QoT[RJbdtH,An*[w<KR0WtF_bd_s.o.6<?|juPdm>b.%jCc_v@ZnB!8.@G;u<Hu2%oWmYP[?g=Er>!nT99Q2Jd05[)B*WxVlN_AYaN?;]K!1?u!Ii[v7bWmiidhMhK),sue+EXbMkE!K#l8tciIFJ<e8vk|1kQ<zhcbvfCzw*p+E]4O.lT^Z=y*_MSmM#hjJf?PVFM4,MzIX^LbJa,K*p>>#ign>EQHET6Zj0jDJ;Ls*E5?2$TV:Tpvqy@FSP;K<*poL+2=Y,No]AHqz1p&ZGxn|h^Jg8AKlrLfXzq?4qeD0Muk$7^1T#ts(XV0;!32g*U[<=5z?eeBV|:o!?iMlN7MoW;0%i]^_S)Exu94rlsL<osN<]45Iklg0h_X;pSO)did4+WC@|>y$h4:LATZ1E(px462L9M<tJ1p=RX_!owe2nAFE|9>,It]<ips9%CCH2)WLv!J?pb)fVaV*99Z6R)+Iup*2]%0SXNUmQ;#tw.p;;^zcfKH:kax(6@aN!X:DXx;v>zoQCb.xK!<[++2o%[?!;Y9;MX3_S6m|jGYKl7w2nR?uexTr6U_42;S=Npgvg*,drU@[]5O%(v<S?i(@NjRJo$;lxGhPy+Vf.&)Sy[gJVaQVtsY@@:j6(,0KzB8:FS5vbSUsuwbNtHg^GEuTh0(xXv_U$^8(AwIIw.R7ChFQ(]%[FHP7GYo>^20mvi6*vU%o6=NJVjALuf3b=HR%WCaXaae8%2reh[?iWu0GqY$pM|DkH3q,;u0ZiQoI&TJs[Kb:tBTEYHe9j6aDimi8+Wm?2Q(scYJ(3sPlLkT4M>3H^3?]0)Z(*2Ky?.:Q1if$7U#bQR8A.hVhZxlXT:<hAD*EvG3MGW.)pfS|W2tKS&X9dlKw44[^Ym]uxr^)xE|ex;N?b56,eileBM<<h[JN7k3l55w^RNj.v:t1B)1.[n0^fIn|bUXzKXX;0.>tNCcO=>kc$_komeoV|t*]o3T<v>$TJ5P)$21vD#e0&$fs7BZK4X;,LO.!6Rx&#|xZv+p0UN0$L6U:0=%X;%MDqTgVttZh4[eYP^Ab|6MLPYsZzmEm4cinbeLy;KCHdGY_sLRwnoZ#PDDN&?4=t*mdjOt#HC97iMSL**@CO?;N4[YXRAe0IR<,^82;jrb]su=;V9^Qfz7:kA|7izU8]Qg2*1fV#F:99z)Mij^Yp=)z=#YAtuOI|:Gu@3:BaK0FZ2UHU$[1efF6A=&PbF(;$awpCU#BWdhF]13.)9C!q)X$iQc6uXl@=L#N0kLUWxS.lndHJO0psWYe2Nem!!&w(JQCh22Oh*I9EnT[=+9NZ^%Z|c9Cm_|7L?gU=WB;h[BW;lP!euX&C:X|Ny9.jLBIPy2|KoE|a8W3NH=Va_$i<0Od&RZb4Wc*Zp5e&hk4UZy8p1sC;xmCeaQ<+>HSaM>csvyaT93Qr+TUzUb2VeT!#_yoM!w[n$K8waY@SLEk_OA|KoZktlSe>MVOynwTOn^oI]2Ot*N!:5o<92B%fYy*O^s7Kp]epo:3)@C*@&js@5DnVU6xT0&k<App5y9lA_iByhm5Z?]5mhm+69buk>;d.fX%cxtod<qr8$uNi97e(u%8p(XcwmHud%SIjLD5,2fAF8kg6|LJj8&;!EdE]ybpx^Kvo+fj8%$Ki7c^)8)HXI_>=k|x8($3(3>7a,Y|aO)#=j4:[1fi6=XScpIi|bNTVzN5SD^S&eG.ViKli^*&5(MRP[Pd|m!C;8,N4F>[df(wb)rWmZ2pyvIn#6Eus67^)%ozl:pwB%Rz27c>NZQMRe]iPN95lxG!u1OYke^%xs]pfL:(rbF5eVg7(y1IZy^iSJN+CUIiUNLm1&YkWq<J2][^h2._C9mg5_E>LGF%);#rpAwGv#Pj>s[OLD0wo&gX@F*iZSbZ9N$b=v4&N+U1aB;kUHbUU9hJRwc87+&|9w0e:?<D.:KV;_NN!4*r%r8_RX?rU7Xnj9OiBnW(#>w#5R>8%=[N?l2kAgL,ueAtl>Mr:onlnOw+w>gD.6eDaEB!Fd;^W$8!jc>3lV<xVX#ASwr1c;dR?j4$&%376yirsKheC,ELsLpM@bb#CN?,nEr*%)*)]w<;,2@%i:?8_^Zzic884v7|U4SnP8%,)=^oSqim;+tvl>EJ^8y8Nb6g1$]=r;z?,0)XEly9=,RKXixyV8yYA99#]63_n7ZJI(al0OpK>Y:aW.g_^pl0K,tkwC)riY8pnH_[%La>1g?QoJ_MaPRAPjqLS8F>0c|1*qp>=atT;rrb,ws;3o2vI<UELr&jfCwmaUcI<$T6)k7RNte:FpFrqgrC,d:q9>zV3=1kf+q7FXBf?eBEH!naTgX$ZKGLk1fk?7MJnukfj^>knzyM0Xh88O=U8fb_IyE;MHH2N5g>SL1^sE>MD%PQ]T5S)umn7H8Lscpt?(ReS%.kYj.=[uQp_5_XEFpifsCm7L3xWpm&2@6br6)[539L7gdG0.<G74skA*N:Et!LG.bc1cZ(Jk4?.toCWK0#aaG)+@axD7cUL#3Et=5aOD_k@H[m.6Oua^CziyrFNn#Ft7<x]YKB#!1.jt7?au.fD30+*j+gtG+NIcY@A3=ytcBQ:Gp1Bu_Cm:V[1CaHV^R|==htR(J,,1Dwgog#lg8ymjbQ^Y4d]$3NEre9<_=j3v_5_XhkQ_6Xd4(>.pf(.<vex8rdmu(k|hzz^YzsSL>y=^)!K$<b$t)c]W]m$xnn0:;s#hbsEu]sV)4#QZng,<qQba3Wwb5H#E#l43^7yP19?P;j5LvBs7]kI1.mh+;U!psj!?dYs*nqIh*JonO0QDPq1,dg,A]yiMxcjo7cX8Xg[[+FKG#^(,%:Q]k9>1yg8%=UWENkJ;ihOxx=i(EQJ|6+D4Wye1Hx:78&H!%:(6oO^mrs(&+cor)v@Wq9tC=ZLHm#oKS_z4o6Eeqr7A342(i9^s:N;DAsMwkM3wngFvUWJK5xr2*Pu]NthqcRJx_o^m:^l@P;FrDA1INGP%V[g26V>Ok]gD:Is4ZqnwEJP0o9ttJF>!Vr_mr_L=9?A1j&vkIq&q_v@P@h2t?a+DGSVTa[=%Y*&y$mFk*VGw][j%Iq:BYj4),B]jtir;Gn#.AA3:OdDOypIFGjiCXE9KbALvhS&_,*HTa%IJ)7T^Dx|;Nqpv>o=w5GFo|D)S:_wLnqHTKULhe.!mB+zuJoL>9B(h],)lE0Lj(qqTG%Z,rrd0RC45[1SRg)<ma!q$TxKvOKjq,z%ZgEm0P<>DQ<RW+^K#S&MYk)7VSmKiLFxAKW>9yC)>YJ&JH9Xq[>9|[S+NQ<p>k=$|bI*|wx5=(ZnOjSds=Gn,,$wkev|Lx8(WVaY>z#|d1SC:hjaftO%0k[q2nMh|[Zd4J56s^79&r)]<V=nr&Jn.UaE3CTPniFy?,wt?Z4kRus=3pxi_6S(U=7y4mx_3P>E:?faT.7K,lzkC0naF8T)zDxlrv<YM;KY>KCG$Zg!OHeD%9w21NfrZje48)noYQ+,PZ%0Sb0=l+>MUiwy(5clZi**qQHIS1M+o0>W6>%hl4,jMYzZGvDTfpN9>I9Vhzhaon>+ics.|?n!k,CO+6K@L+?1>$kuFmCn17q#Xy9H(W_d:n$lb^i(bNP90NK5%EML_sg9cy3^6W,JP>qHWtsQhw:X.8KOxn<t#zV4506g1(WCI(m>pHl44ZA7qU[chV>ys0Fz^uSdA(2bMQAm&=dDXzUfw|RdSqdg#gm.d;3l@|adbFFxP32A8U!NfxjyGO#gm.d]W*|Guz39P^b7dg%fF&;mp?fVeuILbblAqguPZf=)xq%gdJq2q0+D:GE67V4wYU$@Dq5yILH9CCkKpA]$F[yRA(.nEnxAd8HaS?7Mto[,P)6g?MosJ^csKEb%$<mEu15mxlEgJ]6y1AYE,GzQ=(Gnu7uRglPYXq|692elu)H%ud0<KAjhNx]!Q<GMjjlWAL3IGeN,?Gd1!P|%s>HAYr_f1^AqRNLNJjWKIQaGh>V;b?U2u>L@jsh=M3Ic<7nz;Ek:Fm&=o84:qWNsqc>Tt?3,DkW>iNEkcebbm_<7W6uHvW]6|>LUq,9jiuLFl@J4h:BBY?Cqe$u&4ZwE+>w?vsk64c6zW]r2p4D9TEA)e>:rGB+wet<5_U<$,I2OJrpSVG2d(A>VS_61t7On6KEcj0fIK_8Nf8_^P[YM^gLLikh)Ap;UR8%gj8,CA.sxQlF@7I&@w^m$H^]11^lKD<3otP[S?slpY#rIFFuDNyDL+bcSDR8W?^0bK$rX.)hACe|gdYBKVccGeA.VQBWcevxGIP=^t*RL?6U&;Uc;:[$_|G*pIVYo|(b6NSsI0A>js*82W!1o7&C6r5sMVOCq9Z6.A#2HT6_AMPK*5Migl#kMN^qSyo7[in$W;I]SenI:xi9we,%9=JGZIpOd|=B@|P!M]h]AVmKgbvtz2G2XuDxYqT@8hx!H;.O7GVExwR4eeTqM$(S9lB5uZd?OU<B0SFjlmpig.kS!WdeU2*CrN=E_aJ1h@Q%jC8+Gq$Mbhuv(,[9a2V@N!@&UX>5+MHBXV[]K+u6&CZHKFL^QRB:Z[_[7d$6O(;mTwJUpi)EP<OU)5N>?rMCnnf<>x9TpR$fh5?hXZm:7GZf4wa2Z=Y:$3F8Xr+jMXrifjyMwaEH&;|m@vmShH&wKvqtR*F?Lk2Lyf&Vf(WW4L#o$RGbUE9]G0Hw[@C[?Hrvd4Py)=O_VXE@8)8TyEYyFb,I@?%xR>,Qj&d$o?.M6x02Uh:XhM6y!>ihWFO1Y_iA!*0lyF01X_3k?|Wds6E*>fd.q_;=t41cS:++J66oCvRdEC?wK,GF.:ia=@%Z0pz0=C5[QZdUF!not9m@)(UZyrKwz)1rr!*aH7lWPn3BaVcHQTRd_!?vU8hE+mZ+uw;*IeMplBFD*AUVO3UB|*j<O!=N!<g*i,^4]]uspITPig3DyrAeOq;5WO|qAtEx[M!d7pi?QHhrJ5Y#ZZE%&?:aS,FMkf7A54eQ|oJ)VYpl6wd_mJP?B#w0Ps7<RUyMnlKaoP_p!fWy^dLi]mn2EncKFY)X*8oVG]Oh6oR#IJ2.!Tg>lh$Xo9Z3+!kmTb>wTwV%SK&j6dcD#+Up15|xiC^df24jVKS:Z?Ee?X2B7cupp(tx^4E!hZX42dX5A.d>k61xAxIlZ56&ue7.A;5Q+=#)C#6U2<fnW14q^?Vghip4$j3zO|_h)_2h$Sgt.]hqlpChb3xhChy(;3_e3]eT[|Ha(yE6$mZ;gj]#hft5YLVLe6cpo@HD&|_C&h8ZZM9B9U?Hk#zU[cBJ6fO3OB<3ym$+$?([9lj:2;sFqmX?e=YobKj[Dle|.BHZ3YeLThZjjo2B3zQn66<Os2ay$+^[##8za^eAm4Y9nn)KE6gd]ebTHo7eT8BKJvDrIpC=!>DVi$,4m%JW($aX74;8D>in5I]iu.F6]]>qot:tCizGcJ!dcT,Z45UiYsZW98&x36ei0qx+<l9jVc9UdzESs[n=R.4j:@);1!+su#M|7w&Gk^764!!yNGv$)$gu=,gR$pj1N%:)$DqX_YC7x)cfy!rGc&.x6$seugrBmCf;vxX:+lumfGR97@9$=+Fx.Vg&B0Qkk1gV3gH7Yj%YoRK(Z50KF0FH<EkV_8Df,mAjNfKKp11u(:p_t*jG%20l^7NhlG]Zj9>*p5uNmvvIc0#EqmjD+;Rxog(6ziFZO&W.M8Z@<6hns1NXaP]h*07)U4Sr$dV=jo_CVHhbyU&bmZT;$G9ww(.,_4fHf^QBD.K6NpvZW0WJcn$KjKZZCo:^C.=a6vUpKDUmncv>JQRc<|2Dln1ax4(g!FtJ;j1[vy]g7Ss<!DlrZuex+i+MMdZ!Vv<gEiyJfnD6.F2Ijgsnok^r=vzH2|QjV:EX[n1$@<i>l>@jp7$1YD>5Sc?zy&n#%5:q*K8@*L(C[aDcH2Pk@9.+Sb:.&*(*e:r((bA0VtQW1#&ejO^dF<LJ$e6oqMzQhbv44&<;kFeIBdBniwk7B.:s!7CZ+bN&g+C6s=X[iOIUQxdBY@H6ebgJEM&*f+36ReNXo:El$vs4D=Bg.(,%,6O!?sVBuiSGE$l;voeh[D1.CI,HnDV+[&WwumVE&JJd(*Wn:!u.wVOCXANMbskuuKg)6?h:eT9YHc<xe$TvSoGPdH(bEA*G5ULOX6@6Vvw[kF.7@,Eg1k_iHn^L:+H@+m1cPs?;&>UVbSdR,%QIJnDNJE0=u_rdixbu<hKQ?BreVOEx=@kAO;LGP.>Y1sH7bT0x):rC$Sx;eVL+uo#:Ye,!0qSuO+#89|e;LopNn,?U<E9JGugHIdN=M_hZ8&]T(zJjuxbl<YhSa7%kS^tKLAG1a;+1KK3*b&=JbIGLI?FMnr;q],hl_lUWd;ekM!1MoVe4v(B@#NXcBAxj|),aF#$*5v)IhntgLNYKLKy$?Lma<u^%eEw)$T(F[?@wpJ7Nn%XeD:>++RNTTmOaO|;TkxvI.+!U[[<b!^mjJ]+c89Q*4;<fTo+Pdg0^,(DCwJ)ld,!yb*4[G65Q9n9ObVI00;gA51ln!!Hk6]O=pjqG6j)^]94@^TbMIqahz=oWfY3D<w>Qk*rT]rY>Rt;zjn?V=B&1sx@b*=:],oB?5k&uTSFRYUuhyT?&b.cA=D!lFqIql!+JiS%r.c1G0ALzz@&@g?Yc5VZBn>T[#KHPvEGoDr2&7hQOeDkiKDCc*O85S6G7:F=Kr=wRevyufJN.M7TX*Zt>nS;cdbnN$M#&fq<%s+]cgS2#MuJ!Z4?.fQeu;5JwCu.tCZ?ensZ(1<p*6+o]EPiDuWr$S*Gim<Qe6JnEM;hx_o9Rje(J>cvpD2X@BUuN%Mp]D.1=BUH[FJNYDL_,Kv.$^deyMkYsB3[>3Cv&P)(0^G;a1YqSR](5IgafGnR&&]yTP+?jZPf_X>Vb)e|@Wi;4@8fwHy9r:.yN^5?$1fg[4,PiMy0B^,BvVBH8NRJsBw[2UVq&LIXYU)R6>6]V6o>.nJVYD>dP:c#&;Cw0L^Tbiw*1!o!?HLsI7df0veFhUo(*nSr*>eS,7wtR305dhQk_1grkOJt$GItKUwW&!&=cNAq>;k(qWQx_hPs_Z+v3H<39.nj>|ErITN.3,rq6Pmu7KL7E=Z7Ucf+l1g7gQQ|5UsN+AXtEG5m]2lJF|TsV]!.=5=jx;186j1(W=TZ,dy]*@4^H!?WA1;]f<[nDXD,Di09f;[?WgcSteI(Mw]IPP]SKLKaZA2IAHqe^rdtwGdk_Wh1X_SiVqoozT,_P?25Rzyf?^LyDP).!6fg6p3!.b3!g@N.^Cx%lIHf|A?BN75emJf36ajZra<ixs1TT2RX4w1^!<|#18Z1r|#f^9ExN$q_%g0Do!D|ao=G2znT*Y6#V$Id+BXc<P]FBqUXz6U:+vmV6US%em+qwwn5X5PWs;(:dRm,%:o;n%1.[Rei#8KMhHGPLN2f$)j<nCPnAAZ2KG6^69[6<PioLw0;XNP&((bxyo6;jiLt;g8i]^$jrKbFX%,dQnBstzjEHY=xff)f93)akn&U9SUVdy&fXud;AU<AYFrWvg>B@wCOO(VmS?%3WXl&kVfrD^C#ZvCGM!sMUAnq,KGQreT@Yk9|a+1Nam,c^&P5A0bR46VU]mdWimg9GYPX<h4K5r%CjE<1oJMXf|PYoXN58FA)swniMm)D$$^1t+(.@*9fX)))|9FqRm+q00ia1)g!6[(kDp5ku[6m0k6j?g|_[N_3pm_j:^OQ3c[O%AK5%Yq,Trn*he7_2#J&>d!UF_[ruhu3+]HdC,(]<>.weeuh^0]Oc690>hhVRJ$Pn1etV^3%xv;9m;>yBI($LZI)aCH4%J*)2edJFq.y,^[4B,|%!H=OGApH*YfiE=RX%=Wp8=ofNrf?SHcVF@#GTbFSey,Y<C_@D1e^,#gQtzU,2WB%h;))YlCcgqSq4OUx*BFAsK|%V424.&!0gp?9(ljnT)Uwu#EdNKf_rwReFEW]^i8#pffW95UDC,Z#4@)@+|Cjrb|=gf8?|BkR.bNn.[LYZH^.NmeLKAD&^F1(Mr;V+?A*S:YB+a4=1KfzVwvJp1b1RFsm*eJal2:::|7=WMQV1cJoPg:#$[k&K,5%8&Ubur@*5a1,cn<R8Gy_!D8pv5H2u?A56p,OW@_MnLz;*WE_,9cZ,WPs3[;+jJ1.dWE3,q7QEp+cV_lJ^)._$p[Ap|27R$bUE6#0Uo>mL=qx!NU1CA*D1ftvoDjRnFQU8n(%7Z+IsOu)aaw1nf?CfD<9k%vsNpVUzSDpjpYF0!lX@E8y&BTISpdYB&*XQHoeKluTd<mNqmcPGlJ0kDe!&8NCVQi$Ho(?4i8nnZO&0;BnouKV:[egcsdt7Uo[?dKFhWeA*#gGRR50k;@b1Y4c@=j>Yn0+](V<pW!B%1u]Zb$84_fD*Hrm.Ji3lM9+h6J!&g2UKm&9.(3s#08M[<E@Tg+mUnPax>8_:1$%5UIsga5:FiEyHAB?Ra)BSn+Q?ClE&b)&>8T#aK>m[;Bv=.m7FW+]>WK$S6LGls4MSu0cG|>Ri7;Z4O#zc:Y05?QLuHpZu85;]]hsI6LHB[QsYn<P1CV29JCTpSv&Y8k)uyF:5^.6rKOM(p!b)BbR;l0R77$#sQz[3[zD>Yv@TZ3dlnSLNXoDgL+hW1soDQC.LBy2|sc;c0zg>!(Cgz2(=3?RWg]NT2qb5S61fUJx;m+ikcmM2&8^wOT+JUWL>NN&3<0d_[!4<wk^^%0G$?l792gqQg1h#q$];O$H>yer@S.@<eJ?Y7?wgRZ=|=7o%ZDj8m9.Nf|v#MxILA&1]ax7rYNI*=pk?]WqXzYJTNoI,|Qp0^P$Dp=u6y;+A@0$opcV&V&xn=HeV)23hFzHAtjLaj5oSA+7fVw%lgNw5i7k_L5ptFZsXIj(.,Zl6I$bORfTDX*6iU#]Tu*Coi?d9N;jmd]IHaG>_McL87^b(UU:8R7*;3$!SHs+O=zv;K_I!EbRScBb?kNo77oWzpCiVy0uRFD6!$^.gj0yfx(eVIRem,Ik39o@^dvk6iJmxkFt*DzcYF(2ZWYNhk5!I9<foplZWun=G[BSn4IQ^=fmV+#Nsn)TD.wMU=:If]sP0Ow(;CHgZZ0R<KtUB]gPiWN$)E8NRyONH!r]R$sBZD^LUzi$oVfJbY%eEjf(|l@Ci$3#W8arc&dGLa.1[^aXoCazc|s>+dKdFX1@,gm?cRkCH:%dj2[xAX9dB?VGt[LxqNHMo)Mt]m]Rb8rJ0!lVxM|)9BL>y=<l?=8Rot5Dhrnok?RnQcvPT0t#:^[DrNaL4l>+)UR7FYick]dxugQ8uvS#hqK9bD;*Bg%|*q07sFYPL#TVuFF)vF8SL^pgb*7.51(qj+naYGYbDO7o2kky[L6ANeIBk9Z0jI8Gw><hWdqDZu1*5La3bXnC96pAC_8iB>[rz60l**R#H5Me573%5)[Rh2UrrqE5eny1ue:)c<vsoNQ#H1f_Zbq$n1YUA_ur:Da<lYs^rK_zcbwT^J;POci*ECu?6M]Lq%T+el4v^Ix#sw#eaR.gjCBDt+f*KURzCZd2I3jB?e$|&kjArNx)ei+oDA#NRF5G;QU?&&tEMN7!#L*&A1:PJC3>6s:K+O3hzQf!UvMJ,v[^LBn6<xlChYpo?ea)Ws$l!me!#M9m]i85dm%AEy,ku2((_(]:7L],I$.LC>4Xu][QIw26nJ4;0UkD5os,c8$1VZ,A2Hx&0:J[Rgkn<F<x%p^,^Rz]d[jQxMPfW:y=xtW01vG)UYw;[!5OzT%l(LM;Nk[uLOMuLMirmq[)hP,9eXV|nuN<J>j+3&>(A%S]NR#7S%ZusTTu!08aq(A6:O4$0($1UH2=jIMCJ_PAHYu%yV0aoJFS6YOy&;T)jma&AY8x*nx:vDIuW$?4g8!gDFiAG3<gUCr1_lTYWJ5rVUONL=aS6xl[KAogdU6Y=xKg%?N>f7mYcDpp733G_bF3EYt?m+E[)ItdP!1B]DH<k70]w[$JBxhe#$uLj=KhfSx[?!bm;9]Miv8Dgwh(OpimYI>op]uHxHa+O=m!tAJ2[?^|n>^rjEu&?,Etk[2LG!ACiIQIuLI^]s9?MnShQo!uaeLL^UULiqM9EW;N5094x_aiTT<@<;auGexZaxCcevBnFbc0,2le7Eh%#Zs%.%@[0GVtte<Nm0BZ_z|hnG_oYM_Oe4h=]H;ZBgyanJPLv@<OHaRcw&Wexkv]c#X7FMz.KAc[7(aomlH*HW5rKCjB4odwDuNxckYQy,IR8Stin5FOW(i9c)1z!QkdZM0e8(:y%iZ.JczS.!X4*YS3INl8PZ>ZBUKlVJ@TeuZ:V]urQYgDLV%Cf[)jgc4$tIgWfDT,OFcTS?%ai.Y18y?&_%W6NByLH1?Fw9:cIOLiAL$gdjM_T?l<zstN3x1%kf1on^AiTN2uWnJ(%q8q=4!LvnpA.xQ$akUzCQ0baks.gOmI=_!Qm+NkO?pAM@P(!7c3PUH>SLgt8|6n6,[V*!x?:?.|&_hY7hxuvu?P<#WhcHLv!lBjP>x)bn.xIEukR_v5^gWIR1#M4?6g5eM(Wd6gzX.|B%,8_IX996XHWqbpl2!0ySil4(n)pk^c1ejlmI@CwM1FF)YQ%^XhOkcdO$kVEW3c%gT%?cU5R#7qp6KLK$Hc;I]K38[+)bs:BucLT_KzRW;>?DB0!LDeJ#<M+$;WH_uRn06jHlmd@Km_sUIhoYGm5QIV&m7L5QKZGoSI|sT4E6BI[vpnvW*TgZivs?i6aDYqc5(Dj;!@W?8v=Z03uJ!W[yE^7G6)+^qmWk;2WE0<<+r6iRyjH!ZOa;|+#.cxrGBVjZiZNL_yG*<7=%:wy!?K5mRZQ.&*G14;!6mRsY9hV82.>7KXGRR0bSJ6w1R.zE7^,&JRk<s.2m<89*Vv2ogB|b;ysW%96>MeIP^C!iw[z>imTQi_F,gewr5>6;ZQ<^$)cL>qWtXs&i5<><Shv&K9Q!a2#Q+&>TMjKR)LbO)x&IX+j8QiLTHkqcLW%nk3<rca?isq[(S|yX?zeY4TFKv)hCK@oAMD#mGqyM0&z|0_Bo)bM#KkUe|AA7XK.A)1*Y%GuwB,Pt:%|S:P^C(R+Gtg%#DB)8h(8=K>05uvzfd$U[y9uk&@zf?|H_%6,Sv,D)^u!6=)fcb&t6YL=Av%S>a1^]A0.7]_OvhBIf)rx!^^ln@4axVj1,sL97R:8$G*4x7MYCPz=Qb1aAEp9i07HE5>@bFD%tQp?%Gak([VbNCoqQobF(LB2BruA(L7Gqp=0M$%b4?s^2GWt|li:UXlFo69sHex.yIQAwD>0G3ocI8Ip2(d7)Zjm;$Ud!klzK&>a+<jO^i!e=3B9bQ:;;oDm>eiR2X,*n$].:wbJ<:8vwC8;u+QmKO9b?i80NDg10mIZpODE2^!7w%Tb$3esAkf)X1=[AlF#8MQ<11!.R|FDpl[pH:m(qGk&f1$^:1#*k1)1m4?h$(;]XZ=y(yJ0[y1_?KDPTHI!#J+F7HtN=p^p%q4bF;)0|_=XxP1luto6,Fdu*ls|x.y.j?Hq)MTTunKAHqGBnT:@;3_UtlfRld?!;=x0LW$q[4(#jG|:.fePF>tEcE:$A^s8,D@=3?^!Uj??A@t>[ZR1I)f>Vj<Ts23w]sFpLSdzn$IWx^6YiZo+;w<Z_ER,C,]C4|D*fm^AuYvZszJ,xs=YJIYBW>*oVi^O5:jsAd5QL)fl2$)3i^kfHNv]xI0fp31.iMh8!RoFwom];dAe8ACh?a4_afF3uG4Lu93H=$q&6O?8NtTjd(Jei8$w:z<(i92Gjx&_2vsg@[54OtIUsyeX^M@pWan32D55>wMUlAYJz2d39[cl7Jl^10LCb%b70kmjH^+kjo0ebXUNKMxf#ScrW[ajw#30DsyhT$O]NmUq!@]^$IC<hG3SE*N+A^o[HHeMy:JmT5R@5=qlTortn6(rm6(6nr116.hsGYYq[8)Uu1dHaKeAjh;=!!RkoTUEHL4Ye]R6#JoS5BP@SwBDi:jY$<TWcJ6yz9jPd,j?D97iTuIc&ze=xQD;rXEC|Rl=@LQqk5L9Am^$Lzby*d@8m,HJUHx9cvxK][G3**X.A0^|I1E*jgw!$@U4SL#NG7GGDwChOTxM6!KShH44G%2g=gj$@K5tJU!kyvoluil)Ve6,3rb6Hk2N=VuI)dr)eEA.JL%mU5n>McRK$0W&TL!?ks.oSUMfW^1pP.ai7Py0_]0lUJ#k=QS^MX#Gx#2Y5gs<Ekk6*;@WwKb&w8l|jD?gsx<f!|F1&()LccpYdrSwH10w7#D*BKj!vITniZDEEsnc7$klSTvIax.362[dC9q#dx6JojRxB;brEYw.T)U.V=YA4m,6;O+yDm*emqRlWzR5jAM4Fp>MID#riLYwis^X@,yP3N$:e<i$Tf!H<F0>[EqpWYghCZj_Wp,z!y!%zvGR#%NU=nLhv|[UIED&o7FM@TH]@*+[uM%KUTby!t]C;fLx]H_G#())2eegJ5%.k<1qZ;fCJ7n)G|#P18fGn[KGv($|lDrn],tnmD=)Wjn%_3!oc8P7>CKCk,pUHjjt6[YZpA^]BZe0).?p.0.hjJ1cvoD_;Ts*Aj19ehZ+9B[ZjSt7Cvb>SbJQO7H%<JKY8(jZxl2=2=,fq,s+mC56:Z1X1>P_gj%&%;qz1eC^X)X%?a]Q55%><@,AFlKmjP=1cN84Ea9n6+Qf1l;BPkYTHv9n^Fqjlq>jV_SE=&TR2v0ksp?9L3l(>Q+vcVRzpJxWZgDJw[iF%qPX5,nWh]c&2n]#!OIpcV?xZvf*I>xmMTYC?5aF(rqvMWak6RXw!f@nXV]i:fwCZ?tRdT_m6jOPN$f+,3]Gd=A6CW]f#TgNlmI81,85%J8(Fya?m+2pQ%a4F7QfWf5tK2t)jHw(vmn>$3lDE2I5H[.*Kb?echoNdwrz616KsFs]s*YHJSlfA!s*Y7:=!X*Vc;P?sMx$4%KpWy@_x3Kp+XeoN>1|B@k#!Zck]lqa1=xmX@;f!HOw5<:AIFprDl6e=E5[08<VL|JE:pOlb71aaa@(127GF&c[Wz73&3)$C28#|,>u*>=jFv|ry|OOqXYhqDsA<cv[iavN6;662R>GpjU@kOKg#*5kS0s0(!#_^snxf44afPLo&VEKIB]gm<e6uf5OfAiVy@M%RP3$[(:(JN;UqtqP:(ljMUJ9:9X1Qxpf]nr8!4U!$^J69$=zh([wGNQfnH7EYSQJA5,rrSUOM5in#RyVE|7:94Eo(:bb*#Yo?tiJ.4a1(@EGiZfD?Y4VK9)P&d)S*3i)_ks;YIl+Li4e^C%:lC%AfBmEQK>w=De5Q[&I?[NJRvUA8W#F@uDqg>mTC.huIR[DHG=6r7AOf=LdD5]^Q^2^X$vwTK#)Y!!9bY06=C*p[+,;aTjoh<*3ubjH1>K?27_8L_DWvD5i?)u*iLAn_D<>smwKN:1NNd3_[W9N6XI+T6J#vjlAHk_72b3cEc<%0dBcCm+QBu|[9upzYx.)ZP07cll:m&ysCcHJ9P4lZShFwO<(ZA(p^]12?CKVH;)*aKx)n5;B_18?A1p4TpUBXJP2?3_47^ERnjfk[(NQ@8@O;+iv:^Gs=,B$TmwYuciDFLtb^@KNV[%hQo9>Jk9=8p&T)wQms<$+y2p3$1Pw.4pcjnM]Upc_:<uj,ygV$+>[n@9A^$ZEdFp!L>.$PS??,?GbmB7*B)yb@g]gq264E99WAu8tSuxlqPz@Z#R#(F,UKB:2taVqtjmAQljoo)[F^mv+*dkBKEDWw9#R<ew]6f[lQwU^[6B9OITuyMO^VtDw8sr^$72m6pLR8I#UD[QwUT#e1dO.!XS0|Cp?p=vM(aZwu#f%F]^[<HSMWyGj29.Ng+Kn%Mb1kNFNJ%ve8f.l)vdnNxJ&!);soRbIFzl)iIs7sK%yV?*ssK2[>Enm(:vEu<2L=+&LDszmZTKqar)b:c2B:0F^?klwS2iw$zrrmv4XT!.TA+WXjG9%C=Ldmy7T,P?6O]6tH]jU7baDWw83c93POg|1,l%9EW=T%Uw([!rFa)n]$*!Xac@3qFb%7bKMOpS,JuMZ7p)|PXW1Whk<L+5,<j5D[&5;X%84u_Rv=pI)p<jei@cQH<m=Gr%]da!:tp%5Xp+&ldJo)&v#hUZl]&g8JCy#4T^v6*[;IMz$=7EQW39g:]O8:5^:tA9vq,2YjTeRWLC?AL$MZj6KTUPGbYGI_E9LY7?BBTi)uoV%wI*L$E,r)l?fP6<OrLqbxLL![2eyDCvImo].:rPXIc(pP;!sLNs:gZ=t9QieU@3np0>9<yR$QVgKtEDIll6&G1&xi!tLR2PquZ<<B5ROVsq|5H6c2hynjJu55MKhkq@D6>U]KC8CM:o+q?C.+Mx8X1Og=!!,>0tx7#7%61C>>IC,w4#x7A*ma3t>kD?Yj>6H)?Fy4SUkxHZg@tnH,y$UwiwVta#PZ2R*sBZtnFU;ZJ[@g!G0LQHz1A(nD([wI9TG3LP;YLif($QtqY$.W_B=s|e&nn9T+=z+0TPR^GkGieeFa*q<eqXMc)Us|w^E&jnCw:>&p,7%ARr<am*kQek0Z^ifw._4_l;T:Z|E;i8k0.KqzlF.T_gRXO1(*>AY3kYMURQ*:+BkFE^Z?H!&[849ljm6?xF=GhMVl2Q@tX@9ZP=xi2KNTGOohpBOU!cPCiH7v862t*8g2t3ii7GWiY]mUlHK^yf$SO_8,fSn:c!?6yh6LV?n_K8qk4*V7ODus?V27[[Q:dMIB=wtP:=Tj[TO)?R=X@|QXn>H6dXs8QLIa5wY>E2IVL9,:t+tpDUBKvMo,m$,so+7cMhxQylZ(rwcRL=Hj52fWq30(GA<&Rdm.DY+^^w5Dg?ik.@Kcb,<sR@551VxBasAh>RM8nUvYTH?f^oW_86TLw(aV6fWyoq_FXut8k8<s5?lAxU@wx!^Y7txJx<Q!rIDee%BNw9&&JG:Bc+89b@$@@_0N4T0HwDJEdP%$U?0]tCX7Q@?0F^N4=>!#AJ0wC*u9t%F0)_Vdf.5diG32|HR]f:^m_9870C$B|q[yZza)M3gv_%G%^!ON95fLyLc#SViRlii|ovtd2&L;e_x2)b:uUf5(vPXuSWW2ZT1f$ODZf8RQ^.=E;KN%MLtfh:=+JgokAdr3xhsi:Cp2VG!u5]6^o_R8)Z(d8d7:[bqe_BUyUV9Xh8m*?5<4j>jOkO@[V8UsUatszMPJ3re^fw>%ZbX_MJsIB<.ql?]S6LT6m3$+_t..WJ[;N2V_+|F;sEr(4gFs=2DUt]=,&P,LhA3tN?Ku%.kW=C:cSw_c9@2a2F]a<5C3@E(,]]O$u(@jg#OSwzaL@z5M|k^zBOJjjQ5?1eR5*BjUdyht1lfG,g,?w*IUDJROAtxTZNWbKMt,6Qc;hEpWg8#,y%zS<jxb*D,Wvagag=)OeOt?:u[xv,Kv+nZFO;0C8uVjw1KSI2:xbUtPF#p$c.m1xO5tLvN5[@$b;js$f#_nM9!4#%$)Cs.>n[%OK;+a^!9AfWM^nJ,5rV3@b[iI_jZiiHfhVu.rz;K]p_oF)ii3ylO<&Z:$#o2.$+_$F>4AXPa8YXh0?2WMt;B$VP,RRqS9ElD)Y13U@7G]p[@LXA4DGczsF47+$G82j;cLC4A.|DDp(T.2#A(^Hh(1v4Hl48vO+=nt_MtV^,_L|RBea0jd)_i%2MS27V74s]Bba$V>;M4e4(_Y&M9,WOBsznOv*L0m+tCaR7Y9^xA<Ope[G.S=]hoKuI,iefwd]Re.Xd*Il,LE.Sbm:MQw0)@16_]ejQkDp,EW#Q5E77Um5bu?Y_#5LkUK|e(db7(c(Vu]m#sp=i(qDTXMq.uJJ2=M9,=ab>i@?lctzO[;dk4$6DdB_!#@q;V4676,s7PZv0Swz#&BXL1TM,SaijcNZq3YhoYE_VgnZ=7HyO?GI!.Xtm^(C]+vhFzDb1T,o1h4E$HjfWc%gbq&acmcB:R:Qwt0?3t@WHa?NkQ17;S(HfbGOydKVJw)K&|8S61X(gE!Wb%Oep*T0UWG_MhC&2CsCVH&:X!552,0A3hqmgA]XYb7)X1A)PS]aelD7BGy8&(xDeeA0=q@UBgvOEb>o_>rZ;SN)+geK]L:qwTwUYp|u0rQIt@:A#MBiEd|t4ZZ>aeA4_B>Q[hY&!:MR16:J.:B3C=;wvw^]Gy<0S(@,!d]N(tlBJJSI:Hd6rn@,bV,El+@6zum(xY@<H+mSsGRgq?_8gCI7;SyGfw3!QmT4>ymbECSb0mtZ,FUhn&X%gkQ8nO2v!*P?##3Kwy26j[MaYXEt8$Du)3h>K0u$:HTE0d6Q1!nW;.5.drjeQd2d2]f]N5+_o:I*E7ov47(HCIfA=XpG.shlH74()QO((:sm1PEC(pmts_BDvt6H:.v@(&9QU*0v)0v_5ntMz)2_U04Qpsyq=]#<Pv2fx2Y56iK5$Uw^MJYF0!%uqsgBxzu?;mP!rx)efVK=*4PusTnd:#8(x83$Xa:ic!1gl#iS9GP&)*<NRj9wPkA@Q^2Q:Gh$x$G9mtL@|:?yYmKQ:r%9hk@)J<avz(jKl>OpukwQ*X09N#&<dwA2WBH:!.#Q:N=fot%Xyo]+nM1=N.rRR8V*ddr<mHioia1H2_;Vk!3BR,eIuJFBvOCAy:l*2$2!Y^9ZEwm)ni6Q@H=]E*c?8G6dk=k5+y|vfUJ$SJB2$I=3p9KHYlGWuWuO(,FZ<UJ@a+T%Fw,[Wc[S98R;k1POW]iqGA[]|c1FnZ=hBJ3BkDs>K7qamu%JdH]jTn7#SO1]KNX=N_#Yan5HjE?[b)k3(TTfR8e)cV(z3D9^O8g5f$|b5vP(N)taW7SE|8fuZs&ckNfIf.ei6#Dsx^[c59pz,ArOE0@Izp:<J@dI]4K2_DkmH>#YET7g%pDyQl)[4mbk9P)RpHKy<$m)dEM6tqd>9Nxt63]dc,t]@z00vCV)Id9_wBQ[<JzBxuzbWvA4CJ#FwJQ3vlNbTZX]Hd$IA7wMGT!S0c[ei2HxpUyN_kano^nfgSSB2nPXZCs,3q1O_KUGp:W<)fApvT#pJteu#59&^fWb!i*Pu3bDc<7;5!]@r4)VryE1VcyT<jp*(UXj?,iN:%xd!T^5IekC@Jhqxl0mQeq,IEXs;Xll9iuF7M|OZsyY)G,<:pmlw[G?uPE_$5b$ap@Xv]u@^Fqu&^#ku,qN%G6:CK8!HFF0uki<xo?n0?fp6h7jPYod^:N%%Z+:*,bryZ,$A!Qis)[|_b#nPoPf.SNRr3x^pbQX8HREQ<+wIM+VYfbV9,q,I9=odhjy.8cAk)r*y@0Yd%lkNHm43LEk@y]YYWfjn>a5iC;<a+dJ7ygL?KC[]dk?;Q2rlclZlM]=7z)hl*mXtZyP0GNRioP0;DpmuGPV?eTxb6G[tu%nie@J+mDX2OWeka=JSYVQrVueXGRqKKUC|!@.GkprK4cK6UYhlE*u@MCIbYWCa_VreOjYoxQ%B(^p_qrvoE$<u$2:N2XWhhXFCIUj6?e|>w>V:Vp?X9(yOE@aVOsfZ.w5AocsKV[#H(Jr)$Rya;w8Dt9B+N.bS.8n#&y$WN)Q^fiEy7vah(XO0]C<r:u+*s&OeM2L*i7JJ4Kyg6^>DR^HQ%je@9<DnAXa$QS!dIC]e:er8Aj5_(BqrxkSVL2^n%TNh?IHH59gji:TSCBr(@>UP>k(f5:VELv(ocY02aJW#QYt<Uf?7|l&$j7v,1)[:4d%)rM.ewu+m7cbpUoW[QQvn[t@L>Ta3:&8JaJEU55&j+S5gpJjDV(:9K[(Uz(+M3?[PIpSqK_E7lDuVCeQ4TZK=_DWz,WW1E%1u:rLdsW.?sI>:*R2<oZSjqeBaVh^ErR5uWxUshF4<$QJDGCJ*LR?F4pvSr4ZlT=q2y1Z9%#=_C6gJ$mQ64NoM*oK&obr$0SFK.^?E!pP!Jz4MtldT5SPWQ7n7rZ(:*sTWY+m7vU6o51g^1Mk<1hS$kXBR[F#4zFGSYUY(f4sT(jiaq8g=Xtf7$Op*)dP.wf.d0^@fcN:|.>>a:K+f*;Lx.x?@<>GY+i*G.XGB1UUV=:*mX(_1=*rYg?e&cPrWn5u^BRPhjbA@qXM7yUhuvHl0O?u?GrS:Z0>6@mq,h!|hbh)$,k,YIkxGl%R2$ZNct+!k7k4=Jt;fQ9z1.Hzkfk4&aZy7]9?+Oi6O1u.UjlBj|O%Vkb^N@b]JoBJ$E]K46w^F@VQ$te9Jw2cH?T4qw*1#:2l>&B>eErt1))PZFCg8k<A,rjoZEosi^i3Gd^=$>q6Z546+>eZ^fdju%tYQeoYgGt9>=w_7:.Q;x9#FRxDCfVS?UW&iiJMG^:eeN:|6@cJt22aNrG5u($Tud+]HZnSuu^B7c8xuWvfYMEBL,9vyo7kau&1iJM8S.kp;2>byd1z=UE6F*Zff55YmbY9F0cZmnJX.pOEvT2%K]on:.qlR(s^TT1Za)[%>I5tj!f<5@;R&cVF##=D%GZPU7(CD;b$MhD@+iD;VG7St57eIy$H+<ztn1L>Oqq|?Hh^,J6$FH1n0NcG0TaFCRq,Uoe,+H=fI%NX,6rb|o=@zDW2|cU+GbZN&C+L+0t.1e!tqYM%^Wh(,PP>?h);[$v9pW>NjMH!cx:xH)UuWQjbcm$VC01m;?l9XAQULwAM4NZ!r*e8c^V[&x%fk*(AUzYQ4(B]tFu*q9*FoH;$mml<=TE<)PiAaJk5B%!afz]T@00v1#aN%4=0*YX9M]rd1bG$UeHNL;opZVF76.yW:9tr)21*keSKNVM)>gUbQVvpE.i4rl9G9E$MGgIUV.o2v(OqfD6FuAD^AE$;SCU&NuLRIFRZyq[=T,4e_)U)y(6f0O^m&A)4OGI2:xeK*PXJ&0WVBRIH:ai>jkRQ;05|FcJH|_$Ob(+e42@l(y*Fn,UNe*6*48t(:#zoko=ESkzbYCf_w?a^5d*+gZ0?zYShQ7(r,|=uz,WZkzps.qY,(m#nT1,;dMgum8g6p.J$wGN>#LRu]S&7m6g3TlDwq6@;l<7NPEU]igH0VZM|jp$e%w!bz(@!TM>PmdB,rIqIf+CQZ?|A:!qiFbv7DYbl:@%=YFyepsTv<+cH[NsJzE0I^d@jhSus^hZ(?atoF<4DVMYGCZY1DIKMPPg4?J,(H&?TxO#GN;W2a0bFDc,S5AuJ3UFs+MIC@98B<AeZC@6c+;h.>2^8MmqX|9P8^FivlfyZJ_Reda6>7n4AAhHA]K+1GJ^<5D0bJDMDu%:4,>B(FHSMc1eHR>D5_=xAY|GHGKL0Pqryza;kT#c*I.NDtB0VFgu^BXpnNgb.8T[I)<#ZN>0=@$:&?EhIs(?8[^6reWd=Fkig:JxZE8&=_qHd+,rH98pw]jZg@51SrNY:4FZ|w%*recs*x[k7:Ch_|4(bPiG$Tb4!d811FCx](t,DBiuT6HE:ArfQ^gp&I=tiais7|$nr)X0tL?FKxF!t7I1!Ea,gw%xNy][X0)_<35c1<ewkZH3p?Px3daEIK@b2<wW=?V:1gx[L&]EoKfve<?3o3:&vM(_)Z,*x!D44eVbp7,qG)?zTXAxVz8T5w:ePPO(at=.>vin2uNna&0fP=Dt=TQSHh[GGM$sG5Xjz9b(VVswN>ANLGotN_lS?PKGj_)?re5_]i;xs(JvM7Gj4SYy[@Tx)@#h;[YZzowGCyT]7mqwcRyQ2rt%z.vR6ZOA22lf??t8Y54$7VWzr#k:O0kPG#x[HdQo[I5Xxly*eJxZL>f,Byrl9Q=UzIhLB,Tc@LHHhdvn[cvPN*T<sXi;FovqE]c%n5d8+ip,eDGq%AJD#m*(jE;.p4Q&O||47hGG?[(UmG&ndh.1g9yKQ?ltOfY!8g]bCw?.Y|H&VCGP)]FOTBG?C5o$9P%%Z?Yc>RVDTeytg,f:H%2M%)i.hc$dx<VyqBc7;](]0d;&>0+7GgKw;yWw*WRT>2)zhuhMI9f)9P<%lkhb:&=oL3l(3L??Pz,U+GA)_R2v^E]!.!Pl)TH0E*0q|3DBLLTpxhWJv1mqcPmlG@dFOlC<7aRT>399liANk>e[ca:g!3=?TzZu|*mlKdSL,P1F8eg<:I,KlRgfp]$5KcczmG7@Cma<>unlZLO(<9]J6ZWp@AaO!#egYax!WmiSD5rk#=AG>N0Nxc9+o|Tucj;04b&;>lz:LxsiQXI^kqO#^!ckP)76;]D.7BAAnddDCtX|ayUP[fPN^Zc$wk!TD^p:N_x8O>3H)KznT5.*EW9.CwY%PDN@wOu$<bCpj;YMx@v=rKWsf=hJ2;%9N])&f$*IL2sOmz@2!ugL^*k!,wWxhm!tkybQiGoGc@;*tzYXD|6<ZS&7%S7&|?1+2lOX$R,pRb2%KBQv42Y9;aM+.U?AU#PZ.i<8+%CGU=@<Rt2p,t9Rl:EBdk2dZx#3tOS$Wa|#@.:@I<(uX;E)oHEic^h6$l?Dn0J)AIUr63+FE#6Y&m<S8DH)+WB$2W$KBXHzv:p$D2h%c=vuxRAf@Bi56Hqvs=J>*^fZ_ZV[wlf%5+,QEu7??>7.=r>:N,zUd,Mow1&U$aTmwl.qNP$GyYrFw3@z)l%1G7r.eBWP<)gaq.i|%x50S]pi.B6hb<+D,Ek3iPW<;v9,4<>XZvJ|tfDaXw,nju2d1D>5?%lE).#DXsb!x,0H^:3@T90*?Uv)I6L9xps,ISmxc;mhs]4XX)eiG?zK=j[lCAsIe1QTdkdk8H;Uag5&S(2p43_a6kLF=EsxNJr?+hvIUSJ@hRBoiA;Thom1ieq3j>KJH,=)SUqB0=:<v*a(pD8(2%Ykc*uG0nAth2o|I@80*LoHI6w@N77HWSlk(CcWNVd$LdfQ5U6m%_TXz:%#*r!>xPP1P>1Rz*uVTuKgGp*&W]Noy4GORp[LIWAM@W%28XoCOfaT3,iNa42kpZha&WqU$[ihz_J)Q)h2>.<m$v4LNua:d_^*Um2N_B_wK<>MbV(.a>_u*aJM_0ZqDzc;C(*91+&iOsLnTqAXajK^a$GueY3gBrmLxJ=v]2X@)XAo,8@>hb7+S!o1aw_V._x2Wd.ELNwAKmwA?;)(MX*Zs,hh>.9fTJzej&2(G6KxLfW<)c&k#H%]KrOU(,ytw$FyJC;SoO*T1Tnt_G?[tv<7,Q+%Du&Nd&uz2M_7zBm(EXb5IJj_*lEbYlY[s9&UF<t,!ric9i8U@Zf2V<B0Mw0,J^Dc&^ZI6P_Ty@B9MP%(vmJrpmyS7p0IiHpTd,rb,SUMW6)93;bGx_2n_YL2o!1Ck>d%ihr:wb36^?Vjwu5IZ=n=QERzj23:G)jJ_pqI_x9r@z7zglvw=j$zvH$!KO>1@|6N[jmFy$KM<wjWa=:;!#)e@%at>&wYf._I_&H7>o[+;@@.:DXrpUU]<QsG@fy;mWw1m5cLba.O>AI;r95Ylous@rQ4_6&1p*GM!Cc3fWnmFo_qTKdWxD?Rd7(]606fy#%*VG7y5ETn:(O]09$Es@%=9)j9wk|tky#[%&1hz,rGr@bkQRuZVYI#T9.&:reZNE>?USMYnq;cma(_7HPchSPw2bB^kBHVoI_uS?x:Dl4WN4SnbP]IcYC4?>+1VmBR5!|UmGq@v*$F(@,m<T*K]mm4Rr$<Yl8raRy2s.6U*z:xl!I2?=Bp:%jghiPsntXBJmyZ_Lc@=1H3pg#2%sjVUzv2z7hf<TnX6gzHMB+cga(P4qSX#r)$^5bp_F;1#MKM9P|uNjsX2)curU+pa6_>ULe3vY736^5_XHBXF7F4|^$_|D0R0]+WWKk.?ucTjR1:IfRZS!4cB>>Ue.hc#%M=^vYzC5!1(Y8WB@8D+*%^P2h;P3)iWN5k3Fq9f)m9$#0@WD]K!rlONUVpgFJ.N+V@bRJd73E2XaW0<&)Kc[2piX>3?vPQh|^cZ3FlP1+*KGrpw%e_5[6;BWYD@hU1m[!+sy2NtY=)3Ny=b:4k8l!.%faW50KWxI=a.PglxjO!^b?;HUW5dwVf36qY<!E#P$;nqRF+$;X?WN+JMso:DBpX@v@ot^bhCknHkL1CCA]3kuX>FK4WawiPSDb(W;]#%X1X[UX+LCkgh=WXV*:Eqyc@(&9>xyE|t#fdMzYwf<CbPLiP!@S,cxNM8D1RvBnvtc:awuiIZ;G%LY3]*m:jgd;n|?YRP2$.<)+O#xYY2=%]K&p<$R+UVqrPN2m79H3]+W,?;5=b|G?1ByCaW;(,Jan1*oC^rj<y9!mOJ?zV%c>lT(zOKWD(khffiJBS4N^F[p]ZV%$*3+%WvgXg&ZpFz.?HW^%ghfa4M;iB]<!,IHjmwr.5@^,z.2<bL%OTC:c0_jA,HS[:jF03&!P4%p7XsgZyc$Phg4ctewD,mra#I48M:fD7DqfYp^FMb((1+l[c?^1O)lE3qs17seK:?vE:WN4H3@4tU9nOAx9C0ZOH%tIUhR%8$m*Yg2siuOJA?RyTcxQb?CrwzrfTK+[Tihr1WNS%p)kL55Q#fDbNmQ]GEOr$w3epQ|q(|kRE(r?]0L54inqE:6;a_HNo;W>IIP]+m|U5$^x%0x.b[(_:XVp7&LpZ%7.B[+MMqPp0K&?wv0SAxG1oegh69M(0K.KF^yC[3FmNAY^c6bggs0M!)8OVSw*m.jB@5=m+G[Hdj%2BohRYw[VFUDs5_*s1@yW3)W:JdClFIL4ystuKu2vjnCCK0Rt,)IGrFbVIy5NLq|Yv^hO*cYF]uG)@?%%oc7euZkr)3lrdk=Pdve2Obc$19sD&ITmBbMb=7O6RIB2ABM8Y)yGlKIZ0BEK#9%AN])QKo?f8TXY^>(_s,VN3wiCTKFzCP5?Z[N.j%y^p4I6YGe;nBN@#8wI5,f?%Kb^9?6VmbrkbZoxberhl)MZsHWD?FAC8*!7Br]A_<WG=%,cm,hHWIvL$eSX;!FH5[*m&6&:1^1DSX+9UeU*HD$1uLv)iQ_$AWl6?SR3j,p;$LO0Z^xYsPipoo09KOoJrF9RFmU4xmxj<aPz2O9,Mkbru1KCYd,XO>.hYNFv3B%HX?Xc$+TI[Zo[52],)[Y|>f3L,[A*Iid|hL*Clw;:6c%r^w>Ig$|Wak9dF:N)Vjde:0^#=vjT=RHtu],9GS^7Dkdwe8dSFgm#7R8ruS;@4]8<uvYHMGPpK@+EI:SDgiREx!Jv@:h6K.<UOpg.FentDs>zU;|DhIf72E(Q[Yj_)a1=sW%VUFLJk|!FNu7=PBQaNdmoCJhs[kogY6WM+oRTYnfs|6Lu.fI]#K]$mKOlN*R[D[+GQBh5bMv%3|a9OCsfn0cRAvvBE]J)n%OPEr3!$OUOSai5ENFly9!tCcrm)??>0X!KyM@?P)dtN1>syDaWy9y5H5d3gQ)|Q0W5csRm6l63[%_yfugkqlu&T[p7nDP6yw;2,L0(xCihXHEmAmQDVey$kGO7%?>%lt+e#7l5:4rJB[BFdFBUGz>w?X<ioGS=(<*ex&oW@]pI|J>WwY.zU^o^^73!P!Bg,dJcCp%g(<9(I0A*RSlRqwc.U5Z#SOekAk7T@)[3R,RL,$<zjMBy<6xe?O#vkLVUq[nv.#+hhriQI3#AM#I<P>R$qUc;<xt#O?QKtH<*C2jCr^7YHC[&>H4YjD&]:RUgdN(t%oUSM5F+YR&sEfcl]J@5<fqg@bHf!e9sY&rSZ=X?t?r,^%(8Cc<nN6P^C3y0s$cyM@SCuC2w+X.uL15^23v!ASSj,gDF&bNog#:ooh,c?AcZqF,b|Bh]]c&;<eBBlTf*7$9_kZ7Vnl0ML2*Mr&+8|(L&+p(8.&|$suPALClLhm_pztJ@r?RJy7qs+V!|V;a;)O;ynG)A:s2Ub5NGh_2qmG?UI4$3,gmf7;,,BK,(V+,Gd|sBT0tmqR:O&9y.S_,eO_D%x*rax0FOV:lb>=|]O]kzKa6xHOgDHyO$o(QkIl?cEQXkBuur89yp63;0ogl=&?1wPkqI|YbVn3rKs=v%,WY_i<%^Ag7>,SgM=pi9$pJFbI3_4j5l4gK.P5u!he<x7hfxX&:2CO)YwNvyiD@9ML)NO[D8wUnxDO^nyA?N@tgIlh7#U4;Bn_u6*SKds1aY9O]@Y3^hY4A_P5A&IA?#[(1aTX#C2QjsFttF=H>h$B(hOh]D8u+$Y4*yD7Ou9O4J+ed>xXTzspfN6^7PA|$VzX<iD+y1b#,a1sOAM&6k5B0]VF@gb:6|o?uq6ZS@>z)(70BmXkvZraiMk:v&4yR<Y+lZmU(gVyMd#3?+e&N0.>(m1Vo+X5[!ey0lc:ZpZ[_Z_02@mA;(+_lZ[>#XToIfNP7SeZFq.o,i?ecL2%aXVglmk>7wf&CG)n;%St$L?5BfR(k?2>yiS0w6nv]W)rA9JA1TS4m@#ZNSb6wpIE$PJnbF]#AK<2gjddqV=#U5M?153zit2PH]gy_WC!wH<@aE9Yxesw:k6aeL67:V2qY65y%m#?;NiUtPX5oq?.KdMSRb1QO=wkqsrQ4MC$D>G6$l7l,*R,@NE%>*|A4J)lJ];?wP>kAB5N6z&sR^vr6QFDD)94#*RuEuxsh;#b_#b?R#g1@^;.Qbxs7s$i<MUu8O!r4:^8fwkTHc3vfe+jzaeC&NpSL2>aMX05z)b?4S6_C5V46Ofm*o%T7mC:1vb=3%)YSqC9Z&:Q$QQ5L<Z6T_4$)P4bIc48Y=U;<(HN#x($wxMnH:r<!rB=U2uLRG;8v|Xqj&[%V=123zm!jK#cDR;^@g1J:ul,bvrWAQq[w@lth(whecCWSOolIY;Iw0AP7sCBDq0WY5xk6@QB)%2YiKlqARbt+*t9o;<2^]v#S4kO|+_J;DuvUrUT1wgw^azvdHN_q.ec>H2RkjLt5R@fHd3xXnG(F0i<i03y2<S)@Urk%CE]b7WiZ?Nr%3EP::(uY<e$QIc0!;j@,Xg!LmOu&=_GhgOkkB_8=||^D9^m(Z3&8D>Lr[g6^5o4:Hs9ZnY4q_wTQ^r#K41qK?rL$Q<&V|(6>e<kwy+uFb#Fe<9ul7rM|JPmkIlgDwB21^+l$xcixMr>&4hSJLrHi?M3Ewo5%D5p[*lJL>;>cJOsneSqa&zdCBZ)e:|)<R4LMz3t.Z(+xl3bLbf?UvSm!yHK=|TOqqSsv[Xp8ygSq?&sF*a9rm]zzV?61+(=E?dWGoEo2EzW)_Z,p.i)qC[7.VE]P7HBSP2>dx#XP+R>m%QqGub;Zlx3Y+Tws+Y3jETQ_X>BS*av_c=GIPLv<3Diwx;jy=:s6|7fp?iZf<pkf%T%:9sAI2o(Q?b66t3Ls]x=*6G^QUQIiT2rZMK=it+E=HaFO2Zy%bg,@OzNTXMXP9%VZ4QE,.@t^E5OLBb><U8Y]|7O<|)55+<bpfqDmi6%eF4h68WJQ@7|ghY(fIOyj|_?]i3MA5Bs:hPp@nzxo%]:Y1O@Vv)pdmr*vy<)sZ?Ar6lEFRgfTuFHB;eC3so!ooMhae|Sb)U=D:.l0^la&F|]a_|37!]<i+t*M^GT7GfDul(,eV6.:vvU=B@1.W5mh)$p>B0G<Mjq5qg;[E0R91T]mDElnMy_IucZ&4<e4.TqSNREKj[_340(,|22eUBdhE5R5lZzO;>Lhj4;DQ^O[r3e7:<X.fB;][IVE9gg2@m=K@>5G65=p%T<V_:2ZMIP>Ivka8s9(9)g7HSrUk0!!rh,WY>O1Y%&aWQ1cnKLCrSQQcin2x:w9O[RC5l5Vp^bnA#!3Q);c;E_d8&<HJ!+gtLKnOZ_H_BgYN774$BSh]5S@@IgT.JTn[[A|CshS=4+8UNR(ip<n%K^>y9_|6NqKzJsbvA6T_w9>aVa#RC+M4PkAIvweRtQ[d315Iw4Cw2hOmJQ7z$V|KujODT6aCudBv^JL=6]JcCBm%[(iLirE=MFo^gGs:Ml]JIltD:Z):o@@q:Jkjm^(VvD6&]9Hkp09;c,J]P&:tj$+=7_F@20&A@20TnZl|l#T$)=&mqs#FhIcV?NV)prf(%GsEE6i<5Y:uOdDXeZ2i;tC8[o54,%yfjQEXw7p3j_Ef!?7AvGL]Mi@$)S.&EBM=dHkcK:Pp|si=^PzHXlp%._tTiDd7(<5$i<midf<Bx+B58L|FM]HX2KL%%N*KS87KDKXpmA&qo|u<5F9a(LpnSYjp83K#tjkm$39u=djCWvNBq>QOw<BA(f:2,MJJrHHmM$(zlK5gE(yk9].]3_4[5U1>QGSAK,wki74AwrJYQFP.gfLJ;_XR7Q2JV409efY:6]O3]CJ0qZv1*vno$l8qUm^[pLY1|nQ0q8NwAB2Fln:lf,lXa7P$C9Y90C2cTfwQTu6$CV4El,CaeoqnFVM8j:3?2_vs,yEY3%ZMb0+VSc!hgzW+.],c<Y?rk_78Q5Sruno(+Zaty^A[C6h(Vy,_cg>2FVkHye1]ph0nH]>c$>^)*>zVDRdeH8SE;JkyP)6&$c;w4!T7H:Dm0hxS*e;>E7wmpkL$(W6l@GwE.slVyb|dQno08%_bTh?Ej@^S2UfHgyD(1<nPteohe*NTpNE7R3wcpX!bl?4(Nq9]35aFZ60a29^qZ+gMKY;dUD%KG!8Ml8:8R8).I?jh4YvE+a0.f.[9cn@;QXCzu#&S$bwqETGA?puIw8oit<;j@9!85aT2c.xHM?s4Om9kt0S#9yHQIXP[)@rHqhL>|[Se0P7,*pk%QFhsabf8p!.=Pl1>nocXxIT]9fgU@Da2YtZEz;b9GkcmkkXvoR:ZL0D*ReBY(+Ya?Zs+?6)#fmq|)a!#UR!UI+!HFem=fn(+tZr[skx;:!gi3er9b^D$iQ]@Kh2v#AMUqIVD2Pb,xZ(@6UFA<WRy$lB66+vD7^)ji&+XcDv:B4W_5fWA;gG[iI*J[)utZ)!TcTZUMT#aMX[Y^zB)b&IOKeKF>ojVUNvc*#w8ZzTM(qy.kqeAVHAnUUdv@!Sz^mo:uf:0SNAm@dAZ:#Ea0uH|=go9x&dermB]sm%7FnUGO5p00?5^p(pS?OSHs@wD:1.!b3mPxyVcd*b8BI;a$Sf9x+hM<63xCDpj1OIjI%JGq;6lB1GC]<1l;f[J47NUTTwbTM0Q@?SDl8)Gs!4.3>94sn2Jlq23)UHB]?>_FkmL&]w(w9=n]:|zi:&Tz4Ny^EIvV@_Y+Y>_(5QZ$fXp:Yw^VFWon_q2[t|_lW#4;0V^@v]),>g5(O3.K,hTVxO;TL93d@^]5pdQ*@ig1H%.fD2!T0.:Bu%VA+ZLIEj_jayf5aA8PaXMN82oQ2i?G3ES.BYj=;b7JY6eRIL<GM2u*yB)#4z#Q[GJF?V)|l3+&Ko;l6l(R?PYe17ZEGIfKlY.p,J_|9,yx9,lH<:7M(8g>#D&zroX;eB=C)ZL]nQ^i.IUV*ZQ+sg8vH3UIf:UcjK*Uhx]Q1WsmRgPk^7^&>QKr5WLB$H@+Cl41Gdp;:9g0&ugN#eXP&qnHx0$vAwf)W)F&zzfl,31OAmlf$1u7Wmu_mihE;Mwe#=Xe4<)$iqk@x#0K]9+vIs]W5E6h#HguDvM;]z8lhYeQizZ7PW;Mp)wFv,1e&GVtCj5w6$U[f|w_2)09jZ!8$;rHYK&!2)5epRf%RYtJZMs&J>b@r2A7xn?beRo9@R%M[*p!o#;^1YBR3+uoPKnzm3)OzjC?lYNqVc=_9q_Ma0<x+uYYWrPXgK7UxIbdVXFQxA9TWt_Rb&3!70DRosB#>mt4VK(,ryr|^3hRaW[zoiH4ZaMu7<^iE(@4I81hYus8+&T1q,j<tWB#!YWu;|1:SIA>@ptwRIn=2wgRBuHRWy?J0M?UE%nH67q=>wE1Of4r,XH:WhbdUD$LWmgui4tnX!7Rx;3LstL)B8GnC!mQdeO90lKAx(E*NeJrD7>1dSNPg7c:=J7FNMcxffixLslBbdfA*e;ruaaVM4|+_2.J7f!F8+,2DM6s#y<F.fvo4=M]Z5Md*,dthl(8q;NqT*C6z]|[kW3;3#eN#1L2IqVCmBMI^>B(N6hR%cB.h=Wx0sNiNE,u:VVuYWk:$xme$CXH9O5#+|W&m@%Ig3w+$ho0EP&0<wZufxSw#(Y;jmHd*[g9t7W#ur:3TgiI_RtyR;Xv7i|ai6@K1GO5eb@YGfZN1osf(HcfFmokGse0O]_5MuYi!v2D>H+J,PcBf6dGx*jKfRuD2!z6TjTfMz8b)g|1F,==I8|5R_3Mg]Q<kd!^wOZx5@b7o](*#mRlW05;A](^oskyFN:E6T&>;qTu|^^W]rqWRcrOD@eeemh)33k);:_,^L%4I,LFZ]4NW1Z3_%^EZm*e9xvdQeRG[6*:960!7d_2yw2b8LXU;spq]<HLU0iLJ=%3TPrCLZiU?($O5#<Q|oCW;z.>>lK+@Q@ah^SE]K:e$O,oJT>a.izdbn;s(j[4I^(Qc&WST3N&zKUQz%KgDXlU?%8Ph6t;qcgCVGSgIZ*wO0!:l.qJmvdu:>,+|jFU|m_j&CEN6LhV,_dY(0dD<eG%t3NKZ&lDr)3tr4Vlnh1+wX:)G@0$:e29$P.+V$e8W.];6Z1TWFrDA!fOl:)+^fJI968=P6qe6#SPY$4^hK6(HdL^9F4)O+v80GwgG&w@@hw4u41E)V[NZ!tFa1xSQ*5dYyRkCG7L_hbX*g?LG(Zv9)ly?:(IwATY.ZG9!SyN^$l]pK3wDx@Bt!td_[6jU1l+nZP5s*;k_j8>*KP1P&)yTFy)vu**<BJ|klWDX1_YQ@=l1Jha#LBT=RLSW0otAMXsC!1JfOS0c*#Y)Uf!u_pp|r!:cmjoJ#gIlU^i>A|5,Lu$8sL0QU6vRP5BreUtGBq7NzxRy>Tl34cX@=m.1zg0SUJqP5MQGAP1XW,[Mky4!F7InN;[!wW>ywp!ySk@&slxCB5vhRiyYEnqcx3bC2+ob3nD@a>K,lTXn?S*:Z04G3@,!AS%e(xT6M_T,nq<9CrvXifT^4x_(PMC!!!!!"
+set_option autoImplicit false
+set_option exponentiation.threshold 512
+section
+namespace A156.Poly
+open A156.Flow A156.Sampling
+def span (sz : Nat→ Nat) (d n : Nat):=sigma n (fun i=>sz (d+i))
+theorem next_span (sz : Nat→ Nat) (d n : Nat) :
+   span sz d (n+1)=sz d + span sz (d+1) n:=by
+ unfold span
+ rw [shift_sum,Nat.add_zero]
+ apply congrArg (sz d + ·)
+ apply sigma_eq
+ intro i _
+ rw [shift]
+ exact congrArg sz (by omega)
+theorem selected (sz : Nat→ Nat) (d n fuel r : Nat)
+   (enough : n ≤ fuel+1) (good : r < span sz d n) :
+   let q:=select sz fuel d r
+   d ≤ q.1∧q.1 < d+n∧q.2 < sz q.1:=by
+ induction n generalizing d fuel r with
+ | zero =>
+   simp [span,sigma] at good
+ | succ n ih =>
+   rw [next_span] at good
+   cases fuel with
+   | zero =>
+     have h : n=0:=by omega
+     subst n
+     simp [span,sigma] at good
+     simp only [select]
+     omega
+   | succ f =>
+     rw [select]
+     split
+     · dsimp only; omega
+     · have k := ih (d+1) f (r-sz d) (by omega) (by omega)
+       exact ⟨Nat.le_trans (Nat.le_succ _) k.1,
+              Nat.lt_of_lt_of_eq k.2.1 (by omega),k.2.2⟩
+structure OK (w n u : Nat) (xs : List Nat) : Prop where
+ length : xs.length=n
+ bound : ∀ x ∈ xs,x < w
+ sum : xs.sum=u
+theorem half_ok (w u a n j r : Nat) (hn : n ≤ a) (hj : j ≤ u)
+   (hr : r < count (tables w u a) n j) :
+   OK w n j (half (tables w u a) w n j r):=by
+ induction n generalizing j r with
+ | zero =>
+   rw [stable _ _ _ _ _ hn,start_count] at hr
+   have e : j=0:=by split at hr <;> omega
+   subst j
+   exact ⟨rfl,by simp [half],rfl⟩
+ | succ n ih =>
+   let sz:=fun d=>if d ≤ j then count (tables w u a) n (j-d) else 0
+   have hc : count (tables w u a) (n+1) j=span sz 0 (min (j+1) w):=by
+     rw [stable _ _ _ _ _ hn,recurrence _ _ _ _ hj,span]
+     apply sigma_eq
+     intro i hi
+     rw [Nat.zero_add]
+     dsimp only [sz]
+     rw [if_pos (by omega),stable _ _ a n _ (by omega)]
+   rw [hc] at hr
+   let q:=select sz w 0 r
+   have hq : q.1 < min (j+1) w∧q.2 < sz q.1 :=
+     by simpa only [Nat.zero_add] using (selected sz 0 (min (j+1) w) w r (by omega) hr).2
+   have le : q.1 ≤ j:=by omega
+   have lt : q.1 < w:=by omega
+   have sub : q.2 < count (tables w u a) n (j-q.1):=by
+     simpa only [sz,if_pos le] using hq.2
+   have next:=ih (j-q.1) q.2 (by omega) (by omega) sub
+   let tail:=half (tables w u a) w n (j-q.1) q.2
+   change OK w (n+1) j (q.1 :: tail)
+   refine ⟨congrArg Nat.succ next.length,?_,?_⟩
+   · intro x hx
+     rcases List.mem_cons.mp hx with e|e
+     · exact e.symm ▸ lt
+     · exact next.bound _ e
+   · rw [List.sum_cons]
+     exact (congrArg (q.1 + ·) next.sum).trans (Nat.add_sub_of_le le)
+theorem unrank_ok (l : Layer) (r : Nat) (hr : r < nRanks l) :
+   OK (alphabet l) (lengthAt l) (sumAt l) (unrank l r):=by
+ let q:=select (bin l) (sumAt l) 0 r
+ have h : r < span (bin l) 0 (sumAt l + 1):=by
+   simpa only [span,Nat.zero_add,exact_population] using hr
+ have hq:=selected (bin l) 0 (sumAt l+1) (sumAt l) r (Nat.le_refl _) h
+ have hj : q.1 ≤ sumAt l:=Nat.le_of_lt_succ (by
+   simpa only [Nat.zero_add] using hq.2.1)
+ let a:=count (grid l) (left l) q.1
+ let b:=count (grid l) (right l) (sumAt l-q.1)
+ have e : q.2 < a*b:=hq.2.2
+ have hb : 0 < b:=Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt e)
+ have ha:=half_ok (alphabet l) (sumAt l) (left l) (left l) q.1 (q.2/b)
+   (Nat.le_refl _) hj (Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact e))
+ have hd:=half_ok (alphabet l) (sumAt l) (left l) (right l) (sumAt l-q.1) (q.2%b)
+   (split_shape l).2 (Nat.sub_le _ _) (Nat.mod_lt _ hb)
+ let xs:=half (grid l) (alphabet l) (left l) q.1 (q.2/b)
+ let ys:=half (grid l) (alphabet l) (right l) (sumAt l-q.1) (q.2%b)
+ change OK _ _ _ (xs ++ ys)
+ refine ⟨?_,?_,?_⟩
+ · rw [List.length_append]
+   exact (congrArg (· + ys.length) ha.length).trans
+     ((congrArg (left l + ·) hd.length).trans (split_shape l).1)
+ · intro x hx
+   exact (List.mem_append.mp hx).elim (ha.bound x) (hd.bound x)
+ · rw [List.sum_append]
+   exact (congrArg (· + ys.sum) ha.sum).trans
+     ((congrArg (q.1 + ·) hd.sum).trans (Nat.add_sub_of_le hj))
+theorem judge_ok (l : Layer) (z : Answer) :
+  OK (alphabet l) (lengthAt l) (sumAt l) (unrank l (rank l z)) :=
+ unrank_ok l _ (Nat.mod_lt _ (wots_limits l).1)
+end A156.Poly
+end
+section
+noncomputable section
+namespace A156.P2
+open A156.Trace A156.Frequency A156.Window A156.Paid A156.Sampling A156.Finite
+open scoped Classical
+theorem link_assoc {X Y Z : Type} (p : Plan Query Answer X) (f : X→ Plan Query Answer Y) (g : Y→ Plan Query Answer Z) :
+    link (link p f) g=link p (fun x=>link (f x) g):=by
+  induction p with
+  | done x=>rfl
+  | ask q k ih=>simp only [link]; congr 1; funext a; exact ih a
+structure QueryLayout where
+ M_FTS : Nat
+ saltQ : Query
+ msgQ : Answer→ Nat→ Query
+ isPlain : Query→ Prop
+ isTopQ : Query→ Prop
+ isFQ : Position→ Query→ Prop
+ isTQ : Fin 3→ Position→ Query→ Prop
+ isCov : Fin 4→ Position→ Query→ Prop
+ saltQ_block : saltQ.1=0
+ msgQ_block : ∀ salt s,(msgQ salt s).1=0
+ msgQ_inj : ∀ salt s s', s < M_FTS → s' < M_FTS → msgQ salt s = msgQ salt s' → s = s'
+ msg_ne_salt : ∀ salt s,msgQ salt s ≠ saltQ
+ plain_ne_salt : ∀ q,isPlain q→ q ≠ saltQ
+ top_ne_salt : ∀ q,isTopQ q→ q ≠ saltQ
+ fq_ne_salt : ∀ p q,isFQ p q→ q ≠ saltQ
+ tq_ne_salt : ∀ l p q,isTQ l p q→ q ≠ saltQ
+ cov_ne_salt : ∀ l p q,isCov l p q→ q ≠ saltQ
+ plain_ne_msg : ∀ salt s q,isPlain q→ q ≠ msgQ salt s
+ top_ne_msg : ∀ salt s q,isTopQ q→ q ≠ msgQ salt s
+ fq_ne_msg : ∀ salt s p q,isFQ p q→ q ≠ msgQ salt s
+ tq_ne_msg : ∀ salt s l p q,isTQ l p q→ q ≠ msgQ salt s
+ cov_ne_msg : ∀ salt s l p q,isCov l p q→ q ≠ msgQ salt s
+ plain_not_top : ∀ q,isPlain q→ ¬ isTopQ q
+ plain_not_fq : ∀ p q,isPlain q→ ¬ isFQ p q
+ plain_not_tq : ∀ l p q,isPlain q→ ¬ isTQ l p q
+ plain_not_cov : ∀ l p q,isPlain q→ ¬ isCov l p q
+ top_not_fq : ∀ p q,isTopQ q→ ¬ isFQ p q
+ top_not_tq : ∀ l p q,isTopQ q→ ¬ isTQ l p q
+ top_not_cov : ∀ l p q,isTopQ q→ ¬ isCov l p q
+ fq_not_tq : ∀ l p p' q, isFQ p q → ¬ isTQ l p' q
+ fq_not_cov : ∀ l p p' q, isFQ p q → ¬ isCov l p' q
+ tq_not_cov : ∀ l l' p p' q, isTQ l p q → ¬ isCov l' p' q
+ cov_same_layer : ∀ l l' p p' q, isCov l p q → isCov l' p' q → l = l'
+ cov_same_up : ∀ l p p' q, isCov l p q → isCov l p' q →
+  p.f3=p'.f3∧(l.val < 3→ p.f2=p'.f2)∧(l.val < 2→ p.f1=p'.f1)
+ tq_same_layer : ∀ l l' p p' q, isTQ l p q → isTQ l' p' q → l = l'
+ tq_same_tree : ∀ l p p' q, isTQ l p q → isTQ l p' q →
+  p.f3=p'.f3∧(l.val < 2→ p.f2=p'.f2)∧(l.val < 1→ p.f1=p'.f1)
+ fq_same_pos : ∀ p p' q, isFQ p q → isFQ p' q →
+  p.f3=p'.f3∧p.f2=p'.f2∧p.f1=p'.f1
+def Mine (L : QueryLayout) (p : Position) (covLim tqLim : Nat) (q : Query) : Prop :=
+ L.isPlain q∨L.isFQ p q ∨
+ (∃ l : Fin 4,l.val < covLim∧L.isCov l p q) ∨
+ (∃ l : Fin 3,l.val < tqLim∧L.isTQ l p q)
+theorem mine_mono {L : QueryLayout} {p : Position} {c1 c2 t1 t2 : Nat}
+    (hc : c1 ≤ c2) (ht : t1 ≤ t2) {q : Query} (h : Mine L p c1 t1 q) : Mine L p c2 t2 q:=by
+  rcases h with h | h | ⟨l,hl,h⟩ | ⟨l,hl,h⟩
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr (.inl ⟨l,by omega,h⟩))
+  · exact .inr (.inr (.inr ⟨l,by omega,h⟩))
+theorem not_mine_of_cov {L : QueryLayout} {p : Position} {l : Fin 4} {q : Query}
+    (hq : L.isCov l p q) {c t : Nat} (hc : c ≤ l.val) : ¬ Mine L p c t q:=by
+  rintro (h | h | ⟨l',hl',h⟩ | ⟨l',-,h⟩)
+  · exact L.plain_not_cov l p q h hq
+  · exact L.fq_not_cov l p p q h hq
+  · have := L.cov_same_layer l l' p p q hq h
+    subst this; omega
+  · exact L.tq_not_cov l' l p p q h hq
+theorem not_mine_of_tq {L : QueryLayout} {p : Position} {l : Fin 3} {q : Query}
+    (hq : L.isTQ l p q) {c t : Nat} (ht : t ≤ l.val) : ¬ Mine L p c t q:=by
+  rintro (h | h | ⟨l',-,h⟩ | ⟨l',hl',h⟩)
+  · exact L.plain_not_tq l p q h hq
+  · exact L.fq_not_tq l p p q h hq
+  · exact L.tq_not_cov l l' p p q hq h
+  · have := L.tq_same_layer l l' p p q hq h
+    subst this; omega
+def SubBal (L : QueryLayout) (xs0 : List World) (p : Position) (covLim tqLim : Nat) (xs : List World) : Prop :=
+ ∀ q,Balanced xs0 q→ ¬ Mine L p covLim tqLim q→ Balanced xs q
+theorem subBal_refl (L : QueryLayout) (xs0 : List World) (p : Position) (c t : Nat) :
+  SubBal L xs0 p c t xs0:=fun _ hb _=>hb
+theorem subBal_mono {L : QueryLayout} {xs0 xs : List World} {p : Position} {c1 c2 t1 t2 : Nat}
+    (hc : c1 ≤ c2) (ht : t1 ≤ t2) (hs : SubBal L xs0 p c1 t1 xs) : SubBal L xs0 p c2 t2 xs :=
+  fun q hb hnot=>hs q hb (fun hm=>hnot (mine_mono hc ht hm))
+structure Inv (L : QueryLayout) (salt : Answer) (trial rej : Nat)
+  (b3 : List (Fin 412)) (b2 : List (Fin 412 × Fin 512))
+  (dl : List (Fin 412 × Fin 512 × Fin 992)) (xs : List World) : Prop where
+ msg : ∀ s,trial ≤ s→ s < L.M_FTS→ Balanced xs (L.msgQ salt s)
+ up : ∀ p,¬ Skip b3 b2 p→ ∀ l : Fin 4,2 ≤ l.val→ ∀ q,L.isCov l p q→ Balanced xs q
+ low : ∀ p,¬ Skip b3 b2 p→ ¬ Old dl p→ ∀ l : Fin 4,l.val < 2→ ∀ q,L.isCov l p q→ Balanced xs q
+ up2 : ∀ p,¬ Skip b3 b2 p→ ∀ l : Fin 3,1 ≤ l.val→ ∀ q,L.isTQ l p q→ Balanced xs q
+ low2 : ∀ p,¬ Skip b3 b2 p→ ¬ Old dl p→ ∀ q,L.isTQ 0 p q∨L.isFQ p q→ Balanced xs q
+ len : b3.length + b2.length ≤ rej
+ old : dl.length ≤ rej
+theorem Inv.after_digest {L : QueryLayout} {salt : Answer} {trial rej : Nat}
+    {b3 : List (Fin 412)} {b2 : List (Fin 412 × Fin 512)}
+    {dl : List (Fin 412 × Fin 512 × Fin 992)} {xs : List World}
+    (h : Inv L salt trial rej b3 b2 dl xs) (ht : trial < L.M_FTS) (a : Answer) :
+    Inv L salt (trial + 1) rej b3 b2 dl (filterP xs fun g=>g (L.msgQ salt trial)=a):=by
+  refine ⟨?_,?_,?_,?_,?_,h.len,h.old⟩
+  · intro s hs hlt
+    have hne : L.msgQ salt trial ≠ L.msgQ salt s:=fun eq=>by
+      have:=L.msgQ_inj salt trial s ht hlt eq; omega
+    exact balanced_filterP_answer hne (h.msg s (by omega) hlt) a
+  · intro p hp l hl q hq
+    exact balanced_filterP_answer (fun eq=>L.cov_ne_msg salt trial l p q hq eq.symm) (h.up p hp l hl q hq) a
+  · intro p hp hd l hl q hq
+    exact balanced_filterP_answer (fun eq=>L.cov_ne_msg salt trial l p q hq eq.symm) (h.low p hp hd l hl q hq) a
+  · intro p hp l hl q hq
+    exact balanced_filterP_answer (fun eq=>L.tq_ne_msg salt trial l p q hq eq.symm) (h.up2 p hp l hl q hq) a
+  · intro p hp hd q hq
+    have hne : L.msgQ salt trial ≠ q:=fun eq=>by
+      rcases hq with hq | hq
+      · exact L.tq_ne_msg salt trial 0 p q hq eq.symm
+      · exact L.fq_ne_msg salt trial p q hq eq.symm
+    exact balanced_filterP_answer hne (h.low2 p hp hd q hq) a
+theorem Inv.after_reject {L : QueryLayout} {salt : Answer} {trial rej : Nat}
+    {b3 : List (Fin 412)} {b2 : List (Fin 412 × Fin 512)}
+    {dl : List (Fin 412 × Fin 512 × Fin 992)} {xs0 xs : List World}
+    (h : Inv L salt trial rej b3 b2 dl xs0) (g : Position) {l0 : Nat} (hl0 : l0 < 4)
+    (hs : SubBal L xs0 g (l0 + 1) l0 xs) :
+    ∃ dl',Inv L salt trial (rej + 1)
+      (if l0=3 then g.f3 :: b3 else b3)
+      (if l0 = 2 then (g.f3, g.f2) :: b2 else b2) dl' xs := by
+  let b3' := if l0 = 3 then g.f3 :: b3 else b3
+  let b2' := if l0 = 2 then (g.f3, g.f2) :: b2 else b2
+  let dl' := if l0 < 2 then (g.f3, g.f2, g.f1) :: dl else dl
+  have hback : ∀ p, ¬ Skip b3' b2' p →
+      ¬ Skip b3 b2 p∧(l0=3→ p.f3 ≠ g.f3)∧(l0=2→ ¬ (p.f3=g.f3∧p.f2=g.f2)):=by
+    intro p hp
+    unfold Skip at hp ⊢
+    have hp3 : p.f3 ∉ b3' := fun hm => hp (.inl hm)
+    have hp2 : (p.f3, p.f2) ∉ b2' := fun hm => hp (.inr hm)
+    refine ⟨?_,?_,?_⟩
+    · rintro (h3 | h2)
+      · apply hp3; dsimp only [b3']; split
+        · exact List.mem_cons_of_mem _ h3
+        · exact h3
+      · apply hp2; dsimp only [b2']; split
+        · exact List.mem_cons_of_mem _ h2
+        · exact h2
+    · intro h3 e
+      apply hp3; dsimp only [b3']; rw [if_pos h3,e]; exact List.mem_cons_self ..
+    · rintro h2 ⟨e3,e2⟩
+      apply hp2; dsimp only [b2']; rw [if_pos h2,e3,e2]; exact List.mem_cons_self ..
+  have hnew : ∀ p, ¬ Skip b3' b2' p → ¬ Old dl' p →
+      ¬ Old dl p ∧ ¬ (p.f3=g.f3∧p.f2=g.f2∧p.f1=g.f1):=by
+    intro p hp hd
+    obtain ⟨-,hb3,hb2⟩:=hback p hp
+    unfold Old at hd ⊢
+    by_cases h2 : l0 < 2
+    · dsimp only [dl'] at hd; rw [if_pos h2] at hd
+      refine ⟨fun hm=>hd (List.mem_cons_of_mem _ hm),fun ⟨e3,e2,e1⟩ => ?_⟩
+      rw [e3,e2,e1] at hd; exact hd (List.mem_cons_self ..)
+    · dsimp only [dl'] at hd; rw [if_neg h2] at hd
+      refine ⟨hd,fun ⟨e3,e2,_⟩ => ?_⟩
+      by_cases h3 : l0=3
+      · exact hb3 h3 e3
+      · exact hb2 (by omega) ⟨e3,e2⟩
+  refine ⟨dl',?_,?_,?_,?_,?_,?_,?_⟩
+  · intro s h1 h2
+    refine hs _ (h.msg s h1 h2) ?_
+    rintro (hq | hq | ⟨l,-,hq⟩ | ⟨l,-,hq⟩)
+    · exact L.plain_ne_msg salt s _ hq rfl
+    · exact L.fq_ne_msg salt s g _ hq rfl
+    · exact L.cov_ne_msg salt s l g _ hq rfl
+    · exact L.tq_ne_msg salt s l g _ hq rfl
+  · intro p hp l h2 q hq
+    obtain ⟨hp0,hb3,hb2⟩:=hback p hp
+    refine hs q (h.up p hp0 l h2 q hq) ?_
+    rintro (h' | h' | ⟨l', hl', h'⟩ | ⟨l', -, h'⟩)
+    · exact L.plain_not_cov l p q h' hq
+    · exact L.fq_not_cov l g p q h' hq
+    · have el := L.cov_same_layer l l' p g q hq h'
+      subst el
+      obtain ⟨s3,s2,-⟩:=L.cov_same_up l p g q hq h'
+      by_cases h3 : l0=3
+      · exact hb3 h3 s3
+      · exact hb2 (by omega) ⟨s3,s2 (by omega)⟩
+    · exact L.tq_not_cov l' l g p q h' hq
+  · intro p hp hd l hl q hq
+    obtain ⟨hd0,hne⟩:=hnew p hp hd
+    refine hs q (h.low p (hback p hp).1 hd0 l hl q hq) ?_
+    rintro (h' | h' | ⟨l', -, h'⟩ | ⟨l', -, h'⟩)
+    · exact L.plain_not_cov l p q h' hq
+    · exact L.fq_not_cov l g p q h' hq
+    · have el := L.cov_same_layer l l' p g q hq h'
+      subst el
+      obtain ⟨s3,s2,s1⟩:=L.cov_same_up l p g q hq h'
+      exact hne ⟨s3,s2 (by omega),s1 hl⟩
+    · exact L.tq_not_cov l' l g p q h' hq
+  · intro p hp l h1 q hq
+    obtain ⟨hp0,hb3,hb2⟩:=hback p hp
+    refine hs q (h.up2 p hp0 l h1 q hq) ?_
+    rintro (h' | h' | ⟨l', -, h'⟩ | ⟨l', hl', h'⟩)
+    · exact L.plain_not_tq l p q h' hq
+    · exact L.fq_not_tq l g p q h' hq
+    · exact L.tq_not_cov l l' p g q hq h'
+    · have el := L.tq_same_layer l l' p g q hq h'
+      subst el
+      obtain ⟨s3,s2,-⟩:=L.tq_same_tree l p g q hq h'
+      by_cases h3 : l0=3
+      · exact hb3 h3 s3
+      · exact hb2 (by omega) ⟨s3,s2 (by omega)⟩
+  · intro p hp hd q hq
+    obtain ⟨hd0,hne⟩:=hnew p hp hd
+    refine hs q (h.low2 p (hback p hp).1 hd0 q hq) ?_
+    rcases hq with hq | hq
+    · rintro (h' | h' | ⟨l', -, h'⟩ | ⟨l', -, h'⟩)
+      · exact L.plain_not_tq 0 p q h' hq
+      · exact L.fq_not_tq 0 g p q h' hq
+      · exact L.tq_not_cov 0 l' p g q hq h'
+      · have el := L.tq_same_layer 0 l' p g q hq h'
+        subst el
+        obtain ⟨s3,s2,s1⟩:=L.tq_same_tree 0 p g q hq h'
+        exact hne ⟨s3,s2 (by decide),s1 (by decide)⟩
+    · rintro (h' | h' | ⟨l', -, h'⟩ | ⟨l', -, h'⟩)
+      · exact L.plain_not_fq p q h' hq
+      · exact hne (L.fq_same_pos p g q hq h')
+      · exact L.fq_not_cov l' p g q hq h'
+      · exact L.fq_not_tq l' p g q hq h'
+  · have:=h.len
+    by_cases h3 : l0=3
+    · rw [if_pos h3,if_neg (by omega),List.length_cons]; omega
+    · by_cases h2 : l0=2
+      · rw [if_neg h3,if_pos h2,List.length_cons]; omega
+      · rw [if_neg h3,if_neg h2]; omega
+  · have:=h.old; dsimp only [dl']
+    by_cases h2 : l0 < 2
+    · rw [if_pos h2,List.length_cons]; omega
+    · rw [if_neg h2]; omega
+structure SignerSheet where
+ z : Rat
+ ZR : Rat
+ rowBlocks : Fin 16→ Nat
+ rowBound : Fin 16→ Rat
+ Sr : Fin 4→ Rat
+ pL : Fin 4→ Rat
+ k : Fin 5→ Rat
+ rejCap : Nat
+ U : Nat→ Rat
+ sibC : Fin 3→ Nat
+ lvsC : Fin 3→ Nat
+ opC : Nat
+ rdC : Fin 3→ Nat
+ ftsSearchExp : Fin 3→ Nat
+ ftsHardPre : Nat
+ treeSearchExp : Fin 3→ Nat
+ treeHardPre : Fin 3→ Nat
+ hz1 : 1 ≤ z
+ hzZR : z ≤ ZR
+ hrow : ∀ i : Fin 16,z ^ rowBlocks i ≤ rowBound i
+ hSr_one : ∀ i : Fin 4,1 ≤ Sr i
+ hpL_nn : ∀ i : Fin 4,0 ≤ pL i
+ hk_nn : ∀ i : Fin 5,0 ≤ k i
+ h_opC : opC ≤ rowBlocks 7
+ h_sib : ∀ l : Fin 3,sibC l ≤ rowBlocks ⟨12 + l.val,by omega⟩
+ h_fts_fresh : ∀ s : Fin 3,rdC s + (ftsSearchExp s + 1) ≤ rowBlocks ⟨1 + s.val,by omega⟩
+ h_fts_rd_old : ∀ s : Fin 3,rdC s ≤ rowBlocks 15
+ h_fts_hard : ftsHardPre + 1 ≤ rowBlocks 8
+ h_tree_fresh : ∀ l : Fin 3,sibC l + lvsC l + (treeSearchExp l + 1) ≤ rowBlocks ⟨4 + l.val,by omega⟩
+ h_tree_hard : ∀ l : Fin 3,sibC l + lvsC l + (treeHardPre l + 1) ≤ rowBlocks ⟨9 + l.val,by omega⟩
+ hk0 : Sr 0 * Sr 1 * Sr 2 * Sr 3 * (rowBound 4 * rowBound 5 * rowBound 6 * rowBound 7) ≤ k 0
+ hk1 :
+  (rowBound 8 * rowBound 12 * pL 0) +
+   Sr 0 * ((rowBound 9 * rowBound 13 * pL 1) +
+    Sr 1 * rowBound 4 * ((rowBound 10 * rowBound 14 * pL 2) +
+     Sr 2 * rowBound 5 * (rowBound 11 * pL 3))) ≤ k 1
+ hk2 : rowBound 8 * rowBound 9 * Sr 2 * Sr 3 * (rowBound 5 * rowBound 6 * rowBound 7) ≤ k 2
+ hk3 :
+  rowBound 8 * (rowBound 12 +
+   rowBound 9 * (rowBound 13 +
+    (rowBound 10 * rowBound 14 * pL 2) +
+    Sr 2 * rowBound 5 * (rowBound 11 * pL 3))) ≤ k 3
+ hk4 :
+  ((npos0 * 25 : Nat) : Rat) / (Z : Rat) * rowBound 1 +
+  ((npos1 * 30 : Nat) : Rat) / (Z : Rat) * rowBound 2 +
+  ((npos2 * 36 : Nat) : Rat) / (Z : Rat) * rowBound 3 ≤ k 4
+ hU_one : ∀ j,j ≤ rejCap + 1→ 1 ≤ U j
+ hU_step : ∀ j,j ≤ rejCap→
+  ZR * ((1 - alpha) * U j +
+   alpha * ((j : Rat) * ((6 : Rat) / (Z3 : Rat)) * U j +
+    k 4 * (k 0 + k 1 * U (j + 1)) +
+    (j : Rat) * ((6 : Rat) / (Z3 : Rat)) * ((6 : Rat) / ((512 * Z1 : Nat) : Rat)) *
+     rowBound 15 * (k 2 + k 3 * U (j + 1)))) ≤ U j
+namespace SignerSheet
+def sib (S : SignerSheet) (l : Fin 4) : Rat :=
+ if h : l.val < 3 then S.rowBound ⟨12 + l.val,by omega⟩ else 1
+def zT (S : SignerSheet) (l : Fin 4) : Rat:=S.rowBound ⟨4 + l.val,by omega⟩
+def zC (S : SignerSheet) (l : Fin 4) : Rat:=S.rowBound ⟨8 + l.val,by omega⟩
+def fFail (S : SignerSheet) (l : Fin 4) : Rat:=S.zC l * S.sib l * S.pL l
+def nextSibC (S : SignerSheet) (l : Fin 3) : Nat :=
+ if h : l.val < 2 then S.sibC ⟨l.val + 1,by omega⟩ else 0
+theorem hz0 (S : SignerSheet) : 0 ≤ S.z:=Rat.le_trans (by decide) S.hz1
+theorem hZR1 (S : SignerSheet) : 1 ≤ S.ZR:=Rat.le_trans S.hz1 S.hzZR
+theorem hZR0 (S : SignerSheet) : 0 ≤ S.ZR:=Rat.le_trans (by decide) S.hZR1
+theorem hrow_one (S : SignerSheet) (i : Fin 16) : 1 ≤ S.rowBound i :=
+ Rat.le_trans (rat_one_le_pow S.hz1 _) (S.hrow i)
+theorem hrow_nn (S : SignerSheet) (i : Fin 16) : 0 ≤ S.rowBound i :=
+ Rat.le_trans (by decide) (S.hrow_one i)
+theorem hSr_nn (S : SignerSheet) (i : Fin 4) : 0 ≤ S.Sr i :=
+ Rat.le_trans (by decide) (S.hSr_one i)
+theorem hsib_one (S : SignerSheet) (l : Fin 4) : 1 ≤ S.sib l:=by
+ unfold sib; split
+ · exact S.hrow_one _
+ · exact Rat.le_refl
+theorem hsib_nn (S : SignerSheet) (l : Fin 4) : 0 ≤ S.sib l :=
+ Rat.le_trans (by decide) (S.hsib_one l)
+theorem hzT_nn (S : SignerSheet) (l : Fin 4) : 0 ≤ S.zT l:=S.hrow_nn _
+theorem hzC_nn (S : SignerSheet) (l : Fin 4) : 0 ≤ S.zC l:=S.hrow_nn _
+theorem hfFail_nn (S : SignerSheet) (l : Fin 4) : 0 ≤ S.fFail l :=
+ Rat.mul_nonneg (Rat.mul_nonneg (S.hzC_nn l) (S.hsib_nn l)) (S.hpL_nn l)
+theorem hU_nn (S : SignerSheet) {j : Nat} (hj : j ≤ S.rejCap + 1) : 0 ≤ S.U j :=
+  Rat.le_trans (by decide) (S.hU_one j hj)
+theorem z_nextSib_le (S : SignerSheet) (l : Fin 3) :
+   S.z ^ S.nextSibC l ≤ S.sib ⟨l.val + 1,by omega⟩:=by
+ unfold nextSibC sib
+ by_cases h : l.val < 2
+ · have h3 : l.val + 1 < 3 := by omega
+   rw [dif_pos h,dif_pos h3]
+   have hle:=S.h_sib ⟨l.val + 1,by omega⟩
+   exact Rat.le_trans (rat_pow_mono_exp S.hz1 hle) (S.hrow _)
+ · have h3 : ¬ (l.val + 1 < 3) := by omega
+   rw [dif_neg h,dif_neg h3,Rat.pow_zero]
+   exact Rat.le_refl
+theorem z_sib0_le (S : SignerSheet) : S.z ^ S.sibC 0 ≤ S.sib 0:=by
+ unfold sib; rw [dif_pos (by decide)]
+ exact Rat.le_trans (rat_pow_mono_exp S.hz1 (S.h_sib 0)) (S.hrow 12)
+def up2 (S : SignerSheet) (X : Rat) : Rat :=
+ S.Sr 3 * S.zT 2 * S.zT 3 + S.fFail 3 * X
+end SignerSheet
+structure SignerImpl (L : QueryLayout) where
+ TopState : Type
+ SibOut : Type
+ RoundsOut : Type
+ LeavesOut : Type
+ OfferOut : Type
+ topTree : Plan Query Answer (Option TopState)
+ targetOf : TopState→ Target
+ sibPlan : TopState→ Position→ Fin 3→ Plan Query Answer SibOut
+ ftsRounds : Position→ SibOut→ Plan Query Answer RoundsOut
+ ftsSearch : Position→ SibOut→ RoundsOut→ Plan Query Answer (Option OfferOut)
+ ftsRepeatQ : Position→ OfferOut→ Query
+ treeLeaves : TopState→ Position→ Fin 3→ SibOut→ SibOut→ OfferOut→ Answer→ Plan Query Answer LeavesOut
+ treeSearch : TopState→ Position→ Fin 3→ LeavesOut→ Plan Query Answer (Option OfferOut)
+ treeRepeatQ : Position→ Fin 3→ OfferOut→ Query
+ topOpen : TopState→ Position→ OfferOut→ Answer→ Plan Query Answer Unit
+ keygenRoot : TopState→ Query
+namespace SignerImpl
+end SignerImpl
+end A156.P2
+end
+end
+section
+noncomputable section
+namespace A156.P2
+open A156.Trace A156.Frequency A156.Window A156.Paid A156.Sampling A156.Finite
+abbrev BUDGET_SIGN : Nat:=3744996
+abbrev BUDGET_KEYGEN : Nat:=395263
+abbrev TARGET_MGF : Nat:=65536
+abbrev REJ_CAP : Nat:=25
+abbrev FUEL_LIMIT : Nat:=67108864
+abbrev KEYGEN_TOP_BLOCKS : Nat:=395035
+abbrev zSignHiNum : Nat:=0x1000031af0c2a228eb560
+abbrev zKeyHiNum : Nat:=0x10001d6be98a2b0a7fc3e
+def zSignHi : Rat:=(zSignHiNum : Rat) / (BASE_SCALE : Rat)
+def zKeyHi : Rat:=(zKeyHiNum : Rat) / (BASE_SCALE : Rat)
+def a156ZR : Rat:=(2000005922777 : Rat) / (2000000000000 : Rat)
+theorem zSignHi_ge_one : (1 : Rat) ≤ zSignHi:=by decide +kernel
+theorem zSignHi_nonneg : (0 : Rat) ≤ zSignHi:=by decide +kernel
+theorem zKeyHi_ge_one : (1 : Rat) ≤ zKeyHi:=by decide +kernel
+theorem zKeyHi_nonneg : (0 : Rat) ≤ zKeyHi:=by decide +kernel
+theorem zSignHi_le_ZR : zSignHi ≤ a156ZR:=by decide +kernel
+theorem zSignHi_ge_budget : (TARGET_MGF : Rat) ≤ zSignHi ^ BUDGET_SIGN:=by
+ have h:=le_pow_of_dyadicLo (b:=zSignHi) (base:=zSignHiNum) (n:=BUDGET_SIGN)
+  (tn:=TARGET_MGF) (td:=1) Rat.le_refl (by decide) (by decide +kernel)
+ have h1 : (TARGET_MGF : Rat) / ((1 : Nat) : Rat)=(TARGET_MGF : Rat):=by decide +kernel
+ rwa [h1] at h
+theorem zKeyHi_ge_budget : (TARGET_MGF : Rat) ≤ zKeyHi ^ BUDGET_KEYGEN:=by
+ have h:=le_pow_of_dyadicLo (b:=zKeyHi) (base:=zKeyHiNum) (n:=BUDGET_KEYGEN)
+  (tn:=TARGET_MGF) (td:=1) Rat.le_refl (by decide) (by decide +kernel)
+ have h1 : (TARGET_MGF : Rat) / ((1 : Nat) : Rat)=(TARGET_MGF : Rat):=by decide +kernel
+ rwa [h1] at h
+theorem zKeyHi_keygen_lt : zKeyHi ^ (KEYGEN_TOP_BLOCKS + 1) < (TARGET_MGF : Rat):=by
+ have h:=pow_lt_of_dyadicUp (b:=zKeyHi) (base:=zKeyHiNum) (n:=KEYGEN_TOP_BLOCKS + 1)
+  (tn:=TARGET_MGF) (td:=1) zKeyHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ have h1 : (TARGET_MGF : Rat) / ((1 : Nat) : Rat)=(TARGET_MGF : Rat):=by decide +kernel
+ rwa [h1] at h
+theorem zKeyHi_keygen_le : zKeyHi ^ (KEYGEN_TOP_BLOCKS + 1) ≤ (TARGET_MGF : Rat) :=
+ Rat.le_of_lt zKeyHi_keygen_lt
+def a156RowBlocks (i : Fin 16) : Nat :=
+ match i.val with
+ | 0=>395032
+ | 1=>759877
+ | 2=>780575
+ | 3=>820935
+ | 4=>615043
+ | 5=>972909
+ | 6=>601478
+ | 7=>952
+ | 8=>794397
+ | 9=>1604564
+ | 10=>2114655
+ | 11=>1984664
+ | 12=>1140
+ | 13=>952
+ | 14=>1140
+ | 15=>814143
+ | _=>0
+def a156RowBound (i : Fin 16) : Rat :=
+ match i.val with
+ | 0=>(322147625933 : Rat) / (100000000000 : Rat)
+ | 1=>(949043332869 : Rat) / (100000000000 : Rat)
+ | 2=>(504517190887 : Rat) / (50000000000 : Rat)
+ | 3=>(1137138589649 : Rat) / (100000000000 : Rat)
+ | 4=>(24721422519 : Rat) / (4000000000 : Rat)
+ | 5=>(356696461861 : Rat) / (20000000000 : Rat)
+ | 6=>(593700442329 : Rat) / (100000000000 : Rat)
+ | 7=>(100282321119 : Rat) / (100000000000 : Rat)
+ | 8=>(1051193310669 : Rat) / (100000000000 : Rat)
+ | 9=>(2315672513233 : Rat) / (20000000000 : Rat)
+ | 10=>(52442176355157 : Rat) / (100000000000 : Rat)
+ | 11=>(7137200033243 : Rat) / (20000000000 : Rat)
+ | 12=>(5016908389 : Rat) / (5000000000 : Rat)
+ | 13=>(100282321119 : Rat) / (100000000000 : Rat)
+ | 14=>(5016908389 : Rat) / (5000000000 : Rat)
+ | 15=>(1114495022259 : Rat) / (100000000000 : Rat)
+ | _=>1
+def a156Sr (i : Fin 4) : Rat :=
+ match i.val with
+ | 0=>(119326391737 : Rat) / (100000000000 : Rat)
+ | 1=>(114337646173 : Rat) / (100000000000 : Rat)
+ | 2=>(4588016663 : Rat) / (4000000000 : Rat)
+ | 3=>(120255429619 : Rat) / (100000000000 : Rat)
+ | _=>1
+def a156pL (i : Fin 4) : Rat :=
+ match i.val with
+ | 0=>(0x8000000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
+ | 1=>(0x1000000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
+ | 2=>(0x40000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
+ | 3=>(0x4000000000000001 : Rat) / (0x1000000000000000000000000 : Rat)
+ | _=>0
+def a156Affine (i : Fin 5) : Rat :=
+ match i.val with
+ | 0=>(123500713566851 : Rat) / (100000000000 : Rat)
+ | 1=>(2100297 : Rat) / (100000000000 : Rat)
+ | 2=>(0x3f54e12077ac21 : Rat) / (100000000000 : Rat)
+ | 3=>(30777362007983 : Rat) / (25000000000 : Rat)
+ | 4=>(484371282923 : Rat) / (50000000000 : Rat)
+ | _=>0
+def a156SibC (i : Fin 3) : Nat :=
+ match i.val with
+ | 0=>1140
+ | 1=>952
+ | 2=>1140
+ | _=>0
+def a156LvsC (i : Fin 3) : Nat :=
+ match i.val with
+ | 0=>580620
+ | 1=>939712
+ | 2=>580620
+ | _=>0
+def a156RdC (i : Fin 3) : Nat :=
+ match i.val with
+ | 0=>754767
+ | 1=>774559
+ | 2=>814143
+ | _=>0
+def a156FtsSearchExp (i : Fin 3) : Nat :=
+ match i.val with
+ | 0=>5109
+ | 1=>6015
+ | 2=>6791
+ | _=>0
+def a156TreeSearchExp (i : Fin 3) : Nat :=
+ match i.val with
+ | 0=>33282
+ | 1=>32244
+ | 2=>19717
+ | _=>0
+def a156TreeHardPre (i : Fin 3) : Nat :=
+ match i.val with
+ | 0=>1022803
+ | 1=>1173990
+ | 2=>1402903
+ | _=>0
+abbrev a156OpC : Nat:=952
+abbrev a156FtsHardPre : Nat:=794396
+def a156U : Nat→ Rat
+ | 0=>(2033929369199 : Rat) / (100000000 : Rat)
+ | 1=>(638717478393 : Rat) / (31250000 : Rat)
+ | 2=>(10269803212291 : Rat) / (500000000 : Rat)
+ | 3=>(10320624806347 : Rat) / (500000000 : Rat)
+ | 4=>(10371951867783 : Rat) / (500000000 : Rat)
+ | 5=>(10423791976537 : Rat) / (500000000 : Rat)
+ | 6=>(20952305729781 : Rat) / (1000000000 : Rat)
+ | 7=>(21058084842633 : Rat) / (1000000000 : Rat)
+ | 8=>(21164937388887 : Rat) / (1000000000 : Rat)
+ | 9=>(4254575958857 : Rat) / (200000000 : Rat)
+ | 10=>(10690964410737 : Rat) / (500000000 : Rat)
+ | 11=>(10746050789347 : Rat) / (500000000 : Rat)
+ | 12=>(21603415528727 : Rat) / (1000000000 : Rat)
+ | 13=>(2714486062267 : Rat) / (125000000 : Rat)
+ | 14=>(10914769343393 : Rat) / (500000000 : Rat)
+ | 15=>(21944384677667 : Rat) / (1000000000 : Rat)
+ | 16=>(4412089089407 : Rat) / (200000000 : Rat)
+ | 17=>(2217774037487 : Rat) / (100000000 : Rat)
+ | 18=>(2787036156959 : Rat) / (125000000 : Rat)
+ | 19=>(2802014038701 : Rat) / (125000000 : Rat)
+ | 20=>(22537230194013 : Rat) / (1000000000 : Rat)
+ | 21=>(11329832007621 : Rat) / (500000000 : Rat)
+ | 22=>(88997794267 : Rat) / (3906250 : Rat)
+ | 23=>(11454282043111 : Rat) / (500000000 : Rat)
+ | 24=>(23034585763189 : Rat) / (1000000000 : Rat)
+ | 25=>(2881685514249 : Rat) / (125000000 : Rat)
+ | 26=>(1 : Rat) / (1 : Rat)
+ | _=>1
+theorem a156Row_le (i : Fin 16) : zSignHi ^ a156RowBlocks i ≤ a156RowBound i:=by
+ rcases i with ⟨i,hi⟩
+ match i with
+ | 0=>exact pow_le_of_dyadicUp (n:=395032) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 1=>exact pow_le_of_dyadicUp (n:=759877) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 2=>exact pow_le_of_dyadicUp (n:=780575) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 3=>exact pow_le_of_dyadicUp (n:=820935) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 4=>exact pow_le_of_dyadicUp (n:=615043) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 5=>exact pow_le_of_dyadicUp (n:=972909) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 6=>exact pow_le_of_dyadicUp (n:=601478) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 7=>exact pow_le_of_dyadicUp (n:=952) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 8=>exact pow_le_of_dyadicUp (n:=794397) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 9=>exact pow_le_of_dyadicUp (n:=1604564) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 10=>exact pow_le_of_dyadicUp (n:=2114655) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 11=>exact pow_le_of_dyadicUp (n:=1984664) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 12=>exact pow_le_of_dyadicUp (n:=1140) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 13=>exact pow_le_of_dyadicUp (n:=952) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 14=>exact pow_le_of_dyadicUp (n:=1140) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | 15=>exact pow_le_of_dyadicUp (n:=814143) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
+ | _ + 16=>omega
+theorem a156U_one : ∀ j,j ≤ REJ_CAP + 1→ (1 : Rat) ≤ a156U j
+ | 0,_=>by decide +kernel
+ | 1,_=>by decide +kernel
+ | 2,_=>by decide +kernel
+ | 3,_=>by decide +kernel
+ | 4,_=>by decide +kernel
+ | 5,_=>by decide +kernel
+ | 6,_=>by decide +kernel
+ | 7,_=>by decide +kernel
+ | 8,_=>by decide +kernel
+ | 9,_=>by decide +kernel
+ | 10,_=>by decide +kernel
+ | 11,_=>by decide +kernel
+ | 12,_=>by decide +kernel
+ | 13,_=>by decide +kernel
+ | 14,_=>by decide +kernel
+ | 15,_=>by decide +kernel
+ | 16,_=>by decide +kernel
+ | 17,_=>by decide +kernel
+ | 18,_=>by decide +kernel
+ | 19,_=>by decide +kernel
+ | 20,_=>by decide +kernel
+ | 21,_=>by decide +kernel
+ | 22,_=>by decide +kernel
+ | 23,_=>by decide +kernel
+ | 24,_=>by decide +kernel
+ | 25,_=>by decide +kernel
+ | 26,_=>by decide +kernel
+ | _ + 27,h=>by dsimp only [REJ_CAP] at h; omega
+theorem a156U_step : ∀ j,j ≤ REJ_CAP→
+  a156ZR * ((1 - alpha) * a156U j +
+   alpha * ((j : Rat) * ((6 : Rat) / (Z3 : Rat)) * a156U j +
+    a156Affine 4 * (a156Affine 0 + a156Affine 1 * a156U (j + 1)) +
+    (j : Rat) * ((6 : Rat) / (Z3 : Rat)) * ((6 : Rat) / ((512 * Z1 : Nat) : Rat)) *
+     a156RowBound 15 * (a156Affine 2 + a156Affine 3 * a156U (j + 1)))) ≤ a156U j
+ | 0,_=>by unfold alpha; decide +kernel
+ | 1,_=>by unfold alpha; decide +kernel
+ | 2,_=>by unfold alpha; decide +kernel
+ | 3,_=>by unfold alpha; decide +kernel
+ | 4,_=>by unfold alpha; decide +kernel
+ | 5,_=>by unfold alpha; decide +kernel
+ | 6,_=>by unfold alpha; decide +kernel
+ | 7,_=>by unfold alpha; decide +kernel
+ | 8,_=>by unfold alpha; decide +kernel
+ | 9,_=>by unfold alpha; decide +kernel
+ | 10,_=>by unfold alpha; decide +kernel
+ | 11,_=>by unfold alpha; decide +kernel
+ | 12,_=>by unfold alpha; decide +kernel
+ | 13,_=>by unfold alpha; decide +kernel
+ | 14,_=>by unfold alpha; decide +kernel
+ | 15,_=>by unfold alpha; decide +kernel
+ | 16,_=>by unfold alpha; decide +kernel
+ | 17,_=>by unfold alpha; decide +kernel
+ | 18,_=>by unfold alpha; decide +kernel
+ | 19,_=>by unfold alpha; decide +kernel
+ | 20,_=>by unfold alpha; decide +kernel
+ | 21,_=>by unfold alpha; decide +kernel
+ | 22,_=>by unfold alpha; decide +kernel
+ | 23,_=>by unfold alpha; decide +kernel
+ | 24,_=>by unfold alpha; decide +kernel
+ | 25,_=>by unfold alpha; decide +kernel
+ | _ + 26,h=>by dsimp only [REJ_CAP] at h; omega
+def a156Sheet : SignerSheet where
+ z:=zSignHi
+ ZR:=a156ZR
+ rowBlocks:=a156RowBlocks
+ rowBound:=a156RowBound
+ Sr:=a156Sr
+ pL:=a156pL
+ k:=a156Affine
+ rejCap:=REJ_CAP
+ U:=a156U
+ sibC:=a156SibC
+ lvsC:=a156LvsC
+ opC:=a156OpC
+ rdC:=a156RdC
+ ftsSearchExp:=a156FtsSearchExp
+ ftsHardPre:=a156FtsHardPre
+ treeSearchExp:=a156TreeSearchExp
+ treeHardPre:=a156TreeHardPre
+ hz1:=zSignHi_ge_one
+ hzZR:=zSignHi_le_ZR
+ hrow:=a156Row_le
+ hSr_one:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156Sr]; decide +kernel | 1=>dsimp only [a156Sr]; decide +kernel | 2=>dsimp only [a156Sr]; decide +kernel | 3=>dsimp only [a156Sr]; decide +kernel | _ + 4=>omega
+ hpL_nn:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156pL]; decide +kernel | 1=>dsimp only [a156pL]; decide +kernel | 2=>dsimp only [a156pL]; decide +kernel | 3=>dsimp only [a156pL]; decide +kernel | _ + 4=>omega
+ hk_nn:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156Affine]; decide +kernel | 1=>dsimp only [a156Affine]; decide +kernel | 2=>dsimp only [a156Affine]; decide +kernel | 3=>dsimp only [a156Affine]; decide +kernel | 4=>dsimp only [a156Affine]; decide +kernel | _ + 5=>omega
+ h_opC:=by decide
+ h_sib:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156SibC,a156RowBlocks]; decide | 1=>dsimp only [a156SibC,a156RowBlocks]; decide | 2=>dsimp only [a156SibC,a156RowBlocks]; decide | _ + 3=>omega
+ h_fts_fresh:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156RdC,a156FtsSearchExp,a156RowBlocks]; decide | 1=>dsimp only [a156RdC,a156FtsSearchExp,a156RowBlocks]; decide | 2=>dsimp only [a156RdC,a156FtsSearchExp,a156RowBlocks]; decide | _ + 3=>omega
+ h_fts_rd_old:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156RdC,a156RowBlocks]; decide | 1=>dsimp only [a156RdC,a156RowBlocks]; decide | 2=>dsimp only [a156RdC,a156RowBlocks]; decide | _ + 3=>omega
+ h_fts_hard:=by decide
+ h_tree_fresh:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156SibC,a156LvsC,a156TreeSearchExp,a156RowBlocks]; decide | 1=>dsimp only [a156SibC,a156LvsC,a156TreeSearchExp,a156RowBlocks]; decide | 2=>dsimp only [a156SibC,a156LvsC,a156TreeSearchExp,a156RowBlocks]; decide | _ + 3=>omega
+ h_tree_hard:=fun ⟨i,hi⟩=>by match i with | 0=>dsimp only [a156SibC,a156LvsC,a156TreeHardPre,a156RowBlocks]; decide | 1=>dsimp only [a156SibC,a156LvsC,a156TreeHardPre,a156RowBlocks]; decide | 2=>dsimp only [a156SibC,a156LvsC,a156TreeHardPre,a156RowBlocks]; decide | _ + 3=>omega
+ hk0:=by decide +kernel
+ hk1:=by decide +kernel
+ hk2:=by decide +kernel
+ hk3:=by decide +kernel
+ hk4:=by decide +kernel
+ hU_one:=a156U_one
+ hU_step:=a156U_step
+theorem a156_moment_le :
+  a156Sheet.rowBound 0 * a156Sheet.ZR * a156Sheet.U 0 ≤ (TARGET_MGF : Rat):=by
+ decide +kernel
+def oneBlock (x : Nat) : Query:=⟨0,BitVec.ofNat 512 x⟩
+def saltOfAns (a : Answer) : BitVec 97 := a.extractLsb' 0 97
+def saltStep (r : BitVec 97) (i : Nat) : BitVec 97:=r + BitVec.ofNat 97 i
+def wireSecretMsg (k : BitVec 128) (m : BitVec 256) : Query :=
+ oneBlock (2 + k.toNat * 2 ^ 64 + m.toNat * 2 ^ 192)
+def wireHashMsg (r : BitVec 97) (m : BitVec 256) : Query :=
+ oneBlock (3 + r.toNat * 2 ^ 64 + m.toNat * 2 ^ 192)
+def posWord (p : Position) : Nat :=
+ p.f0.val + p.f1.val * 2 ^ 9 + p.f2.val * 2 ^ 19 + p.f3.val * 2 ^ 28
+def leafAtPos (p : Position) (l : Fin 4) : Nat :=
+ match l.val with
+ | 0=>p.f0.val
+ | 1=>p.f1.val
+ | 2=>p.f2.val
+ | _=>p.f3.val
+def treeAtPos (p : Position) (l : Fin 4) : Nat :=
+ match l.val with
+ | 0=>p.f1.val + 1024 * p.f2.val + 524288 * p.f3.val
+ | 1=>p.f2.val + 512 * p.f3.val
+ | 2=>p.f3.val
+ | _=>0
+def qTag (q : Query) : Nat:=q.2.toNat % 256
+def qKind (q : Query) : Nat:=(q.2.toNat / 2 ^ 8) % 16
+def qLayer (q : Query) : Nat:=(q.2.toNat / 2 ^ 12) % 16
+def qWotsLeaf (q : Query) : Nat:=(q.2.toNat / 2 ^ 12) % 4096
+def qTree (q : Query) : Nat:=(q.2.toNat / 2 ^ 64) % 2 ^ 64
+private theorem wireSecretMsg_val (k : BitVec 128) (m : BitVec 256) :
+  (wireSecretMsg k m).2.toNat=2 + k.toNat * 2 ^ 64 + m.toNat * 2 ^ 192:=by
+ change (BitVec.ofNat 512 _).toNat=_
+ rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt]
+ have hk:=k.isLt; have hm:=m.isLt; omega
+private theorem wireHashMsg_val (r : BitVec 97) (m : BitVec 256) :
+  (wireHashMsg r m).2.toNat=3 + r.toNat * 2 ^ 64 + m.toNat * 2 ^ 192:=by
+ change (BitVec.ofNat 512 _).toNat=_
+ rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt]
+ have hr:=r.isLt; have hm:=m.isLt; omega
+private theorem wireSecretMsg_tag (k : BitVec 128) (m : BitVec 256) :
+  qTag (wireSecretMsg k m)=2:=by
+ unfold qTag; rw [wireSecretMsg_val]; omega
+private theorem wireHashMsg_tag (r : BitVec 97) (m : BitVec 256) :
+  qTag (wireHashMsg r m)=3:=by
+ unfold qTag; rw [wireHashMsg_val]; omega
+private theorem saltStep_inj (r : BitVec 97) {i j : Nat} (hi : i < FUEL_LIMIT) (hj : j < FUEL_LIMIT)
+    (e : saltStep r i=saltStep r j) : i=j:=by
+  unfold saltStep at e
+  have h:=(BitVec.add_right_inj r).mp e
+  have k:=congrArg BitVec.toNat h
+  rw [BitVec.toNat_ofNat,BitVec.toNat_ofNat] at k
+  dsimp only [FUEL_LIMIT] at hi hj
+  omega
+def a156QueryLayout (k : BitVec 128) (m : BitVec 256) : QueryLayout where
+ M_FTS:=FUEL_LIMIT
+ saltQ:=wireSecretMsg k m
+ msgQ:=fun salt s=>wireHashMsg (saltStep (saltOfAns salt) s) m
+ isPlain:=fun q=>qTag q=1∨(qTag q=0∧qKind q < 3)
+ isTopQ:=fun q=>qTag q=0∧qKind q=3∧qLayer q=3
+ isFQ:=fun p q=>qTag q=0∧qKind q=4∧qTree q=posWord p
+ isTQ:=fun l p q=>qTag q=0∧qKind q=3∧qLayer q=l.val∧qTree q=treeAtPos p ⟨l.val,by omega⟩
+ isCov:=fun l p q=>qTag q=4∧qKind q=l.val∧qWotsLeaf q=leafAtPos p l∧qTree q=treeAtPos p l
+ saltQ_block:=rfl
+ msgQ_block:=fun _ _=>rfl
+ msgQ_inj := fun salt s s' hs hs' eq => by
+  have hv:=congrArg (fun q : Query=>q.2.toNat) eq
+  rw [wireHashMsg_val,wireHashMsg_val] at hv
+  have hr1:=(saltStep (saltOfAns salt) s).isLt
+  have hr2:=(saltStep (saltOfAns salt) s').isLt
+  have heq : saltStep (saltOfAns salt) s = saltStep (saltOfAns salt) s' :=
+   BitVec.eq_of_toNat_eq (by omega)
+  exact saltStep_inj (saltOfAns salt) hs hs' heq
+ msg_ne_salt:=fun salt s eq=>by
+  have ht:=congrArg qTag eq
+  rw [wireHashMsg_tag,wireSecretMsg_tag] at ht; omega
+ plain_ne_salt:=fun q h eq=>by
+  subst eq; have:=wireSecretMsg_tag k m; rcases h with h | ⟨h,_⟩ <;> omega
+ top_ne_salt:=fun q h eq=>by
+  subst eq; have:=wireSecretMsg_tag k m; omega
+ fq_ne_salt:=fun p q h eq=>by
+  subst eq; have:=wireSecretMsg_tag k m; omega
+ tq_ne_salt:=fun l p q h eq=>by
+  subst eq; have:=wireSecretMsg_tag k m; omega
+ cov_ne_salt:=fun l p q h eq=>by
+  subst eq; have:=wireSecretMsg_tag k m; omega
+ plain_ne_msg:=fun salt s q h eq=>by
+  subst eq; have:=wireHashMsg_tag (saltStep (saltOfAns salt) s) m; rcases h with h | ⟨h,_⟩ <;> omega
+ top_ne_msg:=fun salt s q h eq=>by
+  subst eq; have:=wireHashMsg_tag (saltStep (saltOfAns salt) s) m; omega
+ fq_ne_msg:=fun salt s p q h eq=>by
+  subst eq; have:=wireHashMsg_tag (saltStep (saltOfAns salt) s) m; omega
+ tq_ne_msg:=fun salt s l p q h eq=>by
+  subst eq; have:=wireHashMsg_tag (saltStep (saltOfAns salt) s) m; omega
+ cov_ne_msg:=fun salt s l p q h eq=>by
+  subst eq; have:=wireHashMsg_tag (saltStep (saltOfAns salt) s) m; omega
+ plain_not_top:=fun q h1 h2=>by rcases h1 with h1 | ⟨h1,h1'⟩ <;> omega
+ plain_not_fq:=fun p q h1 h2=>by rcases h1 with h1 | ⟨h1,h1'⟩ <;> omega
+ plain_not_tq:=fun l p q h1 h2=>by rcases h1 with h1 | ⟨h1,h1'⟩ <;> omega
+ plain_not_cov:=fun l p q h1 h2=>by rcases h1 with h1 | ⟨h1,h1'⟩ <;> omega
+ top_not_fq:=fun p q h1 h2=>by omega
+ top_not_tq:=fun l p q h1 h2=>by have:=l.isLt; omega
+ top_not_cov:=fun l p q h1 h2=>by omega
+ fq_not_tq := fun l p p' q h1 h2 => by omega
+ fq_not_cov := fun l p p' q h1 h2 => by omega
+ tq_not_cov := fun l l' p p' q h1 h2 => by omega
+ cov_same_layer := fun l l' p p' q h1 h2 => Fin.ext (by omega)
+ cov_same_up := fun ⟨l, hl⟩ p p' q h1 h2 => by
+  have hlf : leafAtPos p ⟨l, hl⟩ = leafAtPos p' ⟨l, hl⟩ := by omega
+  have htr : treeAtPos p ⟨l, hl⟩ = treeAtPos p' ⟨l, hl⟩ := by omega
+  have a0:=p.f0.isLt; have a1:=p.f1.isLt; have a2:=p.f2.isLt; have a3:=p.f3.isLt
+  have b0:=p'.f0.isLt; have b1:=p'.f1.isLt; have b2:=p'.f2.isLt; have b3:=p'.f3.isLt
+  match l with
+  | 0 =>
+   simp only [treeAtPos] at htr
+   exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun _=>Fin.ext (by omega)⟩
+  | 1 =>
+   simp only [leafAtPos,treeAtPos] at hlf htr
+   exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun _=>Fin.ext (by omega)⟩
+  | 2 =>
+   simp only [leafAtPos,treeAtPos] at hlf htr
+   exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun h=>by dsimp only at h; omega⟩
+  | 3 =>
+   simp only [leafAtPos] at hlf
+   exact ⟨Fin.ext (by omega),fun h=>by dsimp only at h; omega,fun h=>by dsimp only at h; omega⟩
+  | _ + 4=>omega
+ tq_same_layer := fun l l' p p' q h1 h2 => Fin.ext (by omega)
+ tq_same_tree := fun ⟨l, hl⟩ p p' q h1 h2 => by
+  have a1:=p.f1.isLt; have a2:=p.f2.isLt; have a3:=p.f3.isLt
+  have b1:=p'.f1.isLt; have b2:=p'.f2.isLt; have b3:=p'.f3.isLt
+  match l with
+  | 0 =>
+   have htr : treeAtPos p ⟨0, by decide⟩ = treeAtPos p' ⟨0, by decide⟩ := h1.2.2.2.symm.trans h2.2.2.2
+   simp only [treeAtPos] at htr
+   exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun _=>Fin.ext (by omega)⟩
+  | 1 =>
+   have htr : treeAtPos p ⟨1, by decide⟩ = treeAtPos p' ⟨1, by decide⟩ := h1.2.2.2.symm.trans h2.2.2.2
+   simp only [treeAtPos] at htr
+   exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun h=>by dsimp only at h; omega⟩
+  | 2 =>
+   have htr : treeAtPos p ⟨2, by decide⟩ = treeAtPos p' ⟨2, by decide⟩ := h1.2.2.2.symm.trans h2.2.2.2
+   simp only [treeAtPos] at htr
+   exact ⟨Fin.ext (by omega),fun h=>by dsimp only at h; omega,fun h=>by dsimp only at h; omega⟩
+  | _ + 3=>omega
+ fq_same_pos := fun p p' q h1 h2 => by
+  have hw : posWord p = posWord p' := by omega
+  unfold posWord at hw
+  have a0:=p.f0.isLt; have a1:=p.f1.isLt; have a2:=p.f2.isLt; have a3:=p.f3.isLt
+  have b0:=p'.f0.isLt; have b1:=p'.f1.isLt; have b2:=p'.f2.isLt; have b3:=p'.f3.isLt
+  exact ⟨Fin.ext (by omega),Fin.ext (by omega),Fin.ext (by omega)⟩
+end A156.P2
+end
+end
+section
+noncomputable section
+namespace A156.Sums
+open A156.Frequency A156.Counts
+open scoped Classical
+variable {A B : Type}
+def sum (xs : List A) (f : A→ Nat):=(xs.map f).sum
+theorem zero (xs : List A) : sum xs (fun _ ↦ 0)=0:=by
+ induction xs <;> simp_all [sum]
+theorem le (xs : List A) (f g : A→ Nat) (h : ∀ x ∈ xs,f x ≤ g x) :
+  sum xs f ≤ sum xs g:=by
+ induction xs with
+ | nil=>exact Nat.le_refl _
+ | cons a xs ih =>
+  obtain ⟨head,tail⟩:=List.forall_mem_cons.mp h
+  exact Nat.add_le_add head (ih tail)
+theorem add (xs : List A) (f g : A→ Nat) :
+  sum xs (fun x ↦ f x + g x)=sum xs f + sum xs g:=by
+ induction xs with
+ | nil=>rfl
+ | cons a xs ih =>
+  simp only [sum,List.map_cons,List.sum_cons] at *
+  rw [ih]; ac_rfl
+theorem times (xs : List A) (k : Nat) (f : A→ Nat) :
+  k * sum xs f=sum xs (fun x ↦ k * f x):=by
+ induction xs with
+ | nil=>simp [sum]
+ | cons a xs ih =>
+  simp only [sum,List.map_cons,List.sum_cons] at *
+  rw [Nat.mul_add,ih]
+theorem timesR (xs : List A) (k : Nat) (f : A→ Nat) :
+  sum xs f * k=sum xs (fun x ↦ f x * k):=by
+ rw [Nat.mul_comm,times]
+ exact congrArg (sum xs) (funext fun _ ↦ Nat.mul_comm ..)
+theorem exch (xs : List A) (ys : List B) (f : A→ B→ Nat) :
+  sum xs (fun x ↦ sum ys (f x))=sum ys (fun y ↦ sum xs (fun x ↦ f x y)):=by
+ induction xs with
+ | nil=>exact (zero ys).symm
+ | cons x xs ih =>
+  change sum ys (f x) + sum xs (fun x ↦ sum ys (f x)) =
+   sum ys (fun y ↦ f x y + sum xs (fun x ↦ f x y))
+  rw [add,ih]
+theorem ind (xs : List A) (p : A→ Prop) :
+  sum xs (fun x ↦ if p x then 1 else 0)=mass xs p:=by
+ induction xs with
+ | nil=>rfl
+ | cons x xs ih =>
+  simp only [mass,List.countP_cons,sum,List.map_cons,List.sum_cons] at *
+  rw [ih,Nat.add_comm]
+  by_cases h : p x <;> simp [h]
+theorem any (xs : List A) (ys : List B) (p : B→ A→ Prop) :
+  mass xs (fun x ↦ ∃ y ∈ ys,p y x) ≤ sum ys (fun y ↦ mass xs (p y)):=by
+ induction ys with
+ | nil=>simp [mass,sum]
+ | cons y ys ih =>
+  have eq : mass xs (fun x ↦ ∃ i ∈ y::ys,p i x) =
+    mass xs (fun x ↦ p y x ∨ ∃ i ∈ ys,p i x):=by
+   apply mass_congr
+   intro x
+   simp
+  rw [eq]
+  exact Nat.le_trans (union _ _) (Nat.add_le_add_left ih _)
+theorem total_by (xs : List A) (tag : A→ B) (f : A→ Nat)
+   (bs : List B) (nd : bs.Nodup) (all : ∀ x ∈ xs,tag x ∈ bs) :
+   sum xs f=sum bs (fun j ↦ sum xs (fun x ↦ if tag x=j then f x else 0)):=by
+ rw [exch]
+ unfold sum
+ apply congrArg List.sum
+ apply List.map_congr_left
+ intro x hx
+ have h (ys : List B) (n : ys.Nodup) :
+     sum ys (fun j ↦ if tag x=j then f x else 0)=if tag x ∈ ys then f x else 0:=by
+   induction ys with
+   | nil=>simp [sum]
+   | cons j ys ih =>
+     obtain ⟨no,rest⟩:=List.nodup_cons.mp n
+     change (if tag x=j then f x else 0) + sum ys _=_
+     rw [ih rest]
+     by_cases eq : tag x=j
+     · simp [eq,no]
+     · simp [eq]
+ exact ((h bs nd).trans (if_pos (all x hx))).symm
+theorem accumulate (xs : List A) (tag : A→ B) (p : A→ Prop) (f : B→ Nat) (d : Nat)
+  (each : ∀ j,d * mass xs (fun x ↦ tag x=j∧p x) ≤ f j * mass xs (fun x ↦ tag x=j)) :
+  d * mass xs p ≤ sum xs (fun x ↦ f (tag x)):=by
+ obtain ⟨bs,nd,h⟩:=names (xs.map tag)
+ have all (x : A) (hx : x ∈ xs) : tag x ∈ bs:=h _ (List.mem_map.mpr ⟨x,hx,rfl⟩)
+ rw [← ind xs p,total_by xs tag _ bs nd all,total_by xs tag (fun x ↦ f (tag x)) bs nd all,times]
+ apply le
+ intro j _
+ let r:=fun x ↦ tag x=j∧p x
+ have a : (fun x ↦ if tag x=j then (if p x then 1 else 0) else 0) =
+   (fun x ↦ if r x then 1 else 0):=by
+  funext x
+  by_cases e : tag x=j <;> simp [r,e]
+ have b : (fun x ↦ if tag x=j then f (tag x) else 0) =
+   (fun x ↦ f j * (if tag x=j then 1 else 0)):=by
+  funext x
+  by_cases e : tag x=j <;> simp [e]
+ rw [a,b,← times,ind]
+ apply Nat.le_trans _ (each j)
+ apply Nat.mul_le_mul_left
+ rw [← ind]
+ apply le
+ intro x _
+ by_cases e : tag x=j∧p x <;> simp [r,e]
+end A156.Sums
+end
+end
+section
+namespace A156.Detach
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace
+variable {A M : Type} {ok : Query→ Prop}
+theorem read_series (f : Nat→ Job A) (n i : Nat)
+  (safe : ∀ x,Reads ok (f x)) : Reads ok (series f n i):=by
+ induction n generalizing i with
+ | zero=>rw [series]; exact read_done _
+ | succ n ih =>
+  rw [series]
+  exact read_link (safe i) (fun _=>read_link (ih (i+1)) (fun _=>read_done _))
+theorem read_chain (mk : Nat→ Node→ Query) (n i : Nat) (x : Node)
+  (safe : ∀ d a,ok (mk d a)) : Reads ok (chain mk n i x):=by
+ induction n generalizing i x with
+ | zero=>rw [chain]; exact read_done _
+ | succ n ih =>
+  rw [chain]
+  exact read_ask _ _ (safe i x) (fun _=>ih (i+1) _)
+theorem leaf_core (v lf : Nat) : Reads Core (topLeaf v lf):=by
+ unfold topLeaf
+ refine read_link (read_series _ _ _ ?_) ?_
+ · intro j
+   exact read_chain _ _ _ _ (fun _ _=>circuit_core ..)
+ intro xs
+ refine read_link (read_series _ _ _ ?_) ?_
+ · intro j
+   exact read_chain _ _ _ _ (fun _ _=>circuit_core ..)
+ intro ms
+ refine read_link (read_series _ _ _ ?_) ?_
+ · intro j
+   exact read_chain _ _ _ _ (fun _ _=>circuit_core ..)
+ exact fun _=>read_ask _ _ (circuit_core ..) (fun _=>read_done _)
+theorem top_core (k : Key) : Reads Core (topRows k):=by
+ unfold topRows
+ refine read_link (read_series _ _ _ ?_) (fun _=>read_done _)
+ intro g
+ unfold topGroup
+ refine read_link (read_series _ _ _ ?_) ?_
+ · intro j
+   exact read_ask _ _ (group_core ..) (fun _=>read_done _)
+ exact fun _=>read_series _ _ _ (fun _=>leaf_core _ _)
+variable (s : Signer M)
+attribute [local irreducible] topRows scan attempt search
+def Matcher (s : Signer M) (k : Key) (ok : Query→ Prop) : Prop :=
+ ∀ h x,x ∈ (play h (s.chooseTop (play h (topRows k)).2)).1.map Prod.fst→ ok x
+theorem matcher_of {k : Key} (safe : ∀ rows,Reads ok (s.chooseTop rows)) :
+    Matcher s k ok:=fun h x mem=>safe _ h x mem
+theorem table_log (k : Key) (h : World) :
+  (play h (table s k)).1=(play h (topRows k)).1 ++
+   (play h (s.chooseTop (play h (topRows k)).2)).1:=by
+ simp only [table,choose,play_link,play,List.append_nil]
+theorem table_iff (k : Key) (incl : ∀ x,Core x→ ok x) :
+   Reads ok (table s k) ↔ Matcher s k ok:=by
+ constructor
+ · intro all h x mem
+   apply all h x
+   rw [table_log,List.map_append,List.mem_append]
+   exact .inr mem
+ · intro matcher h x mem
+   rw [table_log,List.map_append,List.mem_append] at mem
+   exact mem.elim (fun a=>incl x (top_core k h x a)) (matcher h x)
+end A156.Detach
+end
+section
+noncomputable section
+namespace A156.P2.Wire
+open A156.Trace A156.Frequency A156.Window A156.Paid A156.Sampling A156.Finite
+open A156.Flow A156.Detach A156.P2
+open scoped Classical
+theorem qTag_eq_detach_tag (q : Query) : qTag q=Detach.tag q:=rfl
+theorem secretMsg_block (k : Key) (m : Message) : (secretMsg k m).1=0:=rfl
+theorem hashMsg_block (r : Salt) (m : Message) : (hashMsg r m).1=0:=rfl
+theorem rootKey_block (p : Pair) : (rootKey p).1=0:=rfl
+theorem wotsKey_block (p : Position) (l : Layer) (pair : Pair) : (wotsKey p l pair).1=0:=rfl
+theorem circuit_block_of_ne_two {k : Nat} (hk : k ≠ 2) (l t i j s : Nat) (ns : List Node) :
+    (circuit k l t i j s ns).1=0:=by
+  rw [circuit_length,if_neg hk]
+private theorem hdr_lt (tag kind layer i j step mask : Nat) :
+  hdr tag kind layer i j step mask < 2 ^ 64:=by
+ unfold hdr
+ omega
+private theorem hi_pair_lt (pair : Pair) : hi [pair.1,pair.2] < 4:=by
+ simp only [hi]
+ have h1 : pair.1.toNat < 2 ^ 129:=pair.1.isLt
+ have h2 : pair.2.toNat < 2 ^ 129:=pair.2.isLt
+ omega
+theorem leafAt_lt (p : Position) (l : Layer) : leafAt p l < 992:=by
+ rcases l with ⟨l,hl⟩
+ have h0:=p.f0.isLt; have h1:=p.f1.isLt; have h2:=p.f2.isLt; have h3:=p.f3.isLt
+ match l with
+ | 0=>change p.f0.val < 992; omega
+ | 1=>change p.f1.val < 992; omega
+ | 2=>change p.f2.val < 992; omega
+ | 3=>change p.f3.val < 992; omega
+ | _ + 4=>omega
+theorem treeAt_lt (p : Position) (l : Layer) : treeAt p l < 2 ^ 30:=by
+ rcases l with ⟨l,hl⟩
+ have h1:=p.f1.isLt; have h2:=p.f2.isLt; have h3:=p.f3.isLt
+ match l with
+ | 0=>change p.f1.val + 1024 * p.f2.val + 524288 * p.f3.val < 2 ^ 30; omega
+ | 1=>change p.f2.val + 512 * p.f3.val < 2 ^ 30; omega
+ | 2=>change p.f3.val < 2 ^ 30; omega
+ | 3=>change 0 < 2 ^ 30; omega
+ | _ + 4=>omega
+theorem positionWord_lt (p : Position) : positionWord p < 2 ^ 40:=by
+ unfold positionWord
+ have h0:=p.f0.isLt; have h1:=p.f1.isLt; have h2:=p.f2.isLt; have h3:=p.f3.isLt
+ omega
+private theorem mod_div_of_mod_pow {x a b c : Nat} (h : a * b ∣ c) :
+    (x % c / a) % b=(x / a) % b:=by
+  rcases h with ⟨k,rfl⟩
+  have h1 : x=(a * b * k) * (x / (a * b * k)) + x % (a * b * k):=(Nat.div_add_mod x _).symm
+  by_cases ha : a=0
+  · subst ha; simp
+  have hpos : 0 < a:=Nat.pos_of_ne_zero ha
+  have hd : x / a=(b * k) * (x / (a * b * k)) + (x % (a * b * k)) / a:=by
+    conv=>lhs; rw [h1]
+    have heq : (a * b * k) * (x / (a * b * k))=a * ((b * k) * (x / (a * b * k))):=by
+      simp [Nat.mul_assoc]
+    rw [heq,Nat.mul_add_div hpos]
+  rw [hd]
+  have hmul : (b * k) * (x / (a * b * k))=b * (k * (x / (a * b * k))):=by
+    simp [Nat.mul_assoc]
+  rw [hmul,Nat.mul_add_mod]
+private theorem pow2_dvd_pow2 {m n : Nat} (h : m ≤ n) : 2 ^ m ∣ 2 ^ n :=
+  ⟨2 ^ (n - m), by rw [← Nat.pow_add, Nat.add_sub_cancel' h]⟩
+private theorem bitVec_ofNat_mod_pow2 {w m x : Nat} (h : m ≤ w) :
+    (BitVec.ofNat w x).toNat % 2 ^ m=x % 2 ^ m:=by
+  rw [BitVec.toNat_ofNat]
+  exact Nat.mod_mod_of_dvd x (pow2_dvd_pow2 h)
+private theorem circuit_toNat_mod128 (k l t i j s : Nat) (ns : List Node) :
+   (circuit k l t i j s ns).2.toNat % 2 ^ 128 =
+     hdr 0 k l i j s (hi ns) + t % 2 ^ 64 * 2 ^ 64:=by
+ have hhdr : hdr 0 k l i j s (hi ns) < 2 ^ 64:=hdr_lt ..
+ have ht : t % 2 ^ 64 < 2 ^ 64:=Nat.mod_lt _ (by decide)
+ dsimp only [circuit]
+ by_cases hk : k=2
+ · rw [if_pos hk]
+   change (BitVec.ofNat 1024 _).toNat % 2 ^ 128=_
+   rw [bitVec_ofNat_mod_pow2 (by decide),Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt (by omega)]
+ · rw [if_neg hk]
+   change (BitVec.ofNat 512 _).toNat % 2 ^ 128=_
+   rw [bitVec_ofNat_mod_pow2 (by decide),Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt (by omega)]
+theorem circuit_qTag (k l t i j s : Nat) (ns : List Node) :
+  qTag (circuit k l t i j s ns)=0:=circuit_tag k l t i j s ns
+theorem circuit_qKind (k l t i j s : Nat) (ns : List Node) :
+  qKind (circuit k l t i j s ns)=k % 16:=by
+ unfold qKind
+ rw [← mod_div_of_mod_pow (c:=2 ^ 128) ⟨2 ^ 116,by decide⟩,circuit_toNat_mod128]
+ unfold hdr
+ omega
+theorem circuit_qLayer (k l t i j s : Nat) (ns : List Node) :
+  qLayer (circuit k l t i j s ns)=l % 16:=by
+ unfold qLayer
+ rw [← mod_div_of_mod_pow (c:=2 ^ 128) ⟨2 ^ 112,by decide⟩,circuit_toNat_mod128]
+ unfold hdr
+ omega
+theorem circuit_qTree (k l t i j s : Nat) (ns : List Node) :
+  qTree (circuit k l t i j s ns)=t % 2 ^ 64:=by
+ unfold qTree
+ rw [← mod_div_of_mod_pow (c:=2 ^ 128) ⟨1,by decide⟩,circuit_toNat_mod128]
+ have hhdr : hdr 0 k l i j s (hi ns) < 2 ^ 64:=hdr_lt ..
+ have ht : t % 2 ^ 64 < 2 ^ 64:=Nat.mod_lt _ (by decide)
+ omega
+private theorem wotsKey_toNat_mod128 (p : Position) (l : Layer) (pair : Pair) :
+  (wotsKey p l pair).2.toNat % 2 ^ 128 =
+   4 + l.val * 2 ^ 8 + leafAt p l * 2 ^ 12 + hi [pair.1,pair.2] * 2 ^ 48 +
+    treeAt p l * 2 ^ 64:=by
+ have hl : l.val < 4:=l.isLt
+ have hlf : leafAt p l < 992:=leafAt_lt p l
+ have hhi : hi [pair.1,pair.2] < 4:=hi_pair_lt pair
+ have htr : treeAt p l < 2 ^ 30:=treeAt_lt p l
+ change (BitVec.ofNat 512 _).toNat % 2 ^ 128=_
+ rw [bitVec_ofNat_mod_pow2 (by decide),Nat.add_mul_mod_self_right,Nat.mod_eq_of_lt (by omega)]
+theorem wotsKey_qTag (p : Position) (l : Layer) (pair : Pair) :
+  qTag (wotsKey p l pair)=4:=wots_tag p l pair
+theorem wotsKey_qKind (p : Position) (l : Layer) (pair : Pair) :
+  qKind (wotsKey p l pair)=l.val:=by
+ unfold qKind
+ rw [← mod_div_of_mod_pow (c:=2 ^ 128) ⟨2 ^ 116,by decide⟩,wotsKey_toNat_mod128]
+ have hl : l.val < 4:=l.isLt
+ have hlf : leafAt p l < 992:=leafAt_lt p l
+ have hhi : hi [pair.1,pair.2] < 4:=hi_pair_lt pair
+ have htr : treeAt p l < 2 ^ 30:=treeAt_lt p l
+ omega
+theorem wotsKey_qWotsLeaf (p : Position) (l : Layer) (pair : Pair) :
+  qWotsLeaf (wotsKey p l pair)=leafAt p l:=by
+ unfold qWotsLeaf
+ rw [← mod_div_of_mod_pow (c:=2 ^ 128) ⟨2 ^ 104,by decide⟩,wotsKey_toNat_mod128]
+ have hl : l.val < 4:=l.isLt
+ have hlf : leafAt p l < 992:=leafAt_lt p l
+ have hhi : hi [pair.1,pair.2] < 4:=hi_pair_lt pair
+ have htr : treeAt p l < 2 ^ 30:=treeAt_lt p l
+ omega
+theorem wotsKey_qTree (p : Position) (l : Layer) (pair : Pair) :
+  qTree (wotsKey p l pair)=treeAt p l:=by
+ unfold qTree
+ rw [← mod_div_of_mod_pow (c:=2 ^ 128) ⟨1,by decide⟩,wotsKey_toNat_mod128]
+ have hl : l.val < 4:=l.isLt
+ have hlf : leafAt p l < 992:=leafAt_lt p l
+ have hhi : hi [pair.1,pair.2] < 4:=hi_pair_lt pair
+ have htr : treeAt p l < 2 ^ 30:=treeAt_lt p l
+ omega
+def flowQueryLayout (sk : Secret) (msg : Message) : QueryLayout where
+ M_FTS:=FUEL_LIMIT
+ saltQ:=secretMsg (prfOf sk) msg
+ msgQ:=fun salt i=>hashMsg (Flow.salt (saltOf salt) i) msg
+ isPlain:=fun q =>
+   qTag q=1 ∨
+   (qTag q=0∧(qKind q ≤ 2∨qKind q=4∨qKind q=5∨qKind q=6 ∨
+     qKind q=7∨qKind q=8∨qKind q=11∨qKind q=12))
+ isTopQ:=fun q=>qTag q=0∧qKind q=3∧qLayer q=3
+ isFQ:=fun p q =>
+   qTag q=0∧(qKind q=9∨qKind q=10)∧qTree q % 2 ^ 40=positionWord p
+ isTQ:=fun l p q =>
+   qTag q=0∧qKind q=3∧qLayer q=l.val∧qTree q=treeAt p ⟨l.val,by omega⟩
+ isCov:=fun l p q =>
+   qTag q=4∧qKind q=l.val∧qWotsLeaf q=leafAt p l∧qTree q=treeAt p l
+ saltQ_block:=rfl
+ msgQ_block:=fun _ _=>rfl
+ msgQ_inj := fun salt s s' hs hs' eq =>
+   no_repeat (saltOf salt) msg hs hs' eq
+ msg_ne_salt:=fun salt s eq =>
+   msg_prf (Flow.salt (saltOf salt) s) msg msg (prfOf sk) eq
+ plain_ne_salt:=fun q h eq=>by
+   subst eq; have:=secret_tag (prfOf sk) msg; change qTag _=2 at this
+   rcases h with h | ⟨h,_⟩ <;> omega
+ top_ne_salt:=fun q h eq=>by
+   subst eq; have:=secret_tag (prfOf sk) msg; change qTag _=2 at this; omega
+ fq_ne_salt:=fun p q h eq=>by
+   subst eq; have:=secret_tag (prfOf sk) msg; change qTag _=2 at this; omega
+ tq_ne_salt:=fun l p q h eq=>by
+   subst eq; have:=secret_tag (prfOf sk) msg; change qTag _=2 at this; omega
+ cov_ne_salt:=fun l p q h eq=>by
+   subst eq; have:=secret_tag (prfOf sk) msg; change qTag _=2 at this; omega
+ plain_ne_msg:=fun salt s q h eq=>by
+   subst eq; have:=hash_tag (Flow.salt (saltOf salt) s) msg; change qTag _=3 at this
+   rcases h with h | ⟨h,_⟩ <;> omega
+ top_ne_msg:=fun salt s q h eq=>by
+   subst eq; have:=hash_tag (Flow.salt (saltOf salt) s) msg; change qTag _=3 at this; omega
+ fq_ne_msg:=fun salt s p q h eq=>by
+   subst eq; have:=hash_tag (Flow.salt (saltOf salt) s) msg; change qTag _=3 at this; omega
+ tq_ne_msg:=fun salt s l p q h eq=>by
+   subst eq; have:=hash_tag (Flow.salt (saltOf salt) s) msg; change qTag _=3 at this; omega
+ cov_ne_msg:=fun salt s l p q h eq=>by
+   subst eq; have:=hash_tag (Flow.salt (saltOf salt) s) msg; change qTag _=3 at this; omega
+ plain_not_top:=fun q h1 h2=>by
+   rcases h1 with h1 | ⟨h1,hk⟩
+   · omega
+   · rcases hk with hk | hk | hk | hk | hk | hk | hk <;> omega
+ plain_not_fq:=fun p q h1 h2=>by
+   rcases h1 with h1 | ⟨h1,hk⟩
+   · omega
+   · rcases h2.2.1 with h9 | h10 <;>
+     · rcases hk with hk | hk | hk | hk | hk | hk | hk <;> omega
+ plain_not_tq:=fun l p q h1 h2=>by
+   rcases h1 with h1 | ⟨h1,hk⟩
+   · omega
+   · rcases hk with hk | hk | hk | hk | hk | hk | hk <;> omega
+ plain_not_cov:=fun l p q h1 h2=>by
+   rcases h1 with h1 | ⟨h1,_⟩ <;> omega
+ top_not_fq:=fun p q h1 h2=>by
+   rcases h2.2.1 with h9 | h10 <;> omega
+ top_not_tq:=fun l p q h1 h2=>by
+   have:=l.isLt; omega
+ top_not_cov:=fun l p q h1 h2=>by omega
+ fq_not_tq := fun l p p' q h1 h2 => by
+   rcases h1.2.1 with h9 | h10 <;> omega
+ fq_not_cov := fun l p p' q h1 h2 => by omega
+ tq_not_cov := fun l l' p p' q h1 h2 => by omega
+ cov_same_layer := fun l l' p p' q h1 h2 => Fin.ext (by omega)
+ cov_same_up := fun ⟨l, hl⟩ p p' q h1 h2 => by
+   have hlf : leafAt p ⟨l, hl⟩ = leafAt p' ⟨l, hl⟩ := by omega
+   have htr : treeAt p ⟨l, hl⟩ = treeAt p' ⟨l, hl⟩ := by omega
+   have a0:=p.f0.isLt; have a1:=p.f1.isLt; have a2:=p.f2.isLt; have a3:=p.f3.isLt
+   have b0:=p'.f0.isLt; have b1:=p'.f1.isLt; have b2:=p'.f2.isLt; have b3:=p'.f3.isLt
+   match l with
+   | 0 =>
+     change p.f1.val + 1024 * p.f2.val + 524288 * p.f3.val =
+       p'.f1.val + 1024 * p'.f2.val + 524288 * p'.f3.val at htr
+     exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun _=>Fin.ext (by omega)⟩
+   | 1 =>
+     change p.f1.val=p'.f1.val at hlf
+     change p.f2.val + 512 * p.f3.val=p'.f2.val + 512 * p'.f3.val at htr
+     exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun _=>Fin.ext (by omega)⟩
+   | 2 =>
+     change p.f2.val=p'.f2.val at hlf
+     change p.f3.val=p'.f3.val at htr
+     exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun h=>by dsimp only at h; omega⟩
+   | 3 =>
+     change p.f3.val=p'.f3.val at hlf
+     exact ⟨Fin.ext (by omega),fun h=>by dsimp only at h; omega,fun h=>by dsimp only at h; omega⟩
+   | _ + 4=>omega
+ tq_same_layer := fun l l' p p' q h1 h2 => Fin.ext (by omega)
+ tq_same_tree := fun ⟨l, hl⟩ p p' q h1 h2 => by
+   have a1:=p.f1.isLt; have a2:=p.f2.isLt; have a3:=p.f3.isLt
+   have b1:=p'.f1.isLt; have b2:=p'.f2.isLt; have b3:=p'.f3.isLt
+   match l with
+   | 0 =>
+     have htr : treeAt p ⟨0, by decide⟩ = treeAt p' ⟨0, by decide⟩ := h1.2.2.2.symm.trans h2.2.2.2
+     change p.f1.val + 1024 * p.f2.val + 524288 * p.f3.val =
+       p'.f1.val + 1024 * p'.f2.val + 524288 * p'.f3.val at htr
+     exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun _=>Fin.ext (by omega)⟩
+   | 1 =>
+     have htr : treeAt p ⟨1, by decide⟩ = treeAt p' ⟨1, by decide⟩ := h1.2.2.2.symm.trans h2.2.2.2
+     change p.f2.val + 512 * p.f3.val=p'.f2.val + 512 * p'.f3.val at htr
+     exact ⟨Fin.ext (by omega),fun _=>Fin.ext (by omega),fun h=>by dsimp only at h; omega⟩
+   | 2 =>
+     have htr : treeAt p ⟨2, by decide⟩ = treeAt p' ⟨2, by decide⟩ := h1.2.2.2.symm.trans h2.2.2.2
+     change p.f3.val=p'.f3.val at htr
+     exact ⟨Fin.ext (by omega),fun h=>by dsimp only at h; omega,fun h=>by dsimp only at h; omega⟩
+   | _ + 3=>omega
+ fq_same_pos := fun p p' q h1 h2 => by
+   have hw : positionWord p = positionWord p' := h1.2.2.symm.trans h2.2.2
+   unfold positionWord at hw
+   have a0:=p.f0.isLt; have a1:=p.f1.isLt; have a2:=p.f2.isLt; have a3:=p.f3.isLt
+   have b0:=p'.f0.isLt; have b1:=p'.f1.isLt; have b2:=p'.f2.isLt; have b3:=p'.f3.isLt
+   exact ⟨Fin.ext (by omega),Fin.ext (by omega),Fin.ext (by omega)⟩
+theorem wotsKey_isCov (sk : Secret) (msg : Message) (p : Position) (l : Layer) (pair : Pair) :
+  (flowQueryLayout sk msg).isCov l p (wotsKey p l pair) :=
+ ⟨wotsKey_qTag p l pair,wotsKey_qKind p l pair,wotsKey_qWotsLeaf p l pair,wotsKey_qTree p l pair⟩
+theorem groupKey_isPlain (sk : Secret) (msg : Message) (s : Key) (l t g j : Nat) :
+  (flowQueryLayout sk msg).isPlain (groupKey s l t g j) :=
+ .inl (group_tag s l t g j)
+theorem tag_one_isPlain (sk : Secret) (msg : Message) {q : Query} (h : Detach.tag q=1) :
+    (flowQueryLayout sk msg).isPlain q := .inl h
+theorem circuit_plain_kind (sk : Secret) (msg : Message) {k : Nat}
+    (hk : k ≤ 2∨k=4∨k=5∨k=6∨k=7∨k=8∨k=11∨k=12)
+    (l t i j s : Nat) (ns : List Node) :
+    (flowQueryLayout sk msg).isPlain (circuit k l t i j s ns):=by
+  refine .inr ⟨circuit_qTag k l t i j s ns,?_⟩
+  rw [circuit_qKind]
+  have hmod : k % 16=k:=Nat.mod_eq_of_lt (by omega)
+  rw [hmod]
+  exact hk
+theorem circuit_top_isTopQ (sk : Secret) (msg : Message) (t i j s : Nat) (ns : List Node) :
+  (flowQueryLayout sk msg).isTopQ (circuit 3 3 t i j s ns) :=
+ ⟨circuit_qTag ..,by rw [circuit_qKind],by rw [circuit_qLayer]⟩
+theorem circuit_tree_isTQ (sk : Secret) (msg : Message) (l : Fin 3) (p : Position)
+   (i j s : Nat) (ns : List Node) :
+   (flowQueryLayout sk msg).isTQ l p (circuit 3 l.val (treeAt p ⟨l.val,by omega⟩) i j s ns):=by
+ have hl : l.val < 3:=l.isLt
+ have htr : treeAt p ⟨l.val,by omega⟩ < 2 ^ 64:=Nat.lt_trans (treeAt_lt p _) (by decide)
+ exact ⟨circuit_qTag .., by rw [circuit_qKind], by rw [circuit_qLayer, Nat.mod_eq_of_lt (by omega)],
+   by rw [circuit_qTree,Nat.mod_eq_of_lt htr]⟩
+theorem circuit_owner_isFQ (sk : Secret) (msg : Message) {k : Nat} (hk : k=9∨k=10)
+    (p : Position) (l t i j s : Nat) (ns : List Node)
+    (ht : t % 2 ^ 40=positionWord p) :
+    (flowQueryLayout sk msg).isFQ p (circuit k l t i j s ns):=by
+  refine ⟨circuit_qTag ..,?_,?_⟩
+  · rw [circuit_qKind]
+    rcases hk with rfl | rfl <;> simp
+  · rw [circuit_qTree]
+    have hdiv : 2 ^ 40 ∣ 2 ^ 64:=⟨2 ^ 24,by decide⟩
+    rw [Nat.mod_mod_of_dvd t hdiv,ht]
+theorem balanced_fiber_of_reads {A : Type} {P : Query→ Prop} {p : Job A}
+    (hp : Reads P p) {q : Query} (hq : ¬ P q) {xs : List World} (hb : Balanced xs q)
+    (s : Seen A) :
+    Balanced (fiber p s xs) q:=by
+  refine balanced_filterP_of_swap hb _ fun g u v => ?_
+  have hfree : Fresh p g q:=fun hm=>hq (hp g q hm)
+  have hpres : play (swap q u v g) p=play g p:=put_preserves p _ rfl hfree
+  rw [hpres]
+theorem subBal_fiber_reads {L : QueryLayout} {A : Type} {plan : Job A}
+    {xs0 xs : List World} {p : Position} {c t : Nat}
+    (hreads : Reads (Mine L p c t) plan) (hs : SubBal L xs0 p c t xs) (s : Seen A) :
+    SubBal L xs0 p c t (fiber plan s xs) :=
+  fun q hb hnot=>balanced_fiber_of_reads hreads hnot (hs q hb hnot) s
+theorem topLeaf_reads_plain (sk : Secret) (msg : Message) (v lf : Nat) :
+  Reads (flowQueryLayout sk msg).isPlain (topLeaf v lf):=by
+ unfold topLeaf
+ refine read_link (read_series _ _ _ fun j=>read_chain _ _ _ _ fun _ _ =>
+  circuit_plain_kind sk msg (.inl (by decide)) ..) fun _ =>
+  read_link (read_series _ _ _ fun j=>read_chain _ _ _ _ fun _ _ =>
+   circuit_plain_kind sk msg (.inl (by decide)) ..) fun _ =>
+  read_link (read_series _ _ _ fun j=>read_chain _ _ _ _ fun _ _ =>
+   circuit_plain_kind sk msg (.inl (by decide)) ..) fun _ =>
+   read_ask _ _ (circuit_plain_kind sk msg (by decide) ..) fun _=>read_done _
+theorem topRows_reads_plain (sk : Secret) (msg : Message) (k : Key) :
+  Reads (flowQueryLayout sk msg).isPlain (topRows k):=by
+ unfold topRows
+ refine read_link (read_series _ _ _ fun g => ?_) fun _=>read_done _
+ unfold topGroup
+ refine read_link (read_series _ _ _ fun j =>
+  read_ask _ _ (groupKey_isPlain sk msg ..) fun _=>read_done _) fun _ =>
+  read_series _ _ _ fun j=>topLeaf_reads_plain sk msg (joinRaw _) (4 * g + j)
+end A156.P2.Wire
+end
+end
+section
+noncomputable section
+namespace A156.P2.Hard
+open A156.Flow A156.Trace A156.Window A156.Sampling A156.Frequency A156.Detach A156.Paid
+open A156.P2 A156.P2.Wire
+open scoped Classical
+def OneBlockBalanced (xs : List World) : Prop :=
+ ∀ q : Query,q.1=0→ Balanced xs q
+theorem oneBlockBalanced_iff (xs : List World) :
+   OneBlockBalanced xs ↔ ∀ v : BitVec 512,Balanced xs (⟨0,v⟩ : Query):=by
+ constructor
+ · intro h v; exact h ⟨0,v⟩ rfl
+ · intro h q hq
+   rcases q with ⟨n,v⟩
+   dsimp only at hq
+   subst hq
+   exact h v
+def flowQueryLayout1 (sk : Secret) (msg : Message) : QueryLayout where
+ M_FTS:=FUEL_LIMIT
+ saltQ:=secretMsg (prfOf sk) msg
+ msgQ:=fun salt i=>hashMsg (Flow.salt (saltOf salt) i) msg
+ isPlain:=(flowQueryLayout sk msg).isPlain
+ isTopQ:=fun q=>q.1=0∧(flowQueryLayout sk msg).isTopQ q
+ isFQ:=fun p q=>q.1=0∧(flowQueryLayout sk msg).isFQ p q
+ isTQ:=fun l p q=>q.1=0∧(flowQueryLayout sk msg).isTQ l p q
+ isCov:=fun l p q=>q.1=0∧(flowQueryLayout sk msg).isCov l p q
+ saltQ_block:=(flowQueryLayout sk msg).saltQ_block
+ msgQ_block:=(flowQueryLayout sk msg).msgQ_block
+ msgQ_inj:=(flowQueryLayout sk msg).msgQ_inj
+ msg_ne_salt:=(flowQueryLayout sk msg).msg_ne_salt
+ plain_ne_salt:=(flowQueryLayout sk msg).plain_ne_salt
+ top_ne_salt:=fun q h=>(flowQueryLayout sk msg).top_ne_salt q h.2
+ fq_ne_salt:=fun p q h=>(flowQueryLayout sk msg).fq_ne_salt p q h.2
+ tq_ne_salt:=fun l p q h=>(flowQueryLayout sk msg).tq_ne_salt l p q h.2
+ cov_ne_salt:=fun l p q h=>(flowQueryLayout sk msg).cov_ne_salt l p q h.2
+ plain_ne_msg:=(flowQueryLayout sk msg).plain_ne_msg
+ top_ne_msg:=fun salt s q h=>(flowQueryLayout sk msg).top_ne_msg salt s q h.2
+ fq_ne_msg:=fun salt s p q h=>(flowQueryLayout sk msg).fq_ne_msg salt s p q h.2
+ tq_ne_msg:=fun salt s l p q h=>(flowQueryLayout sk msg).tq_ne_msg salt s l p q h.2
+ cov_ne_msg:=fun salt s l p q h=>(flowQueryLayout sk msg).cov_ne_msg salt s l p q h.2
+ plain_not_top:=fun q h1 h2=>(flowQueryLayout sk msg).plain_not_top q h1 h2.2
+ plain_not_fq:=fun p q h1 h2=>(flowQueryLayout sk msg).plain_not_fq p q h1 h2.2
+ plain_not_tq:=fun l p q h1 h2=>(flowQueryLayout sk msg).plain_not_tq l p q h1 h2.2
+ plain_not_cov:=fun l p q h1 h2=>(flowQueryLayout sk msg).plain_not_cov l p q h1 h2.2
+ top_not_fq:=fun p q h1 h2=>(flowQueryLayout sk msg).top_not_fq p q h1.2 h2.2
+ top_not_tq:=fun l p q h1 h2=>(flowQueryLayout sk msg).top_not_tq l p q h1.2 h2.2
+ top_not_cov:=fun l p q h1 h2=>(flowQueryLayout sk msg).top_not_cov l p q h1.2 h2.2
+ fq_not_tq := fun p l p' q h1 h2 => (flowQueryLayout sk msg).fq_not_tq p l p' q h1.2 h2.2
+ fq_not_cov := fun p l p' q h1 h2 => (flowQueryLayout sk msg).fq_not_cov p l p' q h1.2 h2.2
+ tq_not_cov := fun l p l' p' q h1 h2 => (flowQueryLayout sk msg).tq_not_cov l p l' p' q h1.2 h2.2
+ cov_same_layer := fun l l' p p' q h1 h2 => (flowQueryLayout sk msg).cov_same_layer l l' p p' q h1.2 h2.2
+ cov_same_up := fun l p p' q h1 h2 => (flowQueryLayout sk msg).cov_same_up l p p' q h1.2 h2.2
+ tq_same_layer := fun l l' p p' q h1 h2 => (flowQueryLayout sk msg).tq_same_layer l l' p p' q h1.2 h2.2
+ tq_same_tree := fun l p p' q h1 h2 => (flowQueryLayout sk msg).tq_same_tree l p p' q h1.2 h2.2
+ fq_same_pos := fun p p' q h1 h2 => (flowQueryLayout sk msg).fq_same_pos p p' q h1.2 h2.2
+theorem wotsKey_isCov1 (sk : Secret) (msg : Message) (p : Position) (l : Layer) (pair : Pair) :
+  (flowQueryLayout1 sk msg).isCov l p (wotsKey p l pair) :=
+ ⟨wotsKey_block p l pair,wotsKey_isCov sk msg p l pair⟩
+theorem circuit_top_isTopQ1 (sk : Secret) (msg : Message) (t i j s : Nat) (ns : List Node) :
+  (flowQueryLayout1 sk msg).isTopQ (circuit 3 3 t i j s ns) :=
+ ⟨circuit_block_of_ne_two (by decide) ..,circuit_top_isTopQ sk msg t i j s ns⟩
+theorem circuit_tree_isTQ1 (sk : Secret) (msg : Message) (l : Fin 3) (p : Position)
+  (i j s : Nat) (ns : List Node) :
+  (flowQueryLayout1 sk msg).isTQ l p (circuit 3 l.val (treeAt p ⟨l.val,by omega⟩) i j s ns) :=
+ ⟨circuit_block_of_ne_two (by decide) ..,circuit_tree_isTQ sk msg l p i j s ns⟩
+theorem circuit_owner_isFQ1 (sk : Secret) (msg : Message) {k : Nat} (hk : k=9∨k=10)
+    (p : Position) (l t i j s : Nat) (ns : List Node)
+    (ht : t % 2 ^ 40=positionWord p) :
+    (flowQueryLayout1 sk msg).isFQ p (circuit k l t i j s ns) :=
+  ⟨circuit_block_of_ne_two (by rcases hk with rfl | rfl <;> decide) ..,
+    circuit_owner_isFQ sk msg hk p l t i j s ns ht⟩
+theorem topRows_reads_plain1 (sk : Secret) (msg : Message) (k : Key) :
+  Reads (flowQueryLayout1 sk msg).isPlain (topRows k) :=
+ topRows_reads_plain sk msg k
+end A156.P2.Hard
+end
+end
+section
+namespace A156.Detach
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace
+open A156.Codec (CodecValue)
+variable {A M : Type} {s : Signer M} {k : Key}
+def Fixed (p : Job A) := ∀ g h,Same g h→ (play g p).2=(play h p).2
+def FixedStatus (p : Job (Nat ⊕ CodecValue)) :=
+ ∀ g h,Same g h→ outcome (play g p).2=outcome (play h p).2
+theorem fixed_of_reads {p : Job A} (r : Reads Away p) : Fixed p :=
+  fun _ _ off=>drop_result r off
+theorem fixed_done (v : A) : Fixed (.done v):=fun _ _ _=>rfl
+theorem fixed_search (next : M→ Job (Option (M × Pair))) (p : Position)
+   (l : Layer) (nd : Node) (n j : Nat) (x : M) (safe : ∀ v,Fixed (next v)) :
+   Fixed (search next p l nd n j x):=by
+ intro g h off
+ induction n generalizing x j with
+ | zero=>rw [search]; rfl
+ | succ n ih =>
+   rw [search,link_result,link_result,safe x g h off]
+   cases (play h (next x)).2 with
+   | none=>rfl
+   | some v =>
+     rcases v with ⟨u,q⟩
+     simp only [ask_result,off _ (wots_away p l q)]
+     split
+     · rfl
+     split
+     · rfl
+     exact ih _ _
+structure Control (s : Signer M) (k : Key) : Prop where
+ pre : ∀ t d l,l ≠ 3→ ∀ x,Fixed (s.prepare k t d l x)
+ step : ∀ t d l x nd,Fixed (s.next k t d l x nd)
+theorem control_of_reads
+   (pre : ∀ t d l,l ≠ 3→ ∀ x,Reads Away (s.prepare k t d l x))
+   (step : ∀ t d l x nd,Reads Away (s.next k t d l x nd)) :
+   Control s k :=
+ ⟨fun t d l ne x=>fixed_of_reads (pre t d l ne x),
+  fun t d l x nd=>fixed_of_reads (step t d l x nd)⟩
+theorem bind_status {p : Job A} {f : A→ Job (Nat ⊕ CodecValue)}
+    (hp : Fixed p) (hf : ∀ x,FixedStatus (f x)) : FixedStatus (link p f):=by
+  intro g h off
+  rw [link_result,link_result,hp g h off]
+  exact hf _ g h off
+attribute [local irreducible] search
+theorem fixed_stage (safe : Control s k) (t : Top) (d : Draw) (l : Layer)
+   (x : M) (f : M→ Job (Nat ⊕ CodecValue)) (rest : ∀ y,FixedStatus (f y)) :
+   FixedStatus (stage s k t d l x f):=by
+ have pre : Fixed (if l=3 then .done (x,t.first d.pos.f3) else s.prepare k t d l x):=by
+   split
+   · exact fixed_done _
+   · exact safe.pre _ _ _ (by assumption) _
+ unfold stage
+ apply bind_status pre
+ intro a
+ apply bind_status (fixed_search _ _ _ _ _ _ _ (fun y=>safe.step t d l y a.2))
+ intro sel g h off
+ cases sel with
+ | none=>rfl
+ | some v =>
+   rcases v with ⟨u,q⟩
+   simp only [ask_result,off _ (wots_away d.pos l q)]
+   exact rest _ g h off
+theorem fixed_attempt (safe : Control s k) (rows : List Node) (t : Top)
+  (r : Salt) (d : Draw) : FixedStatus (attempt s k rows t r d):=by
+ unfold attempt
+ refine fixed_stage safe _ _ _ _ _ fun _ =>
+  fixed_stage safe _ _ _ _ _ fun _ =>
+  fixed_stage safe _ _ _ _ _ fun _ =>
+  fixed_stage safe _ _ _ _ _ ?_
+ intro x g h _
+ rw [link_result,link_result]
+ rfl
+theorem transport (safe : Control s k) {g h : World} (off : Same g h)
+    {b : Gates} {rows : List Node} {t : Top} (ok : Agrees h b (attempt s k rows t)) :
+    Agrees g b (attempt s k rows t):=by
+  intro r d
+  exact (fixed_attempt safe rows t r d g h off).trans (ok r d)
+end A156.Detach
+end
+section
+namespace A156.Detach
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace
+variable {M : Type} {s : Signer M} {k : Key} {sk : Secret}
+def starts (sk : Secret) (h : World) (m : Message):=saltOf (h (secretMsg (prfOf sk) m))
+theorem starts_separate (sk : Secret) : Separate (starts sk):=by
+ intro g h off
+ funext m
+ exact congrArg saltOf (off _ (secret_away _ _))
+abbrev Verdict:=Salt→ Draw→ Option Nat
+def decisions (s : Signer M) (k : Key) (h : World) : Tab→ Option Verdict
+ | (_,none)=>none
+ | (rows,some t)=>some (fun r d=>outcome (play h (attempt s k rows t r d)).2)
+theorem stable_decisions (safe : Control s k) (t : Tab) :
+   Separate (fun h=>decisions s k h t):=by
+ intro g h off
+ rcases t with ⟨rows,_ | top⟩
+ · rfl
+ exact congrArg some (funext fun r=>funext fun d =>
+   fixed_attempt safe rows top r d g h off)
+structure Background where
+ tab : Tab
+ initial : Message→ Salt
+ verdict : Option Verdict
+def background (s : Signer M) (sk : Secret) (h : World) : Background :=
+ let t:=(play h (table s (seedOf sk))).2
+ ⟨t,starts sk h,decisions s (seedOf sk) h t⟩
+structure Detached (s : Signer M) (sk : Secret) : Prop where
+ tab : Fixed (table s (seedOf sk))
+ gate : Control s (seedOf sk)
+theorem detached_of_reads (matcher : Matcher s (seedOf sk) Away)
+  (pre : ∀ t d l,l ≠ 3→ ∀ x,Reads Away (s.prepare (seedOf sk) t d l x))
+  (step : ∀ t d l x nd,Reads Away (s.next (seedOf sk) t d l x nd)) :
+  Detached s sk :=
+ ⟨fixed_of_reads ((table_iff s _ (fun _=>core_away)).mpr matcher),
+  control_of_reads pre step⟩
+theorem background_separate (sep : Detached s sk) : Separate (background s sk):=by
+ intro g h off
+ dsimp only [background]
+ rw [sep.tab g h off,starts_separate sk g h off]
+ exact congrArg (Background.mk _ _) (stable_decisions sep.gate _ g h off)
+theorem post {A B : Type} {f : World→ A} (sep : Separate f) (project : A→ B) :
+    Separate (fun h=>project (f h)):=by
+  intro g h off
+  exact congrArg project (sep g h off)
+structure Sheet where
+ target : Target
+ gates : Gates
+ salt0 : Message→ Salt
+def Available (s : Signer M) (sk : Secret) (b : Sheet) (g : World) : Prop :=
+ ∃ rows top,(play g (table s (seedOf sk))).2=(rows,some top) ∧
+  top.target=b.target ∧
+  (∀ m,saltOf (g (secretMsg (prfOf sk) m))=b.salt0 m) ∧
+  Agrees g b.gates (attempt s (seedOf sk) rows top)
+def Fits (x : Background) (b : Sheet) : Prop :=
+ ∃ rows t,x.tab=(rows,some t)∧t.target=b.target∧x.initial=b.salt0 ∧
+   x.verdict=some (fun _ d=>code b.gates d.pos)
+attribute [local irreducible] table attempt
+theorem fits_tab (s : Signer M) (sk : Secret) (h : World) (b : Sheet) (x : Tab) :
+   Fits ⟨x,starts sk h,decisions s (seedOf sk) h x⟩ b ↔
+   ∃ rows top,x=(rows,some top) ∧
+       top.target=b.target ∧
+       (∀ m,saltOf (h (secretMsg (prfOf sk) m))=b.salt0 m) ∧
+       Agrees h b.gates (attempt s (seedOf sk) rows top):=by
+ dsimp only [Fits]
+ constructor
+ · rintro ⟨rows,t,tab,tar,ss,dd⟩
+   refine ⟨rows,t,tab,tar,fun m=>congrFun ss m,?_⟩
+   rw [tab,decisions] at dd
+   exact fun r d=>congrFun (congrFun (Option.some.inj dd) r) d
+ · rintro ⟨rows,t,tab,tar,ss,agree⟩
+   refine ⟨rows,t,tab,tar,funext ss,?_⟩
+   rw [tab,decisions]
+   exact congrArg some (funext fun r=>funext (agree r))
+theorem fits_iff (h : World) (b : Sheet) :
+  Fits (background s sk h) b ↔ Available s sk b h :=
+ fits_tab s sk h b (play h (table s (seedOf sk))).2
+end A156.Detach
+end
+section
+noncomputable section
+namespace A156.Detach
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace
+open scoped Classical
+variable {M : Type} {s : Signer M} {sk : Secret}
+def HasSheet (x : Background) := ∃ b,Fits x b
+def pick (x : Background) : Sheet :=
+ if ok : HasSheet x then Classical.choose ok
+ else ⟨fun _=>0,⟨fun _=>false,fun _=>false,fun _=>false,fun _=>false⟩,fun _=>0⟩
+theorem pick_fits {x : Background} (ok : HasSheet x) : Fits x (pick x):=by
+  rw [pick,dif_pos ok]
+  exact Classical.choose_spec ok
+theorem sheet_available (h : World) (ok : HasSheet (background s sk h)) :
+  Available s sk (pick (background s sk h)) h :=
+ (fits_iff h _).mp (pick_fits ok)
+theorem usable_iff (h : World) :
+  HasSheet (background s sk h) ↔ ∃ b,Available s sk b h :=
+ exists_congr fun b=>fits_iff h b
+theorem draw_exists (p : Position) : ∃ d : Draw,d.pos=p:=by
+ have pos : 0 < owners p:=by
+  unfold owners arity
+  split <;> split <;> decide
+ exact ⟨⟨p,⟨0,pos⟩,0,0,0,0⟩,rfl⟩
+theorem sheet_unique {x : Background} {a b : Sheet} (ha : Fits x a) (hb : Fits x b) :
+    a.target=b.target∧a.salt0=b.salt0 ∧
+    (∀ p,code a.gates p=code b.gates p)∧keep a.gates=keep b.gates:=by
+  obtain ⟨_,u,hu,ta,sa,da⟩:=ha
+  obtain ⟨_,v,hv,tb,sb,db⟩:=hb
+  have eq : u=v:=Option.some.inj (Prod.mk.inj (hu.symm.trans hv)).2
+  subst v
+  have same (p : Position) : code a.gates p=code b.gates p:=by
+    obtain ⟨d,rfl⟩:=draw_exists p
+    exact congrFun (congrFun (Option.some.inj (da.symm.trans db)) 0) d
+  refine ⟨ta.symm.trans tb,sa.symm.trans sb,same,?_⟩
+  funext p
+  rw [keep,keep,same]
+theorem projection (sep : Detached s sk) (condition : Background→ Prop)
+  (valid : ∀ g,condition (background s sk g)→ ∃ b,Available s sk b g) :
+  Separate (background s sk) ∧
+  ∀ h,condition (background s sk h)→ Available s sk (pick (background s sk h)) h :=
+ ⟨background_separate sep,fun h ok=>sheet_available h ((usable_iff h).mpr (valid h ok))⟩
+end A156.Detach
+end
+end
+section
+noncomputable section
+namespace A156.Detach
+open A156.Flow A156.Sampling A156.Paid A156.Window A156.Trace
+open A156.Codec (CodecValue)
+open scoped Classical
+variable {A M : Type} {s : Signer M} {k : Key} {sk : Secret}
+structure Policy (s : Signer M) (sk : Secret) : Prop where
+ matcher : Matcher s (seedOf sk) Away
+ pre : ∀ t d l,l ≠ 3→ ∀ x,Reads Away (s.prepare (seedOf sk) t d l x)
+ step : ∀ t d l x nd,Reads Away (s.next (seedOf sk) t d l x nd)
+theorem detached (a : Policy s sk) : Detached s sk :=
+ detached_of_reads a.matcher a.pre a.step
+end A156.Detach
+end
+end
+section
+noncomputable section
+namespace A156.Early.FlowBridge
+open A156.Trace A156.Frequency A156.Window A156.Sampling A156.Paid
+open A156.Flow A156.Detach
+open A156.Early.Weighted A156.Early.Falling
+open scoped Classical
+structure PrfPolicy {M : Type} (s : Signer M) (sk : Secret) : Prop extends Policy s sk where
+  matcher_noPrf : Matcher s (seedOf sk) NoPrf
+  pre_noPrf : ∀ t d l,l ≠ 3→ ∀ x,Reads NoPrf (s.prepare (seedOf sk) t d l x)
+  step_noPrf : ∀ t d l x nd,Reads NoPrf (s.next (seedOf sk) t d l x nd)
+  finish_noPrf : ∀ t r d x,Reads NoPrf (s.finish (seedOf sk) t r d x)
+theorem wots_noPrf (p : Position) (l : Layer) (x : Pair) : NoPrf (wotsKey p l x) :=
+ fun k m=>tag_ne (wots_tag p l x) (secret_tag k m) (by decide)
+theorem hash_noPrf (r : Salt) (m : Message) : NoPrf (hashMsg r m) :=
+ fun k m' => msg_prf r m m' k
+def SameNoPrf (g h : World) : Prop := ∀ x,NoPrf x→ g x=h x
+theorem exact_trace_noPrf {A : Type} {p : Job A} (allowed : Reads NoPrf p)
+    {g h : World} (off : SameNoPrf g h) : play g p=play h p :=
+  (play_eq_iff p h g).mpr (fun x mem=>off x (allowed h x mem))
+theorem drop_result_noPrf {A : Type} {p : Job A} (allowed : Reads NoPrf p)
+    {g h : World} (off : SameNoPrf g h) : (play g p).2=(play h p).2 :=
+  congrArg Prod.snd (exact_trace_noPrf allowed off)
+theorem read_search_noPrf {M : Type} (next : M→ Job (Option (M × Pair))) (p : Position)
+    (l : Layer) (nd : Node) (n j : Nat) (x : M) (safe : ∀ v,Reads NoPrf (next v)) :
+    Reads NoPrf (search next p l nd n j x):=by
+  induction n generalizing x j with
+  | zero=>rw [search]; exact read_done _
+  | succ n ih =>
+    rw [search]
+    apply read_link (safe x)
+    rintro (_ | ⟨y,q⟩)
+    · exact read_done _
+    apply read_ask _ _ (wots_noPrf p l q)
+    intro z
+    dsimp only
+    split
+    · exact read_done _
+    split
+    · exact read_done _
+    exact ih _ _
+section SignerScope
+variable {M : Type} {s : Signer M} {sk : Secret}
+theorem table_noPrf (a : PrfPolicy s sk) : Reads NoPrf (table s (seedOf sk)) :=
+ (table_iff s (seedOf sk) (fun _=>core_noPrf)).mpr a.matcher_noPrf
+theorem keygen_noPrf (a : PrfPolicy s sk) : Reads NoPrf (keygen s sk):=by
+ unfold keygen
+ exact read_link (table_noPrf a)
+  (fun _=>read_ask _ _ (core_noPrf (root_core _)) (fun _=>read_done _))
+theorem stage_noPrf (a : PrfPolicy s sk) (t : Top) (d : Draw) (l : Layer)
+   (x : M) (f : M→ Job (Nat ⊕ Codec.CodecValue)) (rest : ∀ y,Reads NoPrf (f y)) :
+   Reads NoPrf (stage s (seedOf sk) t d l x f):=by
+ unfold stage
+ refine read_link ?_ ?_
+ · split
+   · exact read_done _
+   · exact a.pre_noPrf _ _ _ (by assumption) _
+ intro pre
+ apply read_link (read_search_noPrf _ _ _ _ _ _ _ (fun y=>a.step_noPrf t d l y pre.2))
+ rintro (_ | ⟨u,q⟩)
+ · exact read_done _
+ · exact read_ask _ _ (wots_noPrf d.pos l q) (fun _=>rest _)
+theorem attempt_noPrf (a : PrfPolicy s sk) (rows : List Node) (t : Top)
+  (r : Salt) (d : Draw) : Reads NoPrf (attempt s (seedOf sk) rows t r d):=by
+ unfold attempt
+ refine stage_noPrf a _ _ _ _ _ fun _ =>
+  stage_noPrf a _ _ _ _ _ fun _ =>
+  stage_noPrf a _ _ _ _ _ fun _ =>
+  stage_noPrf a _ _ _ _ _ fun w =>
+  read_link (a.finish_noPrf t r d w) (fun _=>read_done _)
+theorem scan_noPrf (a : PrfPolicy s sk) (t : Target) (msg : Message) (r : Salt)
+   (rows : List Node) (top : Top) (n i j : Nat) (d : Dead) :
+   Reads NoPrf (scan t msg r (attempt s (seedOf sk) rows top) n i j d):=by
+ induction n generalizing i j d with
+ | zero=>rw [scan]; exact read_done _
+ | succ n ih =>
+   rw [scan]
+   apply read_ask _ _ (hash_noPrf (salt r i) msg)
+   intro z
+   split
+   · apply read_link (attempt_noPrf a rows top (salt r i) (readDraw z))
+     rintro (l | v)
+     · dsimp only
+       split
+       · exact read_done _
+       · exact ih _ _ _
+     · exact read_done _
+   · exact ih _ _ _
+theorem secretMsg_inj_both {k₁ k₂ : Key} {m₁ m₂ : Message}
+    (e : secretMsg k₁ m₁ = secretMsg k₂ m₂) : k₁ = k₂ ∧ m₁ = m₂ := by
+  have h:=congrArg A156.Flow.value e
+  rw [prf_bits,prf_bits] at h
+  have hk₁ : k₁.toNat < 2^128:=k₁.isLt
+  have hk₂ : k₂.toNat < 2^128:=k₂.isLt
+  constructor <;> apply BitVec.eq_of_toNat_eq <;> omega
+theorem decisions_invar_noPrf (a : PrfPolicy s sk) (t : Tab)
+   {g h : World} (off : SameNoPrf g h) :
+   decisions s (seedOf sk) g t=decisions s (seedOf sk) h t:=by
+ rcases t with ⟨rows,_ | top⟩
+ · rfl
+ · simp only [decisions]
+   congr 1
+   funext r d
+   exact congrArg outcome (drop_result_noPrf (attempt_noPrf a rows top r d) off)
+attribute [local irreducible] topRows table attempt scan search
+theorem background_same_core_noPrf (a : PrfPolicy s sk)
+   {g h : World} (off : SameNoPrf g h) :
+   ∃ t v,background s sk g=⟨t,starts sk g,v⟩ ∧
+          background s sk h=⟨t,starts sk h,v⟩:=by
+ have htab : (play g (table s (seedOf sk))).2=(play h (table s (seedOf sk))).2 :=
+   drop_result_noPrf (table_noPrf a) off
+ refine ⟨(play h (table s (seedOf sk))).2,
+   decisions s (seedOf sk) h (play h (table s (seedOf sk))).2,?_,rfl⟩
+ dsimp only [background]
+ rw [htab]
+ exact congrArg (Background.mk _ _) (decisions_invar_noPrf a _ off)
+theorem background_core_invar_noPrf (a : PrfPolicy s sk)
+  {g h : World} (off : SameNoPrf g h) :
+  (background s sk g).tab=(background s sk h).tab ∧
+  (background s sk g).verdict=(background s sk h).verdict:=by
+ obtain ⟨t,v,hg,hh⟩:=background_same_core_noPrf a off
+ rw [hg,hh]
+ exact ⟨rfl,rfl⟩
+private def removeOne {α : Type} [DecidableEq α] (x : α) : List α → List α
+  | []=>[]
+  | a :: t=>if a=x then t else a :: removeOne x t
+private theorem removeOne_length {α : Type} [DecidableEq α] (x : α) (l : List α) (hx : x ∈ l) :
+    (removeOne x l).length + 1=l.length:=by
+  induction l with
+  | nil=>cases hx
+  | cons a t ih =>
+    unfold removeOne
+    by_cases he : a=x
+    · rw [if_pos he]; simp
+    · rw [if_neg he]
+      have ht : x ∈ t:=by
+        rcases List.mem_cons.mp hx with rfl | hmem
+        · exact absurd rfl he
+        · exact hmem
+      have hlen:=ih ht
+      simp only [List.length_cons]
+      omega
+private theorem mem_removeOne_of_ne {α : Type} [DecidableEq α] {x y : α} {l : List α}
+    (hy : y ∈ l) (hne : y ≠ x) : y ∈ removeOne x l:=by
+  induction l with
+  | nil=>cases hy
+  | cons a t ih =>
+    unfold removeOne
+    rcases List.mem_cons.mp hy with rfl | hmem
+    · rw [if_neg hne]
+      exact List.mem_cons_self
+    · by_cases he : a=x
+      · rw [if_pos he]; exact hmem
+      · rw [if_neg he]; exact List.mem_cons_of_mem a (ih hmem)
+theorem nodup_length_le_of_subset {α : Type} [DecidableEq α]
+    (l₁ l₂ : List α) (hnd : l₁.Nodup) (hsub : ∀ x ∈ l₁,x ∈ l₂) :
+    l₁.length ≤ l₂.length:=by
+  induction l₁ generalizing l₂ with
+  | nil=>exact Nat.zero_le _
+  | cons a t ih =>
+    rw [List.nodup_cons] at hnd
+    obtain ⟨hnot,hndt⟩:=hnd
+    have ha : a ∈ l₂ := hsub a List.mem_cons_self
+    have hsub' : ∀ x ∈ t, x ∈ removeOne a l₂ := by
+      intro x hx
+      have hne : x ≠ a:=fun he=>hnot (he ▸ hx)
+      exact mem_removeOne_of_ne (hsub x (List.mem_cons_of_mem a hx)) hne
+    have hih:=ih (removeOne a l₂) hndt hsub'
+    have hlen:=removeOne_length a l₂ ha
+    simp only [List.length_cons]
+    omega
+end SignerScope
+end A156.Early.FlowBridge
+end
+end
+section
+namespace A156.Usable
+open A156.Flow A156.Poly
+def nUsable : Layer→ Nat | 0=>0xcdce7c8b72eda2185feb0b7eede3 | 1=>0xc19465656caae67d740c4a26407a | 2=>0xcdce7c8b72eda2185feb0b7eede3 | _=>0xbd4a31870ae544b094de25faf7e8
+def threshold (l : Layer):=(lengthAt l - 7 + 1)/2
+def pairs : Nat→ Nat | 0=>0 | n+1=>pairs n + n
+def limited (a d : Nat) : Nat→ Nat→ Nat
+ | 0,_=>1
+ | n+1,0=>a * limited a d n 0
+ | n+1,k+1=>a * limited a d n (k+1) + d * limited a d n k
+def closed (a d n : Nat):=a^n + n*d*a^(n-1) + pairs n*d*d*a^(n-2)
+theorem zero_starts (a d n : Nat) : limited a d n 0=a^n:=by
+ induction n with
+ | zero=>rfl
+ | succ n ih=>rw [limited,ih,Nat.pow_succ']
+theorem one_start (a d n : Nat) : limited a d (n+1) 1=a^(n+1)+(n+1)*d*a^n:=by
+ induction n with
+ | zero=>simp [limited]
+ | succ n ih =>
+  rw [limited,ih,zero_starts,Nat.pow_succ a (n+1),Nat.pow_succ a n]
+  simp only [Nat.mul_add,Nat.add_mul,Nat.one_mul]
+  ac_rfl
+theorem two_starts (a d n : Nat) : limited a d n 2=closed a d n:=by
+ induction n with
+ | zero=>simp [limited,closed,pairs]
+ | succ n ih =>
+   cases n with
+   | zero=>simp [limited,closed,pairs]
+   | succ n =>
+     rw [limited,ih,one_start,closed,closed,show pairs (n+1+1)=pairs (n+1)+(n+1) by rfl]
+     cases n with
+     | zero=>simp [pairs]; simp only [Nat.pow_two,Nat.two_mul,Nat.mul_add,Nat.add_mul]; ac_rfl
+     | succ n =>
+       rw [show n+1+1+1-1=n+1+1 by omega,show n+1+1+1-2=n+1 by omega,
+         show n+1+1-1=n+1 by omega,show n+1+1-2=n by omega,
+         Nat.pow_succ a (n+1+1),Nat.pow_succ a (n+1),Nat.pow_succ a n]
+       simp only [Nat.add_mul,Nat.mul_add,Nat.one_mul]
+       ac_rfl
+def weight (w n k : Nat):=limited (Poly.poly (w-1)) (B^(w-1)) n k
+def passed (l : Layer):=dig (weight (alphabet l) (lengthAt l) 2) (sumAt l)
+def combinedCount (l : Layer) (u : Nat) :=
+ dig (weight (alphabet l) (lengthAt l - 7) 2 *
+   (Poly.poly (threshold l)^4 * Poly.poly u^3)) (sumAt l)
+
+def noFold (l : Layer) :=
+ dig (weight (alphabet l) (lengthAt l - 7 + 4) 2 * Poly.poly 2^3) (sumAt l) +
+ combinedCount l (threshold l + 2) - combinedCount l 2
+theorem numbers : ∀ l : Layer,
+  passed l - noFold l=nUsable l∧threshold l < alphabet l ∧
+  7 ≤ lengthAt l∧nUsable l ≤ nRanks l:=by
+ simp only [passed,noFold,combinedCount,weight,two_starts]
+ decide +kernel
+end A156.Usable
+end
+section
+namespace A156.Usable
+open A156.Flow A156.Poly
+theorem lower (size : Nat→ Nat) (fuel d r : Nat) : d ≤ (select size fuel d r).1:=by
+ induction fuel generalizing d r with
+ | zero=>exact Nat.le_refl d
+ | succ k ih =>
+   rw [select]
+   split
+   · exact Nat.le_refl d
+   · exact Nat.le_trans (Nat.le_succ _) (ih _ _)
+theorem select_inj (size : Nat→ Nat) (fuel d : Nat) {r s : Nat}
+    (h : select size fuel d r=select size fuel d s) : r=s:=by
+  induction fuel generalizing d r s with
+  | zero=>exact (Prod.mk.inj h).2
+  | succ k ih =>
+    by_cases x : r < size d <;> by_cases y : s < size d
+    · rw [select,select,if_pos x,if_pos y] at h
+      exact (Prod.mk.inj h).2
+    · rw [select,select,if_pos x,if_neg y] at h
+      have e:=lower size k (d+1) (s-size d)
+      rw [← h] at e
+      exact False.elim (Nat.not_succ_le_self _ e)
+    · rw [select,select,if_neg x,if_pos y] at h
+      have e:=lower size k (d+1) (r-size d)
+      rw [h] at e
+      exact False.elim (Nat.not_succ_le_self _ e)
+    · rw [select,select,if_neg x,if_neg y] at h
+      have e:=ih (d+1) h
+      omega
+def stepSize (w u a n j d : Nat) :=
+ if d ≤ j then count (tables w u a) n (j-d) else 0
+theorem half_step (w u a n j r : Nat) (hn : n+1 ≤ a) (hj : j ≤ u)
+   (hr : r < count (tables w u a) (n+1) j) :
+   let q:=select (stepSize w u a n j) w 0 r
+   q.2 < count (tables w u a) n (j-q.1):=by
+ have hc : count (tables w u a) (n+1) j =
+     span (stepSize w u a n j) 0 (min (j+1) w):=by
+   rw [stable _ _ _ _ _ hn,recurrence _ _ _ _ hj,span]
+   apply sigma_eq
+   intro i hi
+   rw [Nat.zero_add,stepSize,if_pos (by omega),stable _ _ a n _ (by omega)]
+ rw [hc] at hr
+ have e:=(selected _ _ _ w _ (show min (j+1) w ≤ w + 1 by omega) hr).2.2
+ unfold stepSize at e
+ split at e
+ · exact e
+ · exact False.elim (Nat.not_lt_zero _ e)
+theorem half_inj (w u a n j : Nat) {r s : Nat} (hn : n ≤ a) (hj : j ≤ u)
+    (hr : r < count (tables w u a) n j) (hs : s < count (tables w u a) n j)
+    (h : half (tables w u a) w n j r=half (tables w u a) w n j s) : r=s:=by
+  induction n generalizing j r s with
+  | zero =>
+    rw [stable _ _ _ _ _ hn,start_count] at hr hs
+    split at hr <;> split at hs <;> omega
+  | succ n ih =>
+    let sz:=stepSize w u a n j
+    let x:=select sz w 0 r
+    let y:=select sz w 0 s
+    let next:=half (tables w u a) w n
+    change x.1 :: next (j-x.1) x.2=y.1 :: next (j-y.1) y.2 at h
+    obtain ⟨h1,h2⟩:=List.cons.inj h
+    have a1 : x.2 < count (tables w u a) n (j-x.1):=half_step w u a n j r hn hj hr
+    have a2 : y.2 < count (tables w u a) n (j-y.1):=half_step w u a n j s hn hj hs
+    rw [h1] at a1 h2
+    exact select_inj sz w 0 (Prod.ext h1 (ih _ (by omega) (by omega) a1 a2 h2))
+def split (l : Layer) (r : Nat):=select (bin l) (sumAt l) 0 r
+def factor (l : Layer) (j : Nat):=count (grid l) (right l) (sumAt l-j)
+def front (l : Layer) (j q : Nat) :=
+ half (grid l) (alphabet l) (left l) j (q / factor l j)
+def back (l : Layer) (j q : Nat) :=
+ half (grid l) (alphabet l) (right l) (sumAt l-j) (q % factor l j)
+structure Domain (l : Layer) (j q : Nat) : Prop where
+ sum : j ≤ sumAt l
+ before : q / factor l j < count (grid l) (left l) j
+ after : q % factor l j < factor l j
+theorem split_domain (l : Layer) (r : Nat) (hr : r < nRanks l) :
+   Domain l (split l r).1 (split l r).2:=by
+ have h : r < span (bin l) 0 (sumAt l+1):=by
+   simpa only [span,Nat.zero_add,exact_population] using hr
+ have hq:=selected (bin l) 0 (sumAt l+1) (sumAt l) r (Nat.le_refl _) h
+ have e : (split l r).2 < count (grid l) (left l) (split l r).1 * factor l (split l r).1 :=
+   hq.2.2
+ refine ⟨Nat.le_of_lt_succ (by simpa only [Nat.zero_add,split,Nat.succ_eq_add_one] using hq.2.1),?_,?_⟩
+ · exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact e)
+ · exact Nat.mod_lt _ (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt e))
+theorem split_inj (l : Layer) {j k q p : Nat} (a : Domain l j q) (b : Domain l k p)
+    (h : front l j q ++ back l j q=front l k p ++ back l k p) :
+    (j,q)=(k,p):=by
+  have ha : OK (alphabet l) (left l) j (front l j q) :=
+    half_ok _ _ (left l) _ _ _ (Nat.le_refl _) a.sum a.before
+  have hb : OK (alphabet l) (left l) k (front l k p) :=
+    half_ok _ _ (left l) _ _ _ (Nat.le_refl _) b.sum b.before
+  have e:=List.append_inj_left h (ha.length.trans hb.length.symm)
+  have f:=List.append_inj_right h (ha.length.trans hb.length.symm)
+  have eq : j=k:=ha.sum.symm.trans ((congrArg List.sum e).trans hb.sum)
+  subst k
+  have e1:=half_inj (alphabet l) (sumAt l) (left l) (left l) j
+    (Nat.le_refl _) a.sum a.before b.before e
+  have e2:=half_inj (alphabet l) (sumAt l) (left l) (right l) (sumAt l-j)
+    (split_shape l).2 (Nat.sub_le _ _) a.after b.after f
+  have v:=Nat.mod_add_div q (factor l j)
+  rw [e2,e1,Nat.mod_add_div] at v
+  rw [v]
+theorem unrank_inj (l : Layer) {r s : Nat} (hr : r < nRanks l) (hs : s < nRanks l)
+    (e : unrank l r=unrank l s) : r=s :=
+  select_inj (bin l) (sumAt l) 0 (split_inj l (split_domain l r hr) (split_domain l s hs) e)
+end A156.Usable
+end
+section
+namespace A156.Usable
+open A156.Poly
+abbrev Word:=List Nat
+abbrev Family:=List Word
+def extend : Nat→ Family→ Family
+ | 0,_=>[]
+ | w+1,xs=>extend w xs ++ xs.map (w :: ·)
+def words (w : Nat) : Nat→ Family
+ | 0=>[[]]
+ | n+1=>extend w (words w n)
+theorem length_extend (w : Nat) (xs : Family) : (extend w xs).length=w*xs.length:=by
+ induction w with
+ | zero=>simp [extend]
+ | succ w ih=>rw [extend,List.length_append,ih,List.length_map,Nat.succ_mul]
+theorem length_words (w n : Nat) : (words w n).length=w^n:=by
+ induction n with
+ | zero=>rfl
+ | succ n ih=>rw [words,length_extend,ih,Nat.pow_succ']
+theorem mem_extend (w : Nat) (xs : Family) (v : Word) :
+   v ∈ extend w xs ↔ ∃ d < w,∃ t ∈ xs,v=d :: t:=by
+ induction w with
+ | zero=>simp [extend]
+ | succ w ih =>
+   rw [extend,List.mem_append,ih,List.mem_map]
+   constructor
+   · rintro (⟨d,hd,t,ht,e⟩ | ⟨t,ht,e⟩)
+     · exact ⟨d,by omega,t,ht,e⟩
+     · exact ⟨w,by omega,t,ht,e.symm⟩
+   · rintro ⟨d,hd,t,ht,e⟩
+     by_cases h : d=w
+     · subst d; exact .inr ⟨t,ht,e.symm⟩
+     · exact .inl ⟨d,by omega,t,ht,e⟩
+theorem mem_words (w n : Nat) (v : Word) :
+   v ∈ words w n ↔ v.length=n ∧ ∀ a ∈ v,a < w:=by
+ induction n generalizing v with
+ | zero=>cases v <;> simp [words]
+ | succ n ih =>
+   rw [words,mem_extend]
+   constructor
+   · rintro ⟨d,hd,t,ht,rfl⟩
+     obtain ⟨e,b⟩:=(ih _).mp ht
+     exact ⟨congrArg Nat.succ e,by simp [hd]; exact b⟩
+   · rintro ⟨he,hb⟩
+     cases v with
+     | nil=>contradiction
+     | cons d t =>
+       exact ⟨d,hb d List.mem_cons_self,t,(ih _).mpr
+         ⟨Nat.succ.inj he,fun a ha=>hb a (List.mem_cons_of_mem _ ha)⟩,rfl⟩
+def monomials (ns : List Nat):=(ns.map fun n=>B^n).sum
+theorem monomial (a i : Nat) : dig (B^a) i=if a=i then 1 else 0:=by
+ rcases Nat.lt_trichotomy a i with h|e|h
+ · rw [dig,Nat.div_eq_of_lt (Nat.pow_lt_pow_right wide h),Nat.zero_mod,if_neg (by omega)]
+ · subst a
+   rw [dig,Nat.div_self (Nat.pow_pos pos),Nat.mod_eq_of_lt wide,if_pos rfl]
+ · obtain ⟨r,he⟩:=Nat.exists_eq_add_of_le (show i+1 ≤ a from h)
+   rw [if_neg (by omega),dig,he,show i+1+r=i+(r+1) by omega,Nat.pow_add,
+       Nat.mul_div_cancel_left _ (Nat.pow_pos pos),Nat.pow_succ',Nat.mul_mod_right]
+theorem sum_mod (ns : List Nat) (m : Nat) :
+  pack m (fun i=>ns.count i) % B^m=monomials ns % B^m:=by
+ induction ns with
+ | nil =>
+  have h : (fun i=>([] : List Nat).count i)=dig 0:=by
+   funext i; simp [dig]
+  rw [h,reconstruct,Nat.zero_mod,Nat.zero_mod]
+  rfl
+ | cons a ns ih =>
+  have h : (fun i=>(a::ns).count i) =
+    (fun i=>1*dig (B^a) i + ns.count i):=by
+   funext i
+   simp only [List.count_cons,monomial,Nat.one_mul,beq_iff_eq,Nat.add_comm]
+  rw [h,linear,Nat.one_mul,reconstruct,← Nat.add_mod_mod _ _ (B^m),ih,
+   Nat.add_mod_mod,Nat.mod_add_mod]
+  rfl
+theorem multiplicity (ns : List Nat) (small : ns.length < B) (i : Nat) :
+   dig (monomials ns) i=ns.count i:=by
+ have h : pack (i+1) (fun j=>ns.count j) % (B^i*B)=monomials ns % (B^i*B):=by
+   rw [← Nat.pow_succ]; exact sum_mod _ _
+ have e:=congrArg (· / B^i) h
+ rw [Nat.mod_mul_right_div_self,Nat.mod_mul_right_div_self] at e
+ refine e.symm.trans (extract _ _ _ (Nat.lt_succ_self _) ?_)
+ intro j _
+ exact Nat.lt_of_le_of_lt List.count_le_length small
+def mass (xs : Family) (p : Word→ Bool) :=
+ monomials ((xs.filter p).map List.sum)
+def summed (k : Nat) (xs : Family):=xs.filter fun v=>v.sum == k
+theorem coefficient (xs : Family) (p : Word→ Bool) (hx : xs.length < B) (k : Nat) :
+  dig (mass xs p) k=((summed k xs).filter p).length:=by
+ have h : ((xs.filter p).map List.sum).length < B:=by
+  rw [List.length_map]
+  exact Nat.lt_of_le_of_lt (List.length_filter_le _ _) hx
+ rw [mass,multiplicity _ h,List.count_eq_countP,List.countP_eq_length_filter,
+  List.filter_map,List.length_map,summed,List.filter_filter,List.filter_filter]
+ simp only [Function.comp_def,Bool.and_comm]
+theorem mass_append (xs ys : Family) (p : Word→ Bool) :
+  mass (xs ++ ys) p=mass xs p + mass ys p:=by
+ simp [mass,monomials]
+theorem mass_cons (xs : Family) (p : Word→ Bool) (d : Nat) :
+   mass (xs.map (d::·)) p=B^d * mass xs (fun ys=>p (d::ys)):=by
+ induction xs with
+ | nil=>simp [mass,monomials]
+ | cons y ys ih =>
+   by_cases h : p (d::y)=true <;>
+     simp only [mass,monomials,List.map_cons,List.filter_cons,h,
+       if_true,List.sum_cons,Nat.pow_add,Nat.mul_add] at * <;>
+     simp_all
+end A156.Usable
+end
+section
+namespace A156.Usable
+open A156.Poly
+theorem poly_next (n : Nat) : poly (n+1)=poly n + B^n:=by
+ induction n with
+ | zero=>simp [poly]
+ | succ n ih =>
+   rw [poly,ih,Nat.mul_add,Nat.pow_succ',← Nat.add_assoc]
+   exact congrArg (· + B * B^n) ih
+theorem none_mass (xs : Family) : mass xs (fun _=>false)=0:=by
+ rw [mass,List.filter_eq_nil_iff.mpr (by simp)]
+ rfl
+theorem extend_mass (w t : Nat) (le : t ≤ w) (xs : Family)
+   (p q : Word→ Bool) (same : ∀ d < w,∀ v,p (d::v)=if d < t then q v else false) :
+   mass (extend w xs) p=poly t * mass xs q:=by
+ induction w generalizing t with
+ | zero =>
+   rw [show t=0 by omega]
+   simp [extend,poly,mass,monomials]
+ | succ w ih =>
+   rw [extend,mass_append,mass_cons]
+   by_cases h : t ≤ w
+   · have e : (fun v=>p (w :: v))=fun _=>false:=by
+       funext v
+       rw [same _ (by omega),if_neg (by omega)]
+     rw [e,none_mass,Nat.mul_zero,Nat.add_zero]
+     exact ih t h fun d hd=>same _ (by omega)
+   · have he : t = w+1 := by omega
+     subst t
+     have e : (fun v=>p (w :: v))=q:=by
+       funext v
+       rw [same _ (by omega),if_pos (by omega)]
+     have e' : ∀ d < w, ∀ v, p (d :: v) = if d < w then q v else false := by
+       intro d hd v
+       rw [same _ (by omega),if_pos (by omega),if_pos hd]
+     rw [e,ih w (Nat.le_refl _) e',poly_next,Nat.add_mul]
+def narrow (t : Nat) (v : Word):=v.all (fun d=>decide (d < t))
+theorem narrow_mass (w t n : Nat) (h : t ≤ w) :
+  mass (words w n) (narrow t)=poly t ^ n:=by
+ induction n with
+ | zero=>rfl
+ | succ n ih =>
+  rw [words,Nat.pow_succ',← ih]
+  apply extend_mass _ _ h
+  intro d hd v
+  by_cases e : d < t <;> simp [narrow,e]
+def starts (w k : Nat) (v : Word):=decide (v.count (w-1) ≤ k)
+def prefixOK (w a t k : Nat) (v : Word):=starts w k v && narrow t (v.drop a)
+theorem prefix_zero (w t k : Nat) (lt : t < w) :
+   prefixOK w 0 t k = narrow t := by
+ funext v
+ by_cases h : narrow t v=true
+ · have hm : ¬w-1 ∈ v:=by
+     intro e
+     have hv:=List.all_eq_true.mp h _ e
+     have hh : w-1 < t:=of_decide_eq_true hv
+     omega
+   simp [prefixOK,starts,List.count_eq_zero_of_not_mem hm]
+ · simp [prefixOK,Bool.eq_false_iff.mpr h]
+theorem prefix_small (w a t k : Nat) (xs : Family) :
+  mass (extend (w-1) xs) (prefixOK w (a+1) t k) =
+   poly (w-1) * mass xs (prefixOK w a t k):=by
+ apply extend_mass _ _ (Nat.le_refl _)
+ intro d hd v
+ simp [prefixOK,starts,List.count_cons_of_ne (by omega : d ≠ w-1),hd]
+theorem prefix_mass (w a s t k : Nat) (lt : t < w) :
+   mass (words w (a+s)) (prefixOK w a t k)=weight w a k * poly t ^ s:=by
+ induction a generalizing k with
+ | zero =>
+   rw [Nat.zero_add,prefix_zero _ _ _ lt,narrow_mass _ _ _ (Nat.le_of_lt lt),weight,
+       limited,Nat.one_mul]
+ | succ a ih =>
+   have step (xs : Family) : extend w xs=extend (w-1) xs ++ xs.map ((w-1) :: ·):=by
+     have e:=Nat.sub_add_cancel (show 1 ≤ w by omega)
+     exact (congrArg (fun m=>extend m xs) e).symm.trans (by rw [extend])
+   rw [Nat.succ_add,words,step,mass_append,prefix_small,ih,mass_cons]
+   cases k with
+   | zero =>
+     have e : (fun v=>prefixOK w (a+1) t 0 ((w-1)::v))=fun _=>false:=by
+       funext v; simp [prefixOK,starts]
+     rw [e,none_mass,Nat.mul_zero,Nat.add_zero,weight,weight,limited,Nat.mul_assoc]
+   | succ k =>
+     have e : (fun v=>prefixOK w (a+1) t (k+1) ((w-1)::v))=prefixOK w a t k:=by
+       funext v; simp [prefixOK,starts]
+     rw [e,ih,weight,weight,weight,limited,Nat.add_mul,Nat.mul_assoc,Nat.mul_assoc]
+theorem starts_mass (w n k : Nat) (hw : 0 < w) :
+  mass (words w n) (starts w k)=weight w n k:=by
+ have r:=prefix_mass w n 0 0 k hw
+ rw [Nat.add_zero,Nat.pow_zero,Nat.mul_one] at r
+ have eq : (words w n).filter (starts w k) =
+   (words w n).filter (prefixOK w n 0 k):=by
+  apply List.filter_congr
+  intro v hv
+  have len:=((mem_words w n v).mp hv).1
+  simp [prefixOK,List.drop_eq_nil_of_le (Nat.le_of_eq len),narrow]
+ exact (congrArg (fun ys : Family=>monomials (ys.map List.sum)) eq).trans r
+end A156.Usable
+end
+section
+namespace A156.Usable
+open A156.Flow A156.Poly
+def book (l : Layer):=words (alphabet l) (lengthAt l)
+def fixed (l : Layer):=summed (sumAt l) (book l)
+def ranked (l : Layer):=(List.range (nRanks l)).map (unrank l)
+theorem small (l : Layer) : (book l).length < B:=by
+ rw [book,length_words]
+ have h:=Nat.mul_le_mul_right (alphabet l ^ lengthAt l) (show 1 ≤ sumAt l + 1 by omega)
+ rw [Nat.one_mul] at h
+ exact Nat.lt_of_le_of_lt h (numeric l).2.1
+theorem fixed_length (l : Layer) : (fixed l).length=nRanks l:=by
+ have e:=coefficient (book l) (narrow (alphabet l)) (small l) (sumAt l)
+ have hold : (fixed l).filter (narrow (alphabet l))=fixed l:=by
+  apply List.filter_eq_self.mpr
+  intro a ha
+  have v:=(mem_words _ _ _).mp (List.mem_filter.mp ha).1
+  exact List.all_eq_true.mpr fun i hi=>decide_eq_true (v.2 i hi)
+ change dig (mass (words (alphabet l) (lengthAt l)) (narrow (alphabet l))) _ =
+  ((fixed l).filter _).length at e
+ rw [narrow_mass _ _ _ (Nat.le_refl _),hold,(numeric l).1] at e
+ exact e.symm
+theorem ranked_nodup (l : Layer) : (ranked l).Nodup:=by
+ have aux (xs : List Nat) (h : xs.Nodup) (ok : ∀ i ∈ xs,i < nRanks l) :
+     (xs.map (unrank l)).Nodup:=by
+   induction xs with
+   | nil=>exact List.nodup_nil
+   | cons a xs ih =>
+     obtain ⟨fresh,nd⟩:=List.nodup_cons.mp h
+     rw [List.map_cons,List.nodup_cons]
+     constructor
+     · intro mem
+       obtain ⟨i,hi,e⟩:=List.mem_map.mp mem
+       have eq:=unrank_inj l (ok i (List.mem_cons_of_mem _ hi))
+         (ok a List.mem_cons_self) e
+       exact fresh (eq ▸ hi)
+     · exact ih nd (fun i h=>ok i (List.mem_cons_of_mem _ h))
+ exact aux _ List.nodup_range fun _ hi=>List.mem_range.mp hi
+theorem covered (l : Layer) : ranked l ⊆ fixed l:=by
+ intro a ha
+ obtain ⟨r,hr,rfl⟩:=List.mem_map.mp ha
+ have h:=unrank_ok l r (List.mem_range.mp hr)
+ exact List.mem_filter.mpr ⟨(mem_words _ _ _).mpr ⟨h.length,h.bound⟩,beq_iff_eq.mpr h.sum⟩
+theorem subset_permutation (xs ys : Family) (sub : xs ⊆ ys) (nd : xs.Nodup)
+  (eq : xs.length=ys.length) : xs.Perm ys:=by
+ induction xs generalizing ys with
+ | nil =>
+  have hy:=List.eq_nil_of_length_eq_zero eq.symm
+  rw [hy]
+ | cons x xs ih =>
+  have h:=List.perm_cons_erase (sub (List.mem_cons_self (a:=x)))
+  obtain ⟨e,f⟩:=List.nodup_cons.mp nd
+  have sub' : xs ⊆ ys.erase x := by
+   intro a ha
+   have ne : a ≠ x:=by intro p; cases p; exact e ha
+   exact (List.mem_erase_of_ne ne).mpr (sub (List.mem_cons_of_mem _ ha))
+  have ll:=Nat.succ.inj (eq.trans h.length_eq)
+  exact (List.Perm.cons x (ih _ sub' f ll)).trans h.symm
+theorem traversal (l : Layer) : (ranked l).Perm (fixed l):=by
+ apply subset_permutation _ _ (covered l) (ranked_nodup l)
+ rw [ranked,List.length_map,List.length_range,fixed_length]
+end A156.Usable
+end
+section
+namespace A156.Usable
+open A156.Poly A156.Flow
+/-- The first four folds cover ordinary tips. The three remaining folds
+also absorb the four intermediate tips in the last two steps. -/
+def bands (t u m : Nat) (v : Word) :=
+ narrow t (v.take m) && narrow u (v.drop m)
+def bounded (w a t u k : Nat) (v : Word) :=
+ starts w k v && bands t u 4 (v.drop a)
+
+theorem bands_mass (w t u a b : Nat) (ht : t ≤ w) (hu : u ≤ w) :
+    mass (words w (a+b)) (bands t u a) = Poly.poly t ^ a * Poly.poly u ^ b := by
+ induction a with
+ | zero =>
+   have h : bands t u 0 = narrow u := by funext v; simp [bands,narrow]
+   rw [Nat.zero_add,h,narrow_mass _ _ _ hu,Nat.pow_zero,Nat.one_mul]
+ | succ a ih =>
+   rw [Nat.succ_add,words,Nat.pow_succ',Nat.mul_assoc,← ih]
+   apply extend_mass _ _ ht
+   intro d hd v
+   by_cases h : d < t <;> simp [bands,narrow,h]
+
+theorem bounded_zero (w t u k : Nat) (ht : t < w) (hu : u < w) :
+    bounded w 0 t u k = bands t u 4 := by
+ funext v
+ by_cases h : bands t u 4 v=true
+ · have hm : ¬w-1 ∈ v := by
+     intro hm
+     have hh:=Bool.and_eq_true_iff.mp h
+     rw [← List.take_append_drop 4 v] at hm
+     rcases List.mem_append.mp hm with hin|hin
+     · have x : w-1 < t:=of_decide_eq_true (List.all_eq_true.mp hh.1 _ hin)
+       omega
+     · have x : w-1 < u:=of_decide_eq_true (List.all_eq_true.mp hh.2 _ hin)
+       omega
+   simp [bounded,starts,List.count_eq_zero_of_not_mem hm]
+ · simp [bounded,Bool.eq_false_iff.mpr h]
+
+theorem bounded_small (w a t u k : Nat) (xs : Family) :
+  mass (extend (w-1) xs) (bounded w (a+1) t u k) =
+   Poly.poly (w-1) * mass xs (bounded w a t u k):=by
+ apply extend_mass _ _ (Nat.le_refl _)
+ intro d hd v
+ simp [bounded,starts,List.count_cons_of_ne (by omega : d ≠ w-1),hd]
+
+theorem bounded_mass (w a t u k : Nat) (ht : t < w) (hu : u < w) :
+   mass (words w (a+7)) (bounded w a t u k) =
+    weight w a k * (Poly.poly t ^ 4 * Poly.poly u ^ 3) := by
+ induction a generalizing k with
+ | zero =>
+   rw [Nat.zero_add,bounded_zero _ _ _ _ ht hu,weight,limited,Nat.one_mul]
+   exact bands_mass w t u 4 3 (Nat.le_of_lt ht) (Nat.le_of_lt hu)
+ | succ a ih =>
+   have step (xs : Family) : extend w xs=extend (w-1) xs ++ xs.map ((w-1) :: ·):=by
+     have e:=Nat.sub_add_cancel (show 1 ≤ w by omega)
+     exact (congrArg (fun m=>extend m xs) e).symm.trans (by rw [extend])
+   rw [Nat.succ_add,words,step,mass_append,bounded_small,ih,mass_cons]
+   cases k with
+   | zero =>
+     have e : (fun v=>bounded w (a+1) t u 0 ((w-1)::v))=fun _=>false:=by
+       funext v; simp [bounded,starts]
+     rw [e,none_mass,Nat.mul_zero,Nat.add_zero,weight,weight,limited,Nat.mul_assoc]
+   | succ k =>
+     have e : (fun v=>bounded w (a+1) t u (k+1) ((w-1)::v))=bounded w a t u k:=by
+       funext v; simp [bounded,starts]
+     rw [e,ih,weight,weight,weight,limited,Nat.add_mul,Nat.mul_assoc,Nat.mul_assoc]
+
+theorem narrow_range (v : Word) (a n t : Nat) (h : a+n ≤ v.length) :
+    narrow t ((v.drop a).take n) = !foldRange v a n t := by
+ have hs : ((v.drop a).take n).length=n:=by
+   rw [List.length_take,List.length_drop]; omega
+ have eq (j : Nat) (hj : j < n) :
+     v.getD (a+j) 0=((v.drop a).take n).getD j 0:=by
+   simp [List.getD_eq_getElem?_getD,List.getElem?_take,hj,List.getElem?_drop]
+ apply Bool.eq_iff_iff.mpr
+ rw [narrow,List.all_eq_true,Bool.not_eq_true',Bool.eq_false_iff]
+ constructor
+ · intro hlow hi
+   obtain ⟨j,hj,hit⟩:=List.any_eq_true.mp hi
+   have hj' : j < n := List.mem_range.mp hj
+   have m : j < ((v.drop a).take n).length := by omega
+   have low : ((v.drop a).take n)[j] < t :=
+     of_decide_eq_true (hlow _ (List.getElem_mem m))
+   have high : t ≤ v.getD (a+j) 0:=of_decide_eq_true hit
+   rw [eq j hj',List.getD_eq_getElem?_getD,List.getElem?_eq_getElem m] at high
+   exact (Nat.not_lt.mpr high) low
+ · intro hh x hx
+   obtain ⟨j,hj,rfl⟩:=List.mem_iff_getElem.mp hx
+   apply decide_eq_true
+   apply Classical.byContradiction
+   intro bad
+   apply hh
+   apply List.any_eq_true.mpr
+   refine ⟨j,List.mem_range.mpr (by omega),?_⟩
+   apply decide_eq_true
+   rw [eq j (by omega),List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hj]
+   exact Nat.le_of_not_lt bad
+
+theorem narrow_end (v : Word) (a n t : Nat) (h : a+n = v.length) :
+    narrow t (v.drop a) = !foldRange v a n t := by
+ have e := narrow_range v a n t (Nat.le_of_eq h)
+ rw [List.take_of_length_le (by rw [List.length_drop];omega)] at e
+ exact e
+
+theorem fold_mono (v : Word) (a n u : Nat) (h : foldRange v a n (u+2) = true) :
+    foldRange v a n 2 = true := by
+ obtain ⟨j,hj,hj'⟩ := List.any_eq_true.mp h
+ apply List.any_eq_true.mpr
+ have e : u+2 ≤ v.getD (a+j) 0 := of_decide_eq_true hj'
+ exact ⟨j,hj,decide_eq_true (by omega)⟩
+
+theorem filter_overlap (xs : Family) (p q : Word→Bool) :
+    (xs.filter (fun v=>p v || q v)).length + (xs.filter (fun v=>p v && q v)).length =
+      (xs.filter p).length + (xs.filter q).length := by
+ induction xs with
+ | nil => rfl
+ | cons v xs ih =>
+   cases a:p v <;> cases b:q v <;>
+     simp only [List.filter_cons,a,b,Bool.false_or,Bool.true_or,Bool.true_and,Bool.false_and,
+      Bool.false_eq_true,if_false,if_true,List.length_cons] <;> omega
+
+def fails (l : Layer) (v : Word):=starts (alphabet l) 2 v && !foldOK l v
+
+theorem failed_count (l : Layer) :
+    ((fixed l).filter (fails l)).length=noFold l:=by
+ let w:=alphabet l
+ let a:=lengthAt l - 7
+ let t:=threshold l
+ have he : a+7=lengthAt l:=Nat.sub_add_cancel (numbers l).2.2.1
+ have lt : t < w := (numbers l).2.1
+ have ht : t+2 < w := by
+   change threshold l + 2 < alphabet l
+   exact (by decide : ∀ i : Layer,threshold i+2 < alphabet i) l
+ have len (v : Word) (hv : v ∈ fixed l) : v.length=lengthAt l :=
+    ((mem_words _ _ _).mp (List.mem_filter.mp hv).1).1
+ unfold noFold
+ let f:=prefixOK w (a+4) 2 2
+ let g:=bounded w a t (t+2) 2
+ have hfg : (fixed l).filter (fails l)=(fixed l).filter (fun v=>f v || g v):=by
+   apply List.filter_congr
+   intro v hv
+   have h:=(he.trans (len v hv).symm)
+   have h' : (a+4)+3=v.length:=by omega
+   have hh : a+4 ≤ v.length:=by omega
+   unfold f g prefixOK bounded bands fails foldOK
+   rw [List.drop_drop,narrow_end v (a+4) 3 2 h',
+      narrow_range v a 4 t hh,narrow_end v (a+4) 3 (t+2) h']
+   change (starts w 2 v && !(foldRange v (a+4) 3 2 &&
+       (foldRange v a 4 t || foldRange v (a+4) 3 (t+2)))) = _
+   cases starts w 2 v <;> cases foldRange v (a+4) 3 2 <;>
+     cases foldRange v a 4 t <;> cases foldRange v (a+4) 3 (t+2) <;> rfl
+ have hand : (fixed l).filter (fun v=>f v && g v)=(fixed l).filter (bounded w a t 2 2):=by
+   apply List.filter_congr
+   intro v hv
+   have h:=(he.trans (len v hv).symm)
+   have h' : (a+4)+3=v.length:=by omega
+   unfold f g prefixOK bounded bands
+   rw [List.drop_drop,narrow_end v (a+4) 3 2 h',narrow_end v (a+4) 3 (t+2) h']
+   have hm:=fold_mono v (a+4) 3 t
+   cases starts w 2 v <;> cases h1:foldRange v (a+4) 3 2 <;>
+      cases narrow t ((v.drop a).take 4) <;>
+      cases h2:foldRange v (a+4) 3 (t+2) <;> first | rfl | exact absurd (hm h2) (by simp [h1])
+ have hc (u : Nat) (hu : u < w) :
+     ((fixed l).filter (bounded w a t u 2)).length = combinedCount l u := by
+   have h:=coefficient (book l) (bounded w a t u 2) (small l) (sumAt l)
+   have b:=bounded_mass w a t u 2 lt hu
+   rw [he] at b
+   rw [fixed,← h,book,b]
+   rfl
+ have hf : ((fixed l).filter f).length =
+     dig (weight w (a+4) 2 * Poly.poly 2 ^ 3) (sumAt l) := by
+   have h:=coefficient (book l) f (small l) (sumAt l)
+   have b:=prefix_mass w (a+4) 3 2 2 (by omega)
+   rw [show (a+4)+3=lengthAt l by omega] at b
+   rw [fixed,← h,book]
+   exact congrArg (fun x=>dig x (sumAt l)) b
+ have e:=filter_overlap (fixed l) f g
+ rw [← hfg,hand,hc 2 (by omega),hf,show g=bounded w a t (t+2) 2 by rfl,hc _ ht] at e
+ exact Nat.eq_sub_of_add_eq e
+
+theorem starts_count (l : Layer) :
+  ((fixed l).filter (starts (alphabet l) 2)).length=passed l:=by
+ have h:=coefficient (book l) (starts (alphabet l) 2) (small l) (sumAt l)
+ rw [fixed,← h,book,starts_mass _ _ _ (numeric l).2.2]
+ rfl
+theorem partition (l : Layer) (xs : Family) :
+  (xs.filter (usable l)).length + (xs.filter (fails l)).length =
+   (xs.filter (starts (alphabet l) 2)).length:=by
+ induction xs with
+ | nil=>rfl
+ | cons x xs ih =>
+  have e : usable l=fun v=>foldOK l v && starts (alphabet l) 2 v:=rfl
+  have f : fails l=fun v=>starts (alphabet l) 2 v && !(foldOK l v):=rfl
+  rw [List.filter_cons,List.filter_cons,List.filter_cons]
+  cases a : starts (alphabet l) 2 x <;> cases b : foldOK l x <;>
+   simp [e,f,a,b] at ih ⊢ <;> omega
+theorem exact_words (l : Layer) : ((fixed l).filter (usable l)).length=nUsable l:=by
+ have e:=partition l (fixed l)
+ rw [failed_count,starts_count] at e
+ have c:=(numbers l).1
+ omega
+theorem exact_usable (l : Layer) :
+  ((List.range (nRanks l)).filter (fun r=>usable l (unrank l r))).length=nUsable l:=by
+ have h:=((traversal l).filter (usable l)).length_eq
+ rw [ranked,List.filter_map,List.length_map,exact_words] at h
+ exact h
+end A156.Usable
+end
+section
+namespace A156.Usable
+open A156.Flow A156.Sampling
+def radix (l : Layer):=Codec.carryRad (layerSlot l)
+def goal (l : Layer) (nd : Node):=nd.toNat % radix l
+def hit (l : Layer) (nd : Node) (z : Answer):=below l z∧grant l z=goal l nd
+instance (l : Layer) (nd : Node) (z : Answer) : Decidable (hit l nd z) :=
+ by unfold hit; infer_instance
+abbrev Upper:=Fin (2^112)
+abbrev Bucket:=Fin 104857
+def input (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (r : Nat) : Answer :=
+ BitVec.ofNat 256 (r + nRanks l * (goal l nd + radix l * k.val) + 2^144 * u.val)
+theorem rad_pos (l : Layer) : 0 < radix l:=by unfold radix; cases layerSlot l <;> decide
+theorem pair_lt {a b i j : Nat} (hi : i < a) (hj : j < b) : i + a*j < a*b:=by
+  have e:=Nat.mul_le_mul_left a (Nat.succ_le_of_lt hj)
+  rw [Nat.mul_succ] at e
+  omega
+theorem input_ok (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (r : Nat) (hr : r < nRanks l) :
+   let z:=input l nd u k r
+   hit l nd z∧rank l z=r∧low144 z / nRanks l / radix l=k.val ∧
+     z.toNat / 2^144=u.val:=by
+ let y:=goal l nd + radix l * k.val
+ let x:=r + nRanks l * y
+ have hg : goal l nd < radix l:=Nat.mod_lt _ (rad_pos l)
+ have hx : x < 104857 * radix l * nRanks l:=by
+   rw [Nat.mul_comm _ (nRanks l),Nat.mul_comm 104857]
+   exact pair_lt hr (pair_lt hg k.isLt)
+ have hm : x < 2^144:=Nat.lt_trans hx (wots_limits l).2.2.2
+ have hz : x + 2^144 * u.val < 2^256 :=
+   Nat.lt_of_lt_of_eq (pair_lt hm u.isLt) (by decide +kernel)
+ let z:=input l nd u k r
+ have val : z.toNat=x + 2^144 * u.val :=
+   (BitVec.toNat_ofNat _ _).trans (Nat.mod_eq_of_lt hz)
+ have low : low144 z=x:=by
+   rw [low144,val,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hm]
+ have a : low144 z / nRanks l=y:=by
+   rw [low]
+   unfold x
+   rw [Nat.add_mul_div_left _ _ (wots_limits l).1,Nat.div_eq_of_lt hr,Nat.zero_add]
+ refine ⟨⟨?_,?_⟩,?_,?_,?_⟩
+ · change low144 z < 104857 * radix l * nRanks l
+   rw [low]
+   exact hx
+ · change low144 z / nRanks l % radix l=goal l nd
+   rw [a]
+   unfold y
+   rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hg]
+ · change low144 z % nRanks l=r
+   rw [low]
+   unfold x
+   rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hr]
+ · change low144 z / nRanks l / radix l=k.val
+   rw [a]
+   unfold y
+   rw [Nat.add_mul_div_left _ _ (rad_pos l),Nat.div_eq_of_lt hg,Nat.zero_add]
+ · change z.toNat / 2^144=_
+   rw [val,Nat.add_mul_div_left _ _ (by decide),Nat.div_eq_of_lt hm,Nat.zero_add]
+theorem all_hits (l : Layer) (nd : Node) (z : Answer) :
+   hit l nd z ↔ ∃ (u : Upper) (k : Bucket) (r : Nat),r < nRanks l∧input l nd u k r=z:=by
+ constructor
+ · rintro ⟨cut,eq⟩
+   have hu : z.toNat / 2^144 < 2^112 :=
+     Nat.div_lt_of_lt_mul (Nat.lt_of_lt_of_eq z.isLt (by decide +kernel))
+   have hk : low144 z / nRanks l / radix l < 104857 :=
+     (Nat.div_lt_iff_lt_mul (rad_pos l)).mpr
+       ((Nat.div_lt_iff_lt_mul (wots_limits l).1).mpr cut)
+   refine ⟨⟨_,hu⟩,⟨_,hk⟩,rank l z,Nat.mod_lt _ (wots_limits l).1,?_⟩
+   unfold input
+   rw [← eq]
+   change BitVec.ofNat 256 ((low144 z % nRanks l) + nRanks l *
+     (low144 z/nRanks l % radix l + radix l*(low144 z/nRanks l/radix l)) +
+     2^144*(z.toNat/2^144))=z
+   rw [Nat.mod_add_div,Nat.mod_add_div,low144,Nat.mod_add_div]
+   simp
+ · rintro ⟨u,k,r,hr,rfl⟩
+   exact (input_ok l nd u k r hr).1
+theorem unique_hit (l : Layer) (nd : Node) {u v : Upper} {k j : Bucket} {r s : Nat}
+    (hr : r < nRanks l) (hs : s < nRanks l) (eq : input l nd u k r=input l nd v j s) :
+    u=v∧k=j∧r=s:=by
+  obtain ⟨_,a,b,c⟩:=input_ok l nd u k r hr
+  obtain ⟨_,d,e,f⟩:=input_ok l nd v j s hs
+  rw [eq] at a b c
+  exact ⟨Fin.ext (c.symm.trans f),Fin.ext (b.symm.trans e),a.symm.trans d⟩
+theorem miss_iff (l : Layer) (nd : Node) (z : Answer) :
+  judge l nd z = .miss ↔ ¬hit l nd z:=by
+ change (if hit l nd z then
+  if usable l (unrank l (rank l z)) then Decision.take else .refuse
+  else .miss) = .miss ↔ _
+ by_cases h : hit l nd z <;> simp [h]
+ split <;> simp
+theorem hit_decision (l : Layer) (nd : Node) (u : Upper) (k : Bucket) (r : Nat)
+  (hr : r < nRanks l) : judge l nd (input l nd u k r) =
+   if usable l (unrank l r) then .take else .refuse:=by
+ obtain ⟨hit',e,_⟩:=input_ok l nd u k r hr
+ unfold hit goal radix at hit'
+ rw [judge,if_pos hit',e]
+theorem count_take (l : Layer) (nd : Node) (u : Upper) (k : Bucket) :
+  ((List.range (nRanks l)).filter (fun r =>
+   decide (judge l nd (input l nd u k r) = .take))).length=nUsable l:=by
+ rw [← exact_usable]
+ apply congrArg List.length
+ apply List.filter_congr
+ intro r hr
+ rw [hit_decision _ _ _ _ _ (List.mem_range.mp hr)]
+ cases usable l (unrank l r) <;> decide
+theorem count_refuse (l : Layer) (nd : Node) (u : Upper) (k : Bucket) :
+  ((List.range (nRanks l)).filter (fun r =>
+   decide (judge l nd (input l nd u k r) = .refuse))).length=nRanks l - nUsable l:=by
+ let t (r : Nat):=decide (judge l nd (input l nd u k r) = .take)
+ let f (r : Nat):=decide (judge l nd (input l nd u k r) = .refuse)
+ have e (xs : List Nat) (b : ∀ x ∈ xs,x < nRanks l) :
+   (xs.filter t).length + (xs.filter f).length=xs.length:=by
+  induction xs with
+  | nil=>rfl
+  | cons x xs ih =>
+   have p:=ih (fun a ha=>b _ (List.mem_cons_of_mem _ ha))
+   rw [List.filter_cons,List.filter_cons]
+   have z : (t x=true∧f x=false)∨(t x=false∧f x=true):=by
+    unfold t f
+    rw [hit_decision _ _ _ _ _ (b x List.mem_cons_self)]
+    cases usable l (unrank l x) <;> decide
+   rcases z with ⟨u,v⟩|⟨u,v⟩ <;> simp [u,v] <;> omega
+ have n:=e (List.range (nRanks l)) (fun _ h=>List.mem_range.mp h)
+ have q : ((List.range (nRanks l)).filter t).length=nUsable l:=count_take l nd u k
+ rw [q,List.length_range] at n
+ change ((List.range (nRanks l)).filter f).length=_
+ omega
+end A156.Usable
+end
+

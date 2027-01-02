@@ -1,6 +1,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Accounted
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Funds
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast06
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast07
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast08
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast09
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast10
@@ -18,6 +20,10 @@ import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast21
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast22
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast23
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast24
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast25
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast26
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast27
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.PeakFast28
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 8b4fcec741074e8d5e3a4d806080a0fc02e7897886137082550064c0276e6a8c
-camus_math 1495 "]i|.L!bqGHvL>wYCrNrr9zqSR:+5W4Gm@2Hh]7>4H+>V8oEBFHB.IRd$XAFM6OsdKig[iEQ.HDB:WjPoGs4DNO3ONyIkUI;w#;p%vMy9<1#6_HC|W9]$)6<0)am5Qk$22k?aiiqM,mtMppu.CwJLsCk$MSp@7tNhr?Z67b(@@dIeP4JLZ>ETx9x201liNRg#F5eYGe1:d;keN=rm6hcX^iu<v[V.szM!cxGC=aUf0hD.Tc*l=W:T@,P==46|U*i].QV$+hf=3TXl9q:XBY_)3[9.,!($$I2lF+*oq=E;o::!4n7*&OX&1j,.Cbx1:2W]?OKXNi>U<D%*V7v7A68Bdi?dqTNF4hW@PfO%*V6|IYvD:x=;%nD]8HGMBaX@CX8rvnl!WR8ZmZfaBXV8bp^r;+pl()N[$<km)P)NwW0]S!@@,#"
+-- Reversible math block. Expanded source SHA256 27d73ede0d2c6e97a164c88f7a07f4e4caaedb3396fe40c0e68035a2e8b21371
+camus_math 1891 "]pz_qeIblooM2tA4$53NetZ%=?f,iy^c7:vs:R)15NQP$o.mv4H3mp?0&y_qb%@UV1n%Ard.?sJPJZ!<)lVV*^>J9tW*,%wTpM$_63l.Crm|RuY,EqFX4IU>282xnZ+#yDVLP|xQD7?YZIfK@_[:IaT_$n@jN0Od<U2^(rHfn#+c*$wJ*0yF+w!.w3CK)3;!udM^iZ^y5!E!G:;r|b_0yLykC05pa_O08r[vG?DO6MJfaDgbWjQ^F7Qz*khIk(y#|qw)?LJGCJV@Mr%>Di4X|&)Qfo*Uw#q,P.uB5,S9s?rNOJ7EBB|d%d:8]l[[:k&m8z;bA$.;@nYj:A>566nEO5s5uT+x;&181*iE@R%K:;,$00b7*#<SAg5V7_A.SDehi%*7(PT+x<LUuye#MrA#1^xN?Cs8DBEK&tYbM#2[Bi$Jg@8$gDwUFwZz%2dNTVbT1aBpksqM33<Quf^@w"

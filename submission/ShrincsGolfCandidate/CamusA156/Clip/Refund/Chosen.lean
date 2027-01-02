@@ -1,5 +1,64 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.Grid
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 59c0329dec33fceb9137ee5d3717bd366e5f10d1cf9ee370f54d882a28ffdec3
-camus_math 2292 "T|i*Kpa=a=wdaTvi2q>19=d<J<9QT^(8Nr=Y:8!6m]oV8c>J.0KNc8D:Iq&GV]beqZxYPP_D,l%)9BShHid$pL5c#_$(]j|+qkScjEY|vd*sM|>v^C)l#r.E9**ZG6Oza_!N<.ddHD82cOKEpF|$93gCX?nIhT_S[K@IyPMW_jEj8F3<P;%auwTxB3ZktHTb!K?t^)WEPYZf(b;ex1i[[7wh2_y52)*4d8j]C%#WZV3gmL5%cIqG34ADh4x%,F_=*lFgk!m2^*aH>kHS9<a.l5>j*Mdw.E(t<2gX]NN[SdLSmfv4fm4#1_*S#F(,hkiz<#aYreqG.N]$Bh:Tu,.R<j(jwO4]uXmW17w+,rea1yBiQ,1N<OE#jKLGSS5IErl?v7$O4iitkS1F.=)KdtF@INUNQvfmt:.pW)s;OsF63^j+V.EkP0@1q.$uEc+di6!%sP2)N(*D>DoP)rhRX+Fr!hT6kw8<g3ecRlKcrobhG?(]rjQ!anw=ST.p&dxfT_I5B|s+U$$Yk(;?cR.8POI#*hP=9s@!Y6Y=1Wv6@=FhJ@Q(mv==o|#^F<=%pmDc^P_38j$|>>!*)KXBsj+[Q_ad26bq;9@F8WySia%HTh(e[=RuY5,S|Y47rb(L_Ors^?G;X)%ir6#UtN+dHSC0rvr1$?izR8@S_b:R[L(uG@A5#VGtns2oDN(0jYZ<>aC2:tl3#34zA,:CsNo0w410jD#^qB(1&T)@v,4JCcZ5nxE[$s,*H[&D%Q$D5Hz@>VM1L68X;aof<g<O@A,[rSSzWmhn&VldvW9dskIAq?P$6&aw;aACin=&dy)K=;ah%w[5O]Ru|hKu>6k]pU?_a,YZ:u7mL!CjwiYA1_GrX.cy;pf4BcLfM)]vqkWWOR(lNX>Vj.ImLu<7pxL1@Kz!PpOk43UhkN*bDM8Uxr5ex^vlqBG=Y:BYnV<@2YBqb+8qKq.__94Suz8@IY7oe>9Sa2SHg.uIke|RSxZCi.[gzQvSET3i5a|2VnEY5Q,4n>PnxGhNK:sjrF:%C,[V:;U@_#!bojFS10V2^i7>kR!L]0$_V|sk<*JPpVjecNiro_w|ETPO:P6n<2ALsZkq<Ku2]6YCVxr2e?;bNqd4c!TA]vb=5qk9gHVVmF.P41?E[|FcYF;CF5$4|CEYCmiccACVjdO)q<];_a;+tsQXXADu=V]yqB*juxpR&(&WFLSb;RhdN<#.!$>_wU.T%oKLJd?fIXgHY#h!qKn,=2^;ZxX:kG>nbVH>^s0=Vg4UQarg$=cfO=aaHmyo:j0DNiv?l=4xu4#LHZ[_CrU:pt;dWQ00yNkr>|cj77P%N5<#PIY_6HC^Z_=aFTHL<7pGlWhHle+of@*1CrH][CNN<|op2=k>a2&]y#jj[![[7$"
+
+set_option autoImplicit false
+set_option maxHeartbeats 2200000
+set_option maxRecDepth 10000
+set_option exponentiation.threshold 1024
+
+noncomputable section
+namespace A156.ClipClosed.Refunds
+open A156.C4 (Owner)
+open A156.G2.ClipBridge A156.G2.ClipBridge.Pop
+open A156.G2.ClipBridge.Pop.Weights A156.G2.Thinning
+open A156.G2.Consumer A156.C4Gates A156.Price A156.G2.Lift
+
+
+
+namespace Chosen
+
+/-! The following discounts are in millionths of the first-moment cap.
+Each discount must be paid for by a proved row. The inequality for their
+weighted sum is checked separately, including the rounding of each entry. -/
+
+def required16 : List Nat :=
+  [855976, 832800, 809557, 787269, 766332, 746612, 727029, 707421, 687777, 668003, 648440, 628821, 609369, 590024, 570486, 550770, 530941, 511002, 490494, 469599, 447671, 424916, 400520]
+
+def required32 : List Nat :=
+  [890645, 871038, 850793, 831285, 812665, 794368, 776351, 758139, 739258, 720496, 701659, 682784, 663825, 644924, 625393, 606322, 587092, 568026, 548718, 529514, 509994, 490365, 469939]
+
+def fraction (g : Owner) (q : Nat) :=
+  if active g q then (if g = .u16 then required16 else required32).getD (q-6) 0 else 0
+
+def required (g : Owner) (q : Nat) := rawCap g q * ((fraction g q : ℚ) / 1000000)
+def net (g : Owner) (q : Nat) := rawCap g q - required g q
+def charges : Table := fun g q => roundUp (net g q)
+
+set_option maxHeartbeats 0 in
+theorem a156_margin_le : marginTotal charges ≤ marginAllowance := by decide +kernel
+
+def DiscountRows : Prop :=
+  ∀ g q, active g q → localPrice g q + required g q ≤ rawCap g q
+
+theorem net_upper (m : MeanRows prices) (d : DiscountRows) (g : Owner) (q : Nat)
+    (l : 1 ≤ q) (r : q ≤ 28) : localPrice g q ≤ net g q := by
+  unfold net
+  by_cases h : active g q
+  · exact le_sub_iff_add_le.mpr (d g q h)
+  have he : required g q = 0 := by simp [required,fraction,h]
+  rw [he,sub_zero]
+  exact (localPrice_le_factor_mean g r).trans (mul_le_mul_of_nonneg_left (m g q l r) (factor_nn g))
+
+theorem price_rows (m : MeanRows prices) (d : DiscountRows) : MarginRows charges := by
+  intro g q l r
+  have h := net_upper m d g q l r
+  exact h.trans (round_interval ((nonneg_price g q r).trans h)).1
+
+theorem margin (m : MeanRows prices) (d : DiscountRows) : Grid exactMargin marginLimit :=
+  margin_grid charges (price_rows m d) a156_margin_le
+
+end Chosen
+end A156.ClipClosed.Refunds
+
+

@@ -549,13 +549,13 @@ structure Inputs where
 original units. All three owners share the same conversion within a band. -/
 noncomputable def bandNumerator (b : Band) : Nat :=
   match b.start with
-  | 0 => 1263
-  | 10 => 1203
-  | 17 => 1150
-  | 28 => 1120
-  | 40 => 1096
-  | 54 => 1080
-  | _ => 1070
+  | 0 => 1165
+  | 10 => 1107
+  | 17 => 1059
+  | 28 => 1062
+  | 40 => 1062
+  | 54 => 1062
+  | _ => 1061
 
 noncomputable def multiplier (b : Band) : Rat := amount 1000 (bandNumerator b)
 

@@ -11,5 +11,426 @@ import ShrincsGolfCandidate.Upstream.Rv64Machine
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.ControlSuccs
 import ShrincsGolfCandidate.CamusA156.Scheme.Clock.Division
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 30aeb202be4f5fca61f2e0639e65a3a354500bcd032e821f2dc3f3f60032a55e
-camus_math 18571 "s:)1Dp(mCpwQOtuN4tt7RomT[!aZwx>Z88j8r0P1nH$iX6gP$,.y^x@?S:H2!9Xoxu^+Z?N>5(f10GoO(IL#QT9&aN@Xn8jQVxWm<3GI[qtbTnANtvQ]&s]ECD%@jP6#S(L)y.$F6PZw=3iA<Nv7.?2>:b%eRUhMtdc2EW38M4RIRL3I0c85R?eomsi[btwjsWVMxVgV5nR=Pj?ztI![6cIou*4<JLWL|Z3bGLxJ,]8,wg$PEL&Gqp6<)QoZaJWOBFH+Q;E%MZ%n=iSsBWSMU7[vFpV;;uGRm%][,pkTIAz=K[$o|4KzX^jwLZX!PWas#0Q)y_LY9JccEJ1TfK_zOsGzgu60kmBwrF)bM@UM!2Lf%N1&bTp|NBZX0$DC5hPnNnz^X5A=il?_3KIiAJ79peqOI1Ik*FCeo+G*u#lc5o_1l)#2t]?Ej1M5=4[)#vpmzvE7^gOicHv+$7LN<xmM!W%wF2Pp]F%p%_4Np7()=iW@vKXh7mz^g5BmeR9#qDdn3!9B3WU(hj2fEqRI*lD<*OQf5y<91YGY0e2N;$%9Xy+tvpV(6[;F#bgAZIw_B|tebMdq_Vl>hT?N;AMjQoU%7#x*3?Ms:O#duVgAH@x2@)B_WXYH*A#ugoMJzj_][o=GAV+r<BJ;7AqO1*SO7^HM0oY.W*8I^A:yMj^H]$1yPZuh^lKC:0CjJ!UA|oov)IGk6E68H0bps<^aW)_@Ev?$i*FIhn8MQPjpQ<<6p0Fm.a$|b5)@ezg#A06o3u$Q194Z7b.$z#mV4Z9>T>>H<aet@:[ZPP.Mof9_sYLMdp[RW2E*7PFg|v;GFpLX2x3FAtmYLE%S2S>58Km6&@2C_W8KHs?<._><v>|v,FuH&Lspoa7_qp5+cUD)+;u*_uJL?5E,As!nQdeD0l7BqDOcEAd&W+V>a^lw]9*?mgI$&@sR>aCy@B$![N.!dPh[f@=j1)5afhCz0HjRo[%+n9*94XlrY*_Bcvok>8k+FS$Gwv3&$rordc:Se_?dtMgFhbIJVt0PvQ9]x^j|g<7VluO3s(MVVqI0|uvrmOdN>Ua+U;j.xN(NoWBj:#,Oq#8>V.^^fVX@LDAI.jI!WG+.DP|6<s+Q*SxEu9ASpJf:^h^ixN<)Y<oE4tDd|73n8=7m^^zc14fYYJvxYXrtt$izqlNXwUJ0vlMK5ia,TD[EPUPLD>*1RiTl)t9A%bLcZE86r:a9]yjAX&b.l;8xd@gMzL#E07)Gh)?&R=nkY5Zu>J=UdK,(zxm*&@|P38V8dTv[PF<F(do9OK1SPKKBq,B!74>*3LA<IT)M5^bze+cLV)$Rvs4G2Z.^Bs2.l98ZM)jP,3(Yq;ag,NLmn<3YpfY^^|,2dcV.I>:UO<SQ|xQ]9aU)$VN[cc@XZAp;EZ<*_*]N4E0]rNDr:F3Ul3[DAAsEh4P+]:4D%(hFn+&KVC4e,#J+g1wa>u0.p&WCRD&unETRqAVh@LRuLOo.1i#@t?F&E[X[yh1dsP)G@UB(Lx8T$1ZZ&PZROM#kWa%4>nK+z:J>UOUr(n5DS,IR(AS34@PEE*Iz3OjcU%;2nyTbEH+,^Z;b9[2=]>R,>1;JNeJ)ks,&,?!!PwKrj;A[?nnMEa+h^;K&BB[Rk(0%e1=h*b^VKL^)**9N+;2,iC(6$hBkc0Mj=c9DOOkYug9g;.kYo)W^HC&;48GIlHtEyt:jZ:;q.ah<5_$<umFqaD[j#^?c.Q+&6FlAY36w>6Cpw^=?Pm!N5(A!(IB2=3nIbc5aqqb,)GI)MM$dxuZa6]?7>Yz[Q^WTQkxjb$]wd|[8OE]49=)jZ*X[PM5I]IuKD=goCjCNv!A?DHe?55TdrHzeNtlX,r$2ciOIvBA1.BfSrD?XKazQQ*tuK>5I,Y%];0RT$DZ&0(V)Ty8@k3k#tKv@tB26A@GK6BJE.(hZ.NJgaDV0g(46%Me6zPV7Z7mCEuTH(2;V#.<9[r6]hJjJ?X+D6oT6CPFO,(sPHOYa2ewg6L[bK31WyYz42d)FXW7J=QDQUwHR><GlQ>?EdX@c,2D(se)F_.TdB3<8&(X39s?LS7saGSmNd)N_x054;c?AdN>05?hmea<+uJ))?W=fGl3c$7qp?g2*kjlY;o?vIs!kN3h#e[K0N)^V9lgl!t[Dy<=0;L>Ov7a:7U,;j;|]D#nC0Lrr1%:?20HGaFs+S!@<b|Kg1Oa+1:&.W>U2Q:<Urr3NvTk4<m2]$wex&Z^d:m6hE=+Ch3,HZ|W7wGy+,B+[$j,UA;k]c(gD|?Bor:PZ]$mTJfq$#dEf2I^lVkyBwO*)1*U=N.qv*UT<t@VF+%W,7^[q,EYUM<|P?f^03Rq:d0Bm3haB0q#5t%D*A;tS$D820Lx5KRac2C0+R1A*$1979MMVJ*$C1DmQ<;!fdHxVze:1]z_Ng(|?u6JYf_f)f5.Cqf527pYa[&e;iZdjjdOktGvWk.p[%!zzJG.7lE?Ga%!n?=;VmwZNCkU.p=<N>z5V<DUE8Zt>pgrhZHXN%uG]Hx33l8%Seud8$h0c;D=H8%0ZpM[OmXL;p%Dh0;s?%P=.[F[%RF6hfGF7(@.3@=5c3Z7+E[_L@WiByz|&ximBjX;Mq$ua^O.%0L!>t|ZeE;)Hp1O&]ZMH,WFxEeacRGR,>oSupftv(VzS#,Dy]mkudtmX*@81j6|kbP5GMc2CvWLSS4)oX?!IhV,(Yo<z3b=bKb#]n2E^y0;I!(@?U(!%QzN:t|e*6VJHoxxr[hXWrL*4jyegDAjey9wxfoXWiTp_D>1+xk,y4cq3]CA(a1m![5W@QT&dp(C|7[k:p1pgJR8>(W65<(eERS0f]IwC9R^P_sWd|2r%:.os1*bFzw$PG^E34%^cuN.XGq7wfg0TTFc%Z.EP[;#*!<JTajU%DbKJuub4dSEjW1z,(3hztj3|=aJc>Qryeb%Wq(Hb7^^w@Uslyug@U,>7l#xrTPEcadfll(Jo4qJl11xbx?)Vn_FjKzIbLV*ePA6[H7N%nL$)7b@Py#h=)6z9hZsj(D2LJUpx5pO4&&vL^a0!?I!Liwp5?1.lLl>w*sEu.d,=FQ];gXm+c?gO@m0vftL<zp%Hc)[4ECoRlo@flSSp;vU%b&xU?&az.*K,cy.4fQUrS^0n@Mzj<GRc%LK(OgAUDtr+<>h_hbrRg^&31Yfc6(81A.Uw58G=]hK+(|Ku^_fjYD3f7dSUz?w3kZePxGWJ=2u|w+%b4whl%YR;tGSo?iS!jJHrVvR9m9mKL#L<?EH>BULttEL)cR]A$:kQnF4PK#dwH=BSb5ZFmTA5|gue2f1pQK>mMo#cc<80=NbLXd%,3nurK)5$3+algm;jnUZ8RadJB;[uM*;RLqo:+XF!K:W?7piz?((;$w:CHgo]S0FPp+S<4CDiC!G>:2eMf970ZtG||j|?x.K65]cZWNn4ycI*VwO(WuG:DNP)rrk8Eyu%MFEJ>Tv_k$SxkqV.yapO9JxOqi#FU(U9*!Btso>zo+(2,2f9]H%HcGmKarNSy#f1(R&G7]Jl<];G7uC&jJvZe#L2uY;&m(a|U[4WKei,Rd,]Y,6!PagDBvf1+:.n44%GjO7iGJ@IvY*k4([5VRusNzZOVxjJ*1Xv.kun9HY2CZCF]V##kEMnX$1j@G2zhh|fI,sS4^ENVXucK.=4,u9[Qsheg$BUIK[l.*i,Mx3tg_:5dw^!1gZIB!n:]lx^@APeCQ#v#A#0O5ae_9kooR37_L:PAGIvnPXmQFgMp7:5FDl9.>,s<SK^GFU+o]fvOgHPg3r?^HyzpX0Azg.I^Ia!5&MwGbfpjYCg%mNp7vf^fq!jIywyW]vJA#$Uq=QFe&FLli@hk7o#9>.Yv3FV|G=^E,hDcaAZ;ZSl@#Xc:w9@a[+2equIJi0<#tboQ;%$#G,G$0kaMH*_30.):npD(UYq%3dfZf?5vJ!uPjPRq<*S60AIbF18c9ATKFxmEH_<jgsElZ;sbM?Ykp|$3^am.+a$U7<1+$Y0L.neNe=#<G^)h5R3Xn)KM]@cpxAPVW_WTCi3utgdp9chhkmCW#iHe=4_.yS?:J:!7%h5L,G5vA7>WBZYa5+LPJ!4(zTBAVHRRJoS[A;CubfT&h_1U^m_pAj<Y5y7*x.>7GVTGNfI+NU8CbK7ua;pqr,TKuqx<?NR(+q1IeK4eG[r2,5wrp^CUk_s<)>(Gzv60u(rX,NS.TcA!3$KA5sh3uk<7:qosEkWj$l7J5^M+<?8YO]Z?n19hoH&(QvR3XsS5+g[55EY|3)R@yK)7libCN!(br,3HLLr*D2gHEZszm[u??>.[tdoRst9ZZ:8th*lgNb2ZMVOYW<2(rRA)x=:a8xoGe8^P^_S(a!YNR_=&CXf4:Ml4YRY,c7qXPP=ZI4d7mT8ml$u2B1VO?A[3##Y!BwaH=66VIhTSwq8IAlMEH>sZk(9[y;0=9#xs?!Lf_KsJaA)_fELn,;*+t77;g,38:murDYq*%@C.N!QsFy#UKuN?v!>6J.+;ysEuIaon.zNPAzYepJ42UBn!%v19>>03H!XKB!EkScA1fm5!ocZxh|5TC$0$>Ya.WSI?MAz+NJQB7oNJywCH#3,m0u_nFieZfdRlT5IUzXAgNRcFu:l2D<(z!$FfUt4L<=,7UeCoV#A^FpK&GV!y<=uYRRNo;r(e!*v+4j7K;R^N6M!a>%N;zp*AlFucswVZigF6q@G(!gxfu^Nk_$+U5y6L.[Mm&CH4WvQF%.Sl?(+G*t1*U@#RaY=rw(lBM.::CITYP4#5h@8Q(eqD3?g30M>f6d%2!rTotk4(oZ5CgErVPF)xjfUj?m+zno,]u#,Ol?^XoFhi]b,sr.z*Nm1HK5TKymJVs^;XVZg=U0<1rv?E@N9?=nx$^kSr?A&4l3UeP%:,J5bG(^mUI*^=r4^LWm9]+!b#h;4J=[b>.#K8<vcjs@%H3zB[3)hIlv&E0aTrqO=fMl29M8e;I(kY]WAAp0V16a*uyh[NZ#QfF^aoQq@.g!k.bH>gJ?bKk2Rb0O71a^|z7QbmtiXan<u5jO9(WtQ:.upaGG;)vph88]*D@K4e%4>|h$iOowjcldeXksOhAo7w(9f=|9j:zX,i^IAH.)a_!pa9Q5fNPC7Oep+oV+AFz^e2_Z>OTV@CWa|0ug(:7X$X(zpkky,ZMn:;cH@N^QpvbzTlzt_Kw6$zZEBn,:s1?<$Cd.=gKGxl,_!xdb8ZrI!bLH,2x<zJy!!d):>=wKurWfp@.VBvZsdD6>hyE>LpLU!4>*X@&RoVC:LBuhgi5VKBdJz7q:yVj&,IBAj%c,S,<$F&Mf+J9);pjte[qCq_Ab]@PNVjVT$:hXfKYL6g<ie8R%N&jyis8R*Jo|(u047GDk8<ROP7:C[,qRtUA7OqNc7TSvu|^9o.q_Uc%lynkQ>n>CS|8G.fK$|b+,E[ovWjuq;m+nXYw3YJ^j&(!MnX2f#X,:qtQ|ud_0KOl];c^cB5%^0Sew.Z@TAyUml@Wfdx,E8v<LK]x8+.cjthBWWR?qM<D*<*QB_:b5q;rP&as9W;18S^:6R+x<$[9N[KpC6T!II,0lBT@TM9Y$oUQGd=#m!r5.$j;JxGP$[]T+!<fMUo$RJSI5)KZ)lNdC8jfIgWOt32F8v$_f6S)n?@Zn|PX8C]RTx6X%VQB;.X?jLUeoyG:w+4;*D[yg+r+5x<qc0td0p%AXm7I!Lw^LmF%A_H]e2okZ9.UmVRX&M?20lJ5Mp>)$>ii%&pWuEf"
+set_option autoImplicit false
+set_option exponentiation.threshold 22000
+set_option maxHeartbeats 16000000
+set_option maxRecDepth 35000
+section
+noncomputable section
+namespace A156.Yukon
+open A156.Flow A156.Trace A156.Paid A156.Port
+open A156.Frozen (verifier)
+open ShrincsGolf OracleComp
+attribute [local irreducible] Frozen.Wire.pack verifier Shared.works Shared.worlds
+ evalWithAnswerFn Submission.everyMessageSucceeds
+theorem submitted_restrict {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (z h : Hash) :
+    evalWithAnswerFn (Support.restrict z (Shared.cells Frozen.Wire.pack sk verifier) h)
+      ((submitted i).everyMessageSucceeds sk) =
+    evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk):=by
+  apply Bool.eq_iff_iff.mpr
+  rw [all_transport ok,all_transport ok]
+  exact Shared.restrict_works _ _ _ _ _
+theorem submitted_count {i : Implementation} (ok : Matches i) (sk : SecretKey) (z : Hash) :
+    let xs:=Shared.worlds Frozen.Wire.pack sk verifier z
+    2^132 * Frequency.mass xs
+      (fun h=>evalWithAnswerFn h ((submitted i).everyMessageSucceeds sk)=false) ≤ xs.length:=by
+  dsimp only
+  rw [on_supported_tables ok]
+  exact Virtual.frozen_strong sk z
+end A156.Yukon
+end
+end
+section
+noncomputable section
+namespace A156.Yukon
+open A156.Frozen (verifier)
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+attribute [local irreducible] Frozen.Wire.pack verifier Shared.works
+ evalWithAnswerFn Submission.everyMessageSucceeds
+theorem submitted_support {i : Implementation} (ok : Matches i) (sk : SecretKey) (z : Hash) :
+    Eager.supported (Shared.cells Frozen.Wire.pack sk verifier)
+      (fun g=>evalWithAnswerFn g ((submitted i).everyMessageSucceeds sk)=false) :=
+  Eager.supported_of_restrict _ (fun b=>b=false) _ z (submitted_restrict ok sk z)
+theorem submitted_dyadic {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (z : Hash) (k : Nat) (hk : k ≤ 132) :
+    Pr[= false | withRandomOracle ((submitted i).everyMessageSucceeds sk)] ≤ 1/2^k:=by
+  rw [← probEvent_eq_eq_probOutput]
+  exact Eager.limit _ (fun b=>b=false) _ z k (submitted_support ok sk z)
+    (Nat.le_trans (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) hk))
+      (submitted_count ok sk z))
+theorem complete_of_matches {i : Implementation} (ok : Matches i) :
+    (submitted i).Completeness:=by
+  intro sk
+  have small : Pr[= false | withRandomOracle ((submitted i).everyMessageSucceeds sk)] ≤
+      FAILURE:=submitted_dyadic ok sk (fun _=>0) 128 (by decide)
+  apply tsub_le_iff_right.mpr
+  rw [← Eager.complementary ((submitted i).everyMessageSucceeds sk)]
+  exact add_le_add le_rfl small
+end A156.Yukon
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Trace
+open A156.Frozen (Wire.pack generate signFull verifier)
+open A156.Paid (blocks)
+open A156.P2 (TARGET_MGF zSignHi zKeyHi)
+open A156.P2.Hard (shared_generate_budget shared_honest_signFull_budget
+ FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+attribute [local irreducible] play generate signFull verifier Frozen.Wire.pack
+def cells (sk : SecretKey):=Shared.cells Frozen.Wire.pack sk verifier
+def keyBlocks (sk : SecretKey) (h : W):=blocks (play h (generate sk)).1
+def KeyTable (sk : SecretKey) (z : W) : Prop :=
+ mgfLe zKeyHi (generate sk) (Shared.worlds Frozen.Wire.pack sk verifier z) TARGET_MGF
+def SignTable (sk : SecretKey) (m : Message) (z : W) : Prop :=
+ mgfLe zSignHi (signFull Frozen.Wire.pack sk m)
+  (Shared.worlds Frozen.Wire.pack sk verifier z) TARGET_MGF
+theorem positive (sk : SecretKey) (z : W) : 0 < (allTables z (cells sk)).length :=
+ not_empty _ _
+theorem key_table (sk : SecretKey) (z : W) (P : FrozenKeygenPremises1 sk) :
+  KeyTable sk z:=shared_generate_budget Frozen.Wire.pack sk verifier z P
+theorem sign_table (sk : SecretKey) (m : Message) (z : W)
+  (P : FrozenSignerStochasticPremises sk m) : SignTable sk m z:=by
+ have full:=shared_honest_signFull_budget Frozen.Wire.pack sk m verifier z P (fun _=>true)
+ simp only [if_true] at full
+ exact full
+theorem dep_of_restrict {A : Type} (S : List Query) (t : W→ A)
+    (h : ∀ g : W,t (Support.restrict (fun _=>0) S g)=t g) : DependsOnlyOn S t:=by
+  intro g g' same
+  have eq : Support.restrict (fun _ => 0) S g' = Support.restrict (fun _ => 0) S g := by
+    funext q
+    unfold Support.restrict
+    by_cases hq : q ∈ S
+    · rw [if_pos hq,if_pos hq,same q hq]
+    · rw [if_neg hq,if_neg hq]
+  exact (h g').symm.trans ((congrArg t eq).trans (h g))
+theorem key_dep (sk : SecretKey) : DependsOnlyOn (cells sk) (keyBlocks sk):=by
+ apply dep_of_restrict
+ intro g
+ exact congrArg (fun t=>blocks t.1) (Shared.all_logs Frozen.Wire.pack sk verifier
+  (fun _=>0) g).2.1
+theorem sign_dep (sk : SecretKey) (m : Message) :
+  DependsOnlyOn (cells sk) (signBlocks sk m):=by
+ apply dep_of_restrict
+ intro g
+ exact congrArg (fun t=>blocks t.1) ((Shared.all_logs Frozen.Wire.pack sk verifier
+  (fun _=>0) g).2.2.1 m)
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.P2 (zKeyHi zSignHi zKeyHi_nonneg zSignHi_nonneg TARGET_MGF)
+open A156.P2.Hard (FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+open A156.Yukon (Matches Implementation submitted real_cost)
+attribute [local irreducible] A156.Trace.play A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.signFull A156.Frozen.generate evalWithAnswerFn Submission.honest
+theorem single (sk : SecretKey) (z : W) (p : OracleComp HashSpec HonestResult)
+   (program : Program) (budget : Nat) (f : W→ Nat)
+   (same : ∀ h : Hash,(evalWithAnswerFn h p).compressions program=f h)
+   (rate : Rat) (nonneg : 0 ≤ rate)
+   (weight : ∀ n,charge budget n ≤ up (rate^n))
+   (dep : DependsOnlyOn (cells sk) f)
+   (cap : ratSum (allTables z (cells sk)) (fun g=>rate ^ f g) ≤
+     (TARGET_MGF : Rat) * ((allTables z (cells sk)).length : Rat)) :
+   expectedValue (withRandomOracle p) (fun r=>charge budget (r.compressions program))
+     ≤ (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER:=by
+ rw [← target]
+ apply oracle_bound p _ (cells sk) z (fun g=>rate ^ f g) TARGET_MGF
+   (fun _=>pow_nonneg nonneg _) _ _ cap
+ · intro g h eq
+   exact congrArg (fun n=>rate ^ n) (dep g h eq)
+ · intro h
+   rw [same h]
+   exact weight _
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Frequency A156.Eager
+theorem histogram {A B : Type} (xs : List A) (r : A→ B) (w : B→ ℝ≥0∞) :
+    (∑' b, (mass xs (fun x => r x = b) : ℝ≥0∞) * w b) = (xs.map fun x => w (r x)).sum := by
+  let : DecidableEq B:=Classical.typeDecidableEq B
+  induction xs with
+  | nil=>simp [mass]
+  | cons x xs ih =>
+    have step (b : B) :
+        (mass (x::xs) (fun y=>r y=b) : ℝ≥0∞) * w b =
+         (if r x=b then w b else 0) + (mass xs (fun y=>r y=b) : ℝ≥0∞) * w b:=by
+      by_cases hb : r x=b
+      · simp [mass,hb,add_mul,add_comm]
+      · simp [mass,hb]
+    simp_rw [step]
+    rw [ENNReal.tsum_add,ih,tsum_ite_eq']
+    simp
+theorem exact_mean {B : Type} (p : OracleComp HashSpec B) (S : List Query)
+    (z : W) (r : W→ B) (dep : DependsOnlyOn S r)
+    (same : ∀ h,evalWithAnswerFn h p=r h) (w : B→ ℝ≥0∞) :
+    expectedValue (withRandomOracle p) w =
+      ((allTables z S).map (fun g=>w (r g))).sum / ((allTables z S).length : ℝ≥0∞):=by
+  have pmf (x : B) : Pr[= x | withRandomOracle p] =
+      (mass (allTables z S) (fun g=>r g=x) : ℝ≥0∞) / ((allTables z S).length : ℝ≥0∞):=by
+    rw [← probEvent_eq_eq_probOutput,event_eq p _ S z]
+    · simp only [same]
+    · intro g h eq
+      dsimp only
+      rw [same,same,dep g h eq]
+  rw [expectedValue_def,← histogram _ r w,ENNReal.div_eq_inv_mul,← ENNReal.tsum_mul_left]
+  apply tsum_congr
+  intro x
+  rw [pmf,ENNReal.div_eq_inv_mul,mul_assoc]
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Flow (Job verify inspectBytes)
+open A156.Trace (play)
+open A156.Frozen (generate signFull verifier honest_verify accepted_cost)
+open A156.Paid (blocks)
+open A156.Yukon (Matches submitted Implementation real_cost)
+open A156.Eager (hQuery)
+open A156.P2 (zKeyHi zSignHi)
+attribute [local irreducible] Frozen.Wire.pack verifier generate signFull verify
+ Submission.honest play
+def meter {A : Type} : Job A→ OracleComp HashSpec (Nat × A)
+  | .done a=>pure (0,a)
+  | .ask q k=>do
+    let a ← hQuery q
+    let t ← meter (k a)
+    pure ((q.1+1)+t.1,t.2)
+theorem eval_meter {A : Type} (h : Hash) (t : Job A) :
+    evalWithAnswerFn h (meter t)=(blocks (play h t).1,(play h t).2):=by
+  induction t with
+  | done a=>rw [meter,evalWithAnswerFn_pure,play]; rfl
+  | ask q k ih =>
+    rw [meter,evalWithAnswerFn_bind,evalWithAnswerFn_bind,evalWithAnswerFn_pure,play]
+    have eq : evalWithAnswerFn h (hQuery q)=h q:=rfl
+    rw [eq,ih]
+    rfl
+def invoice (passed : Bool) (k s v : Nat) : HonestResult :=
+ ⟨passed,fun | .keygen=>k | .sign=>s | .verify=>v⟩
+def result (sk : SecretKey) (m : Message) (h : W) : HonestResult :=
+ let hit:=(play h (signFull Frozen.Wire.pack sk m)).2.isSome
+ invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2243 else 0)
+def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool) :
+    OracleComp HashSpec HonestResult:=do
+  let k ← meter g
+  let r ← meter s
+  match r.2 with
+  | none=>pure (invoice false k.1 r.1 0)
+  | some sig =>
+    let t ← meter (v k.2 sig)
+    pure (invoice t.2 k.1 r.1 t.1)
+attribute [local irreducible] evalWithAnswerFn
+theorem eval_charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool)
+    (h : Hash) (passed : ∀ sig,(play h s).2=some sig→
+      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2243) :
+    evalWithAnswerFn h (charged g s v) =
+      invoice (play h s).2.isSome (blocks (play h g).1) (blocks (play h s).1)
+        (if (play h s).2.isSome then 2243 else 0):=by
+  rw [charged,evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_bind,eval_meter]
+  dsimp only
+  cases found : (play h s).2 with
+  | none=>rw [evalWithAnswerFn_pure]; rfl
+  | some sig =>
+    obtain ⟨success,cost⟩:=passed sig found
+    rw [evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_pure]
+    dsimp only
+    rw [success,cost]
+    rfl
+def experiment (sk : SecretKey) (m : Message) : OracleComp HashSpec HonestResult :=
+ charged (generate sk) (signFull Frozen.Wire.pack sk m) (fun pk=>verify verifier pk m)
+theorem eval_experiment (sk : SecretKey) (m : Message) (h : Hash) :
+  evalWithAnswerFn h (experiment sk m)=result sk m h:=by
+ refine eval_charged (generate sk) (signFull Frozen.Wire.pack sk m)
+  (fun pk=>verify verifier pk m) h ?_
+ intro sig hit
+ have yes:=honest_verify h sk m sig hit
+ exact ⟨yes,(accepted_cost h _ _ _ yes).2⟩
+theorem eval_implementation {i : Implementation} (ok : Matches i)
+    (sk : SecretKey) (m : Message) (h : Hash) :
+    evalWithAnswerFn h ((submitted i).honest sk m)=result sk m h:=by
+  have hs:=real_cost ok sk h m
+  have ext (x y : HonestResult) (ha : x.success=y.success)
+      (hb : ∀ p,x.compressions p=y.compressions p) : x=y:=by
+    obtain ⟨x1,x2⟩:=x
+    obtain ⟨y1,y2⟩:=y
+    exact congrArg₂ HonestResult.mk ha (funext hb)
+  apply ext _ _ hs.1
+  intro p
+  cases p
+  · exact hs.2.1
+  · exact hs.2.2.1
+  · exact hs.2.2.2
+theorem result_dep (sk : SecretKey) (m : Message) :
+  DependsOnlyOn (cells sk) (result sk m):=by
+ apply dep_of_restrict
+ intro g
+ obtain ⟨_,gen,sgn,_⟩:=Shared.all_logs Frozen.Wire.pack sk verifier (fun _=>0) g
+ unfold result keyBlocks signBlocks cells
+ rw [gen,sgn m]
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open A156.Support A156.Supply A156.TopSep
+open A156.P2 (ratSum ratSum_nonneg ratSum_cons ratSum_nil mgfLe)
+open scoped ENNReal Classical
+local notation "W" => A156.Window.World
+open A156.Flow (Job verify inspectBytes)
+open A156.Trace (play)
+open A156.Frozen (generate signFull verifier honest_verify accepted_cost)
+open A156.Paid (blocks)
+open A156.Yukon (Matches submitted Implementation real_cost)
+open A156.Eager (hQuery)
+open A156.P2 (zKeyHi zSignHi)
+attribute [local irreducible] Frozen.Wire.pack verifier generate signFull verify
+ Submission.honest evalWithAnswerFn play
+def mean (sk : SecretKey) (z : W) (w : HonestResult→ ℝ≥0∞) : ℝ≥0∞ :=
+ let xs:=allTables z (cells sk)
+ (∑ m : Message,(xs.map (fun g=>w (result sk m g))).sum / (xs.length : ℝ≥0∞)) /
+  (Fintype.card Message : ℝ≥0∞)
+theorem uniform_law (sk : SecretKey) (z : W) (w : HonestResult→ ℝ≥0∞)
+  (p : Message→ OracleComp HashSpec HonestResult)
+  (same : ∀ m h,evalWithAnswerFn h (p m)=result sk m h) :
+  expectedValue (do
+   let m ← ($ᵗ Message : ProbComp Message)
+   withRandomOracle (p m)) w=mean sk z w:=by
+ rw [expectedValue_bind,expectedValue_def,tsum_fintype,mean]
+ rw [ENNReal.div_eq_inv_mul,Finset.mul_sum]
+ apply Finset.sum_congr rfl
+ intro m _
+ rw [probOutput_uniformSample,exact_mean _ _ z _ (result_dep sk m) (same m)]
+theorem reference_mean (sk : SecretKey) (z : W) (w : HonestResult→ ℝ≥0∞) :
+  expectedValue (do
+   let m ← ($ᵗ Message : ProbComp Message)
+   withRandomOracle (experiment sk m)) w=mean sk z w :=
+ uniform_law sk z w _ (eval_experiment sk)
+theorem physical_mean {i : Implementation} (ok : Matches i) (sk : SecretKey)
+    (z : W) (w : HonestResult→ ℝ≥0∞) :
+    expectedValue (do
+      let m ← ($ᵗ Message : ProbComp Message)
+      withRandomOracle ((submitted i).honest sk m)) w=mean sk z w :=
+  uniform_law sk z w _ (eval_implementation ok sk)
+def ExactBudgets (z : W) : Prop :=
+ ∀ (sk : SecretKey) (program : Program) (budget : Nat),program.budget=some budget→
+  mean sk z (fun x=>charge budget (x.compressions program)) ≤
+   (2 : ℝ≥0∞)^COMPRESSION_TAIL_PARAMETER
+theorem exact_iff {i : Implementation} (ok : Matches i) (z : W) :
+    (submitted i).CompressionBudgets ↔ ExactBudgets z:=by
+  unfold Submission.CompressionBudgets ExactBudgets charge
+  simp only [physical_mean ok _ z]
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+open A156.P2 (zKeyHi zSignHi zKeyHi_nonneg zSignHi_nonneg)
+open A156.P2.Hard (FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+open A156.Yukon (Matches Implementation submitted)
+attribute [local irreducible] A156.Trace.play A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.signFull A156.Frozen.generate evalWithAnswerFn Submission.honest experiment
+theorem reference_key (sk : SecretKey)
+   (m : Message) (z : Hash) (cap : KeyTable sk z) :
+   expectedValue (withRandomOracle (experiment sk m))
+     (fun r=>charge BUDGET_KEYGEN (r.compressions .keygen)) ≤
+       (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER :=
+ single sk z _ .keygen BUDGET_KEYGEN (keyBlocks sk) (fun h => by rw [eval_experiment]; rfl)
+   zKeyHi zKeyHi_nonneg key_weight (key_dep sk) cap
+theorem reference_sign (sk : SecretKey)
+   (m : Message) (z : Hash) (cap : SignTable sk m z) :
+   expectedValue (withRandomOracle (experiment sk m))
+     (fun r=>charge BUDGET_SIGN (r.compressions .sign)) ≤
+       (2 : ℝ≥0∞) ^ COMPRESSION_TAIL_PARAMETER :=
+ single sk z _ .sign BUDGET_SIGN (signBlocks sk m) (fun h => by rw [eval_experiment]; rfl)
+   zSignHi zSignHi_nonneg sign_weight (sign_dep sk m) cap
+theorem reference_of_tables (z : Hash)
+  (key : ∀ sk,KeyTable sk z) (sign : ∀ sk m,SignTable sk m z) :
+  ExactBudgets z:=by
+ intro sk program budget valid
+ rw [← reference_mean]
+ apply expectedValue_bind_le_of_le
+ intro m
+ cases program with
+ | verify=>cases valid
+ | keygen =>
+  have eq : BUDGET_KEYGEN=budget:=Option.some.inj valid
+  subst budget
+  exact reference_key sk m z (key sk)
+ | sign =>
+  have eq : BUDGET_SIGN=budget:=Option.some.inj valid
+  subst budget
+  exact reference_sign sk m z (sign sk m)
+theorem reference_of_premises (z : Hash)
+  (key : ∀ sk,FrozenKeygenPremises1 sk)
+  (sign : ∀ sk m,FrozenSignerStochasticPremises sk m) :
+  ExactBudgets z :=
+ reference_of_tables z (fun sk=>key_table sk z (key sk))
+  (fun sk m=>sign_table sk m z (sign sk m))
+end A156.OracleCost
+end
+end
+section
+noncomputable section
+namespace A156.OracleCost
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+open A156.P2 (zKeyHi zSignHi zKeyHi_nonneg zSignHi_nonneg)
+open A156.P2.Hard (FrozenKeygenPremises1 FrozenSignerStochasticPremises)
+open A156.Yukon (Matches Implementation submitted)
+attribute [local irreducible] A156.Trace.play A156.Frozen.Wire.pack A156.Frozen.verifier
+ A156.Frozen.signFull A156.Frozen.generate evalWithAnswerFn Submission.honest experiment
+open A156.Trace (play)
+open A156.Frozen (signFull verifier generate)
+open A156.Flow (inspectBytes)
+open A156.Frequency (mass)
+theorem fields (sk : SecretKey) (m : Message) :
+   FrozenKeygenPremises1 sk∧FrozenSignerStochasticPremises sk m :=
+ ⟨TopMgf.frozenKeygenPremises1_unconditional sk,
+  signer_of_top sk m (TopMgf.topMatch_mgf_unconditional sk m)⟩
+theorem reference_budgets (z : Hash) : ExactBudgets z :=
+ reference_of_premises z (fun sk=>(fields sk 0).1) (fun sk m=>(fields sk m).2)
+theorem official {i : Implementation} (ok : Matches i) :
+    (submitted i).CompressionBudgets :=
+  (exact_iff ok (fun _=>0)).mpr (reference_budgets _)
+theorem combined {i : Implementation} (ok : Matches i) :
+    (submitted i).Completeness∧(submitted i).CompressionBudgets ∧
+      (submitted i).VerificationCompressionLimit :=
+  ⟨Yukon.complete_of_matches ok,official ok,Yukon.compression_limit ok⟩
+end A156.OracleCost
+end
+end

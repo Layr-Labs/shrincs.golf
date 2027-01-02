@@ -13,19 +13,19 @@ open A156.LinkedDecode.Stage78
 namespace A156.LinkedDecode.Emit
 def fullSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x0002d29b#32,0x02031313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
- 0x00fbd2b7#32,0x7282b283#32,0x31c85337#32,0xb1030313#32,0x9121be37#32,0x243e0e13#32,0x020e1e13#32,0x00007eb7#32,
- 0x0e4e8e93#32,0x00006f37#32,0x061f0f1b#32,0x0aa00f93#32,0x00410413#32,0x36a344b7#32,0x62048493#32,0x02049493#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9328889b#32,
+ 0x00fbd2b7#32,0x7282b283#32,0x2b1e2337#32,0x10030313#32,0x9bf20e37#32,0xd43e0e13#32,0x020e1e13#32,0x00007eb7#32,
+ 0x910e8e93#32,0x00006f37#32,0x3e8f0f1b#32,0x0a400f93#32,0x00410413#32,0x3cdb54b7#32,0x01a48493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
  0x0259bab3#32,0x01cada93#32,0x026a8b33#32,0x015a2023#32,0xffca0a13#32,0x416989b3#32,0xfd0a1ee3#32,0x02099a13#32,
  0x03ca3ab3#32,0x02eadb13#32,0x03db0bb3#32,0x417989bb#32,0x00261b93#32,0x03099c13#32,0x031c5c13#32,0x03ec0c33#32,
  0x015c5c13#32,0x03fc0cb3#32,0x419989bb#32,0x01740bb3#32,0x013b8023#32,0x018b80a3#32,0x002a9a93#32,0x031ad993#32,
  0x03e989b3#32,0x0159d993#32,0x03f989b3#32,0x413b09bb#32,0x013b8123#32,0x029a39b3#32,0x0349d993#32,0x013b81a3#32,
- 0x00160613#32,0xf1288893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
+ 0x00160613#32,0xf1588893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
  0x03f80833#32,0x01180833#32,0x5d86b283#32,0x00100613#32,0x4502e263#32,0x00800e13#32,0x03c878b3#32,0x03c85633#32,
  0x23168a23#32,0x00800e13#32,0x03c678b3#32,0x03c65633#32,0x23168aa3#32,0x00900e13#32,0x03c678b3#32,0x03c65633#32,
  0x23168b23#32,0x00b00e13#32,0x03c678b3#32,0x03c65633#32,0x23168ba3#32,0x01900e13#32,0x03c678b3#32,0x03c65633#32,
- 0x23168c23#32,0x50000e13#32,0x03c65eb3#32,0x0c500e13#32,0x03cef333#32,0x03cedeb3#32,0x0be00e13#32,0x03cef2b3#32,
+ 0x23168c23#32,0x4a400e13#32,0x03c65eb3#32,0x0c500e13#32,0x03cef333#32,0x03cedeb3#32,0x0be00e13#32,0x03cef2b3#32,
  0x03cedeb3#32,0x0d300e13#32,0x03cef8b3#32,0x0e000463#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
@@ -34,8 +34,8 @@ def fullSlice : List (BitVec 32):=[
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x21068e13#32,0x08710e93#32,0x6a538393#32,
- 0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fbd3b7#32,0x50000393#32,0x027653b3#32,
- 0x50000e13#32,0x00452e83#32,0x03c383b3#32,0x00056e03#32,0x407603b3#32,0x020e9e93#32,0x00c52603#32,0x01ceee33#32,
+ 0x000ecf03#32,0x01ee0023#32,0x001e0e13#32,0x001e8e93#32,0xfe7e18e3#32,0x00fbd3b7#32,0x4a400393#32,0x027653b3#32,
+ 0x4a400e13#32,0x00452e83#32,0x03c383b3#32,0x00056e03#32,0x407603b3#32,0x020e9e93#32,0x00c52603#32,0x01ceee33#32,
  0x00856e83#32,0x01c5b023#32,0x03f61613#32,0x01f65613#32,0x01d66633#32,0x00c5b423#32,0x02058593#32,0x00410613#32,
  0x0a100e13#32,0x08710e93#32,0x02000f13#32,0x0380006f#32,0x00064403#32,0x00749493#32,0x0074d493#32,0xfff5b823#32,
  0x03941f93#32,0x009fefb3#32,0xfff5bc23#32,0x00745413#32,0x0085b023#32,0x00160613#32,0x01858593#32,0x079e0e13#32,
@@ -165,7 +165,7 @@ theorem blkq0_at : CodeAt verifyImage 0x3978#64 blkq0_slice:=codeAt_sub 269 17 (
 shrincs_block blkq0 := symRun {} blkq0_slice 0x3978#64 17
 
 include slice in
-theorem putQ0 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ0 {s : MachineState} {sig : Bytes 2737} {q : Nat}
     (hpc : s.pc=0x3978#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x7=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
@@ -216,7 +216,7 @@ theorem blkq1_at : CodeAt verifyImage 0x39bc#64 blkq1_slice:=codeAt_sub 286 17 (
 shrincs_block blkq1 := symRun {} blkq1_slice 0x39bc#64 17
 
 include slice in
-theorem putQ1 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ1 {s : MachineState} {sig : Bytes 2737} {q : Nat}
     (hpc : s.pc=0x39bc#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x6=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
@@ -269,7 +269,7 @@ theorem blkq2_at : CodeAt verifyImage 0x3a00#64 blkq2_slice:=codeAt_sub 303 17 (
 shrincs_block blkq2 := symRun {} blkq2_slice 0x3a00#64 17
 
 include slice in
-theorem putQ2 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ2 {s : MachineState} {sig : Bytes 2737} {q : Nat}
     (hpc : s.pc=0x3a00#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x5=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
@@ -321,7 +321,7 @@ theorem blkq3_at : CodeAt verifyImage 0x3a44#64 blkq3_slice:=codeAt_sub 320 20 (
 shrincs_block blkq3 := symRun {} blkq3_slice 0x3a44#64 20
 
 include slice in
-theorem putQ3 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ3 {s : MachineState} {sig : Bytes 2737} {q : Nat}
     (hpc : s.pc=0x3a44#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x17=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
@@ -373,7 +373,7 @@ theorem blkq4_at : CodeAt verifyImage 0x3a94#64 blkq4_slice:=codeAt_sub 340 17 (
 shrincs_block blkq4 := symRun {} blkq4_slice 0x3a94#64 17
 
 include slice in
-theorem putQ4 {s : MachineState} {sig : Bytes 2738} {q : Nat}
+theorem putQ4 {s : MachineState} {sig : Bytes 2737} {q : Nat}
     (hpc : s.pc=0x3a94#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (hq : s.getReg .x16=word q) (hsig : Stored s 80 sig) :
     let src:=srcWord (A156.Codec.emit sig)
@@ -424,18 +424,18 @@ include slice in
 theorem blkPartial_at : CodeAt verifyImage 0x395c#64 blkPartial_slice:=codeAt_sub 262 7 (by decide)
 shrincs_block blkPartial := symRun {} blkPartial_slice 0x395c#64 7
 
-def Divisor (s : MachineState) := s.getMem (word 0xfbd6c8)=word 1601280552960000
+def Divisor (s : MachineState) := s.getMem (word 0xfbd6c8)=word 1486188513216000
 include slice in
-theorem last_word {s : MachineState} {sig : Bytes 2738} {tr : Nat}
+theorem last_word {s : MachineState} {sig : Bytes 2737} {tr : Nat}
     (hpc : s.pc=0x395c#64) (ha3 : s.getReg .x13=word 0xfbd0c0)
     (ha4 : s.getReg .x14=word 2600) (ha6 : s.getReg .x16=word tr)
-    (ht : tr < 333066355015680000) (hh : Divisor s) (hsig : Stored s 80 sig) :
+    (ht : tr < 309127210748928000) (hh : Divisor s) (hsig : Stored s 80 sig) :
     ∃ t, Steps verifyImage s 7 10 t ∧ t.pc=0x3978#64 ∧
       (∀ r ∉ ([.x10,.x12,.x16] : List Reg),t.getReg r=s.getReg r) ∧
-      t.getReg .x12=0#64 ∧ t.getReg .x16=word (tr / 1601280552960000) ∧
+      t.getReg .x12=0#64 ∧ t.getReg .x16=word (tr / 1486188513216000) ∧
       Outside 0xfbd2c8 0xfbd2d0 s t ∧
       t.getMem (word 0xfbd2c8)=0#64:=by
-  have hv : rv64_divu (word tr) (word 1601280552960000)=word (tr / 1601280552960000):=by
+  have hv : rv64_divu (word tr) (word 1486188513216000)=word (tr / 1486188513216000):=by
     apply BitVec.eq_of_toNat_eq
     rw [rv64_divu,if_neg (by decide),BitVec.toNat_udiv,word_toNat (by omega),word_toNat (by decide),word_toNat (by omega)]
   have valid : blkPartial.res.obligs s:=by

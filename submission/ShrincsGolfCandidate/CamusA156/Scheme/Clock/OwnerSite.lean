@@ -454,7 +454,7 @@ def inv : Tag→ MachineState→ Nat→ Prop
  | .s2,s,_=>s.getReg .x13=word 0x1000
  | .s3,s,_=>s.getReg .x13=word 0x1110∧s.pc=word 0x14dc
  | .live,s,_=>s.getReg .x13=word 0xfbd360
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2738)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2737)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -492,7 +492,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [hm]; exact (act.2 .x13 (by simp)).trans hu
    · rw [hm]; trivial
 end A3
-theorem a3_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2738)
+theorem a3_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2737)
   (h : Hash) {s : MachineState} {layer : Nat}
   (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
   (hm : 0x14e0 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x33d8) :
@@ -626,7 +626,7 @@ def ownerSlotOk (s : MachineState) : Prop :=
  let v:=(s.getWord32 (word 0xfbc32c)).toNat
  4 ≤ v∧v ≤ 6
 private theorem safeStore_preserves_owner (key sign : Image) (m : ShrincsGolf.Message)
-   (pk : PublicKey) (sig : Bytes 2738) (h : Hash) {u t : MachineState} {layer : Nat}
+   (pk : PublicKey) (sig : Bytes 2737) (h : Hash) {u t : MachineState} {layer : Nat}
    (hru : Reach h verifyImage (Data.start key sign m pk sig) u layer)
    (hpc : 0x150c ≤ u.pc.toNat∧u.pc.toNat ≤ 0x26b8)
    (hok : ownerSlotOk u)
@@ -879,7 +879,7 @@ private theorem noStore_mem {s t : MachineState}
 private theorem ownerSlotOk_of_mem {s t : MachineState} (hok : ownerSlotOk s)
     (hmem : ∀ a,t.getMem a=s.getMem a) : ownerSlotOk t:=by
   unfold ownerSlotOk MachineState.getWord32; rw [hmem]; exact hok
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2738)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2737)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by

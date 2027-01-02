@@ -25,7 +25,7 @@ theorem limits {i : Implementation} (ok : Prefixes i) (h : Hash)
 theorem from_prefixes (key sign : Image)
    (obs : ReadContract (submitted (impl key sign verifyImage)))
    (ok : Prefixes (impl key sign verifyImage)) :
-   (submitted (impl key sign verifyImage)).VerificationCycles 547600 ∧
+   (submitted (impl key sign verifyImage)).VerificationCycles 547400 ∧
    (submitted (impl key sign verifyImage)).VerificationCompressionLimit:=by
  constructor
  · refine verify_limit _ rfl obs ?_
@@ -33,7 +33,7 @@ theorem from_prefixes (key sign : Image)
    exact (limits ok h x.1 x.2.1 x.2.2).2
  intro h x
  have price:=(limits ok h x.1 x.2.1 x.2.2).2
- change 5024 * (check (impl key sign verifyImage) h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2738
+ change 5024 * (check (impl key sign verifyImage) h x.1 x.2.1 x.2.2).compressions ≤ 4121 * 2737
  omega
 end A156.Clock.Local
 end
@@ -43,7 +43,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon
 variable (key sign : Image)
 theorem resources (bound : StoreBound key sign)
   (ok : Prefixes (impl key sign verifyImage)) :
-  (submitted (impl key sign verifyImage)).VerificationCycles 547600 ∧
+  (submitted (impl key sign verifyImage)).VerificationCycles 547400 ∧
   (submitted (impl key sign verifyImage)).VerificationCompressionLimit :=
  from_prefixes key sign (local_contract key sign bound) ok
 end A156.Clock.Local.Layer

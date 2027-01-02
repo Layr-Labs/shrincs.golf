@@ -13,19 +13,19 @@ open R1R2.Wire
 namespace A156.LinkedDecode.Header
 def headerSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x0002d29b#32,0x02031313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
- 0x00fbd2b7#32,0x7282b283#32,0x31c85337#32,0xb1030313#32,0x9121be37#32,0x243e0e13#32,0x020e1e13#32,0x00007eb7#32,
- 0x0e4e8e93#32,0x00006f37#32,0x061f0f1b#32,0x0aa00f93#32,0x00410413#32,0x36a344b7#32,0x62048493#32,0x02049493#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9328889b#32,
+ 0x00fbd2b7#32,0x7282b283#32,0x2b1e2337#32,0x10030313#32,0x9bf20e37#32,0xd43e0e13#32,0x020e1e13#32,0x00007eb7#32,
+ 0x910e8e93#32,0x00006f37#32,0x3e8f0f1b#32,0x0a400f93#32,0x00410413#32,0x3cdb54b7#32,0x01a48493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
  0x0259bab3#32,0x01cada93#32,0x026a8b33#32,0x015a2023#32,0xffca0a13#32,0x416989b3#32,0xfd0a1ee3#32,0x02099a13#32,
  0x03ca3ab3#32,0x02eadb13#32,0x03db0bb3#32,0x417989bb#32,0x00261b93#32,0x03099c13#32,0x031c5c13#32,0x03ec0c33#32,
  0x015c5c13#32,0x03fc0cb3#32,0x419989bb#32,0x01740bb3#32,0x013b8023#32,0x018b80a3#32,0x002a9a93#32,0x031ad993#32,
  0x03e989b3#32,0x0159d993#32,0x03f989b3#32,0x413b09bb#32,0x013b8123#32,0x029a39b3#32,0x0349d993#32,0x013b81a3#32,
- 0x00160613#32,0xf1288893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
+ 0x00160613#32,0xf1588893#32,0xf5261ee3#32,0x0ac16803#32,0x0b016883#32,0x02089893#32,0x0108e833#32,0x0ab14883#32,
  0x03f80833#32,0x01180833#32,0x5d86b283#32,0x00100613#32,0x4502e263#32,0x00800e13#32,0x03c878b3#32,0x03c85633#32,
  0x23168a23#32,0x00800e13#32,0x03c678b3#32,0x03c65633#32,0x23168aa3#32,0x00900e13#32,0x03c678b3#32,0x03c65633#32,
  0x23168b23#32,0x00b00e13#32,0x03c678b3#32,0x03c65633#32,0x23168ba3#32,0x01900e13#32,0x03c678b3#32,0x03c65633#32,
- 0x23168c23#32,0x50000e13#32,0x03c65eb3#32,0x0c500e13#32,0x03cef333#32,0x03cedeb3#32,0x0be00e13#32,0x03cef2b3#32,
+ 0x23168c23#32,0x4a400e13#32,0x03c65eb3#32,0x0c500e13#32,0x03cef333#32,0x03cedeb3#32,0x0be00e13#32,0x03cef2b3#32,
  0x03cedeb3#32,0x0d300e13#32,0x03cef8b3#32,0x0e000463#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
  0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,0x00000013#32,
@@ -439,9 +439,9 @@ shrincs_block blk_q := symRun {} qslice 0x36e8#64 11
 private theorem qinfo {s : MachineState} {tr : Nat} (hpc : s.pc=0x36e8#64)
     (hr : s.getReg .x12=word (tr / 158400)) (ht : tr < side) :
     ∃ t,Steps verifyImage s 11 29 t ∧ t.pc=0x37f8#64 ∧
-    t.getReg .x6=word (tr / 202752000 % 197) ∧
-    t.getReg .x5=word (tr / 39942144000 % 190) ∧
-    t.getReg .x17=word (tr / 7589007360000 % 211) ∧
+    t.getReg .x6=word (tr / 188179200 % 197) ∧
+    t.getReg .x5=word (tr / 37071302400 % 190) ∧
+    t.getReg .x17=word (tr / 7043547456000 % 211) ∧
     (∀ r ∉ ([.x5,.x6,.x17,.x28,.x29] : List Reg),t.getReg r=s.getReg r) ∧
     (∀ a,t.getMem a=s.getMem a) := by
   have hobl : blk_q.res.obligs s:=by
@@ -450,39 +450,39 @@ private theorem qinfo {s : MachineState} {tr : Nat} (hpc : s.pc=0x36e8#64)
     Steps.of_eq (symRun_sound blk_q (code_q (verifyImage:=verifyImage)) s hpc hobl) rfl rfl
   refine ⟨_,hs,rfl,?_,?_,?_,?_,fun _=>rfl⟩
   · unfold side at ht
-    change rv64_remu (rv64_divu (s.getReg .x12) (word 1280)) (word 197)=_
+    change rv64_remu (rv64_divu (s.getReg .x12) (word 1188)) (word 197)=_
     rw [hr,
-        word_div (by omega : tr / 158400 < 2^64) (by decide : 1280 < 2^64) (by decide),
+        word_div (by omega : tr / 158400 < 2^64) (by decide : 1188 < 2^64) (by decide),
         Nat.div_div_eq_div_mul,
-        show 158400 * 1280 = 202752000 from rfl,
-        word_rem (by omega : tr / 202752000 < 2^64) (by decide : 197 < 2^64) (by decide)]
+        show 158400 * 1188 = 188179200 from rfl,
+        word_rem (by omega : tr / 188179200 < 2^64) (by decide : 197 < 2^64) (by decide)]
   · unfold side at ht
-    change rv64_remu (rv64_divu (rv64_divu (s.getReg .x12) (word 1280)) (word 197)) (word 190)=_
+    change rv64_remu (rv64_divu (rv64_divu (s.getReg .x12) (word 1188)) (word 197)) (word 190)=_
     rw [hr,
-        word_div (by omega : tr / 158400 < 2^64) (by decide : 1280 < 2^64) (by decide),
+        word_div (by omega : tr / 158400 < 2^64) (by decide : 1188 < 2^64) (by decide),
         Nat.div_div_eq_div_mul,
-        show 158400 * 1280 = 202752000 from rfl,
-        word_div (by omega : tr / 202752000 < 2^64) (by decide : 197 < 2^64) (by decide),
+        show 158400 * 1188 = 188179200 from rfl,
+        word_div (by omega : tr / 188179200 < 2^64) (by decide : 197 < 2^64) (by decide),
         Nat.div_div_eq_div_mul,
-        show 202752000 * 197 = 39942144000 from rfl,
-        word_rem (by omega : tr / 39942144000 < 2^64) (by decide : 190 < 2^64) (by decide)]
+        show 188179200 * 197 = 37071302400 from rfl,
+        word_rem (by omega : tr / 37071302400 < 2^64) (by decide : 190 < 2^64) (by decide)]
   · unfold side at ht
-    change rv64_remu (rv64_divu (rv64_divu (rv64_divu (s.getReg .x12) (word 1280)) (word 197)) (word 190)) (word 211)=_
+    change rv64_remu (rv64_divu (rv64_divu (rv64_divu (s.getReg .x12) (word 1188)) (word 197)) (word 190)) (word 211)=_
     rw [hr,
-        word_div (by omega : tr / 158400 < 2^64) (by decide : 1280 < 2^64) (by decide),
+        word_div (by omega : tr / 158400 < 2^64) (by decide : 1188 < 2^64) (by decide),
         Nat.div_div_eq_div_mul,
-        show 158400 * 1280 = 202752000 from rfl,
-        word_div (by omega : tr / 202752000 < 2^64) (by decide : 197 < 2^64) (by decide),
+        show 158400 * 1188 = 188179200 from rfl,
+        word_div (by omega : tr / 188179200 < 2^64) (by decide : 197 < 2^64) (by decide),
         Nat.div_div_eq_div_mul,
-        show 202752000 * 197 = 39942144000 from rfl,
-        word_div (by omega : tr / 39942144000 < 2^64) (by decide : 190 < 2^64) (by decide),
+        show 188179200 * 197 = 37071302400 from rfl,
+        word_div (by omega : tr / 37071302400 < 2^64) (by decide : 190 < 2^64) (by decide),
         Nat.div_div_eq_div_mul,
-        show 39942144000 * 190 = 7589007360000 from rfl,
-        word_rem (by omega : tr / 7589007360000 < 2^64) (by decide : 211 < 2^64) (by decide)]
+        show 37071302400 * 190 = 7043547456000 from rfl,
+        word_rem (by omega : tr / 7043547456000 < 2^64) (by decide : 211 < 2^64) (by decide)]
 
   · intro r h
     cases r <;> first | rfl | exact False.elim (h (by decide))
-structure Post5 (s0 s3 : MachineState) (sig : Bytes 2738) (s : MachineState) : Prop where
+structure Post5 (s0 s3 : MachineState) (sig : Bytes 2737) (s : MachineState) : Prop where
  pc : s.pc=0x3818#64
  sp : s.getReg .x2=word 0xfbc0b0
  ra : s.getReg .x1=0x1064#64
@@ -493,9 +493,9 @@ structure Post5 (s0 s3 : MachineState) (sig : Bytes 2738) (s : MachineState) : P
  a4 : s.getReg .x14=word 2600
  a5 : s.getReg .x15=word 2127
  a6 : s.getReg .x16=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat)
- t1 : s.getReg .x6=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat / 202752000 % 197)
- t0 : s.getReg .x5=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat / 39942144000 % 190)
- a7 : s.getReg .x17=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat / 7589007360000 % 211)
+ t1 : s.getReg .x6=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat / 188179200 % 197)
+ t0 : s.getReg .x5=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat / 37071302400 % 190)
+ a7 : s.getReg .x17=word (trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat / 7043547456000 % 211)
  tr_lt : trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat < R1R2.Wire.side
  out_lo : Outside 0xfbc0b0 0xfbc200 s0 s3
  out_hi : Outside 0xfbd2d0 0xfbd300 s3 s
@@ -509,11 +509,11 @@ structure Post5 (s0 s3 : MachineState) (sig : Bytes 2738) (s : MachineState) : P
            s.getByte (word 0xfbd2f8)=BitVec.ofNat 8 (tr / 6336 % 25)
  matched : ∀ i : Fin 36,s.getByte (word (0xfbd2d0 + i.val)) =
              BitVec.ofNat 8 ((runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD (131 + i.val) 0)
-theorem stage45_run {s0 s3 : MachineState} {sig : Bytes 2738}
+theorem stage45_run {s0 s3 : MachineState} {sig : Bytes 2737}
     (hp3 : Post3Valid s0 sig s3) :
     ∃ s5 : MachineState,Steps verifyImage s3 214 262 s5∧Post5 s0 s3 sig s5:=by
   let tr:=trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat
-  have ht : tr < 333066355015680000:=hp3.tr_lt
+  have ht : tr < 309127210748928000:=hp3.tr_lt
   have h0 : s3.getReg .x16=word tr:=hp3.a6
   obtain ⟨v0,hs0,pc0,q0,pr0,ou0,hn0,other0⟩ :=
     nonce0 (verifyImage:=verifyImage) hp3.pc hp3.a3 h0 (by omega)
@@ -568,10 +568,10 @@ theorem stage45_run {s0 s3 : MachineState} {sig : Bytes 2738}
       exact (h4d_pres .x7 (by decide)).trans hp3.t2
     simp only [Micro.exec,BinOp.eval,Src.eval,hr7,p3]; rfl
   let digsFn : Nat→ Nat:=fun k=>(runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD k 0
-  have hlen : (A156.Codec.emit sig).length=2738:=A156.Codec.octets_length _ _
+  have hlen : (A156.Codec.emit sig).length=2737:=A156.Codec.octets_length _ _
   have hdig_lt : ∀ i < 36,digsFn (131 + i) < 256:=by
     intro i hi
-    have hlt152 : digsFn (131 + i) < 170:=by
+    have hlt152 : digsFn (131 + i) < 164:=by
       have hspec:=(runPasses_final_trailer (A156.Codec.emit sig) hlen).2.2.2 (131 + i) (by omega)
       dsimp only [digsFn]; rw [hspec]; exact Nat.mod_lt _ (by decide)
     omega

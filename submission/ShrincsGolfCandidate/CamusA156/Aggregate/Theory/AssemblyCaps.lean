@@ -505,21 +505,12 @@ theorem single_total :
     (10169 / 100000 : Rat) * AggregateChange.factor + AggregateChange.slack ≤ 34708 / 100000 :=
   by decide +kernel
 
-theorem budget_ok : AggregateGuard.budget amountDue := by
-  unfold AggregateGuard.budget
-  decide +kernel
-
 theorem payment_ok (F : Family) (h : Certificates F) :
     Pays (AggregateGuard.bill (rated (model (entries F)))) amountDue := by
   have e := unfoldNodes (fun b v => Task.due b v (rated (model (entries F))))
   unfold AggregateGuard.bill
   rw [e]
   exact (Pays.add (Pays.add (AggregateAssembly.charge F in0 v2 plan2 price2 cap2 h.p2 last2) (Pays.add (AggregateAssembly.charge F in0 v0 plan0 price0 cap0 h.p0 last0) (Pays.add (AggregateAssembly.charge F in0 v1 plan1 price1 cap1 h.p1 last1) AggregateCoins.zero))) (Pays.add (Pays.add (AggregateAssembly.charge F in1 v6 plan6 price6 cap6 h.p6 last6) (Pays.add (AggregateAssembly.charge F in1 v3 plan3 price3 cap3 h.p3 last3) (Pays.add (AggregateAssembly.charge F in1 v4 plan4 price4 cap4 h.p4 last4) (Pays.add (AggregateAssembly.charge F in1 v5 plan5 price5 cap5 h.p5 last5) AggregateCoins.zero)))) (Pays.add (Pays.add (AggregateAssembly.charge F in2 v11 plan11 price11 cap11 h.p11 last11) (Pays.add (AggregateAssembly.charge F in2 v7 plan7 price7 cap7 h.p7 last7) (Pays.add (AggregateAssembly.charge F in2 v8 plan8 price8 cap8 h.p8 last8) (Pays.add (AggregateAssembly.charge F in2 v9 plan9 price9 cap9 h.p9 last9) (Pays.add (AggregateAssembly.charge F in2 v10 plan10 price10 cap10 h.p10 last10) AggregateCoins.zero))))) (Pays.add (Pays.add (AggregateAssembly.charge F in3 v16 plan16 price16 cap16 h.p16 last16) (Pays.add (AggregateAssembly.charge F in3 v12 plan12 price12 cap12 h.p12 last12) (Pays.add (AggregateAssembly.charge F in3 v13 plan13 price13 cap13 h.p13 last13) (Pays.add (AggregateAssembly.charge F in3 v14 plan14 price14 cap14 h.p14 last14) (Pays.add (AggregateAssembly.charge F in3 v15 plan15 price15 cap15 h.p15 last15) AggregateCoins.zero))))) (Pays.add (Pays.add (AggregateAssembly.charge F in4 v20 plan20 price20 cap20 h.p20 last20) (Pays.add (AggregateAssembly.charge F in4 v17 plan17 price17 cap17 h.p17 last17) (Pays.add (AggregateAssembly.charge F in4 v18 plan18 price18 cap18 h.p18 last18) (Pays.add (AggregateAssembly.charge F in4 v19 plan19 price19 cap19 h.p19 last19) AggregateCoins.zero)))) (Pays.add (Pays.add (AggregateAssembly.charge F in5 v23 plan23 price23 cap23 h.p23 last23) (Pays.add (AggregateAssembly.charge F in5 v21 plan21 price21 cap21 h.p21 last21) (Pays.add (AggregateAssembly.charge F in5 v22 plan22 price22 cap22 h.p22 last22) AggregateCoins.zero))) (Pays.add (Pays.add (AggregateAssembly.charge F in6 v26 plan26 price26 cap26 h.p26 last26) (Pays.add (AggregateAssembly.charge F in6 v24 plan24 price24 cap24 h.p24 last24) (Pays.add (AggregateAssembly.charge F in6 v25 plan25 price25 cap25 h.p25 last25) AggregateCoins.zero))) AggregateCoins.zero)))))))
-
-theorem close (F : Family) (h : Certificates F) (hf : AggregateAssembly.Fits F)
-    (hl : AggregateLate.Valid AggregateLate.shared) :
-    AggregateRing.estimate Word.verified rootFee .strong ≤ Tier.strong.alloc :=
-  AggregateAssembly.enough hf hl (payment_ok F h) budget_ok
 
 end AggregateCaps
 end

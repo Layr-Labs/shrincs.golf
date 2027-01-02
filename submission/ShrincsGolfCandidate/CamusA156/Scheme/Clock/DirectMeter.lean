@@ -77,7 +77,7 @@ def rows : List Ticket:=[
  ⟨12676,24,29⟩,
  ⟨13156,252,4⟩,
  ⟨13668,9,41⟩,
- ⟨13820,16,937⟩,
+ ⟨13820,16,926⟩,
  ⟨13932,53,42⟩,
  ⟨14356,5,36⟩,
  ⟨14500,43,131⟩,
@@ -86,7 +86,7 @@ def potentialTable : Nat:=0x009100920093009400950096009700980099009a009b009c009d
 def credit (pc : BitVec 64) : Nat :=
  (potentialTable >>> (16*((pc.toNat - 4096)/4))) % 65536
 theorem initial : credit 4096=1521:=by decide +kernel
-theorem sum_caps : ceiling rows=90165:=by decide +kernel
+theorem sum_caps : ceiling rows=89989:=by decide +kernel
 end A156.DirectMeter
 end
 section
@@ -267,15 +267,15 @@ theorem run_price (sub : Submission) (code : (sub.image .verify).code=verifyImag
  exact prefix_price _ code _ _ _ (entry_pc sub x) caps
 theorem machine_price (sub : Submission) (code : (sub.image .verify).code=verifyImage.code)
   (h : Hash) (x : Input sub.sizes .verify) (caps : Bounded rows (visits sub h x))
-  (blocks : (evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2248) :
-  (evalWithAnswerFn h (sub.run .verify x)).cycles ≤ 548200:=by
+  (blocks : (evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2247) :
+  (evalWithAnswerFn h (sub.run .verify x)).cycles ≤ 548000:=by
  have p:=run_price sub code h x caps
  omega
 theorem verification (sub : Submission)
   (code : (sub.image .verify).code=verifyImage.code)
   (caps : ∀ h x,Bounded rows (visits sub h x))
-  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2248) :
-  sub.VerificationCycles 548200:=fun h x=>machine_price sub code h x (caps h x) (blocks h x)
+  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2247) :
+  sub.VerificationCycles 548000:=fun h x=>machine_price sub code h x (caps h x) (blocks h x)
 end A156.DirectMeter
 end
 section
@@ -762,19 +762,19 @@ end
 section
 namespace A156.Clock.Local.Data
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon
-def inputs (im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741) :=
+def inputs (im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740) :=
  (((initialMachine.writeBytesAsWords (word (dataBase im)) im.data).writeBytesAsWords
   (word 48) (bytes m)).writeBytesAsWords (word 32) (bytes pk)).writeBytesAsWords (word 80) (bytes sig)
-theorem initial_eq (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741) :
+theorem initial_eq (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740) :
   initialState (submitted (impl key sign im)) .verify (m,pk,sig) =
   (inputs im m pk sig).setReg .x2 (word (dataBase im)):=rfl
-theorem loaded_sp (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741) :
+theorem loaded_sp (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740) :
   (initialState (submitted (impl key sign im)) .verify (m,pk,sig)).getReg .x2 =
   word (dataBase im):=by
  rw [initial_eq,MachineState.getReg_setReg_eq (by decide : Reg.x2 ≠ .x0)]
 theorem length_bytes {n : Nat} (v : Bytes n) : (bytes v).length=n:=by
   simp [bytes]
-theorem load_point (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem load_point (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
   (k : Nat) (h : 8*k < im.data.length) (above : 2828 ≤ dataBase im)
   (small : dataBase im + im.data.length + 8 < 2^64) :
   (initialState (submitted (impl key sign im)) .verify (m,pk,sig)).getMem
@@ -814,7 +814,7 @@ theorem above (s : MachineState) (base : Word) (bs : List Byte) (a : Word)
  omega
 def raw {n : Nat} (v : Bytes n) (k : Nat) : Word :=
   bytesToWordLE (((bytes v).drop (8*k)).take 8)
-variable (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+variable (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
 theorem sig_raw (k : Nat) (lt : k < 343) :
    (initialState (submitted (impl key sign im)) .verify (m,pk,sig)).getMem
      (word (80+8*k))=raw sig k:=by
@@ -950,12 +950,12 @@ attribute [local irreducible] verifyImage
 theorem base : dataBase verifyImage=0xfbd680:=by
  rw [dataBase,size]
  rfl
-def start (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741) :=
+def start (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740) :=
  initialState (submitted (impl key sign verifyImage)) .verify (m,pk,sig)
-theorem stack (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741) :
+theorem stack (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740) :
   (start key sign m pk sig).getReg .x2=word 0xfbd680:=by
  rw [start,loaded_sp,base]
-theorem at_start (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem at_start (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
   (k : Nat) (h : 8*k < 272768) :
   (start key sign m pk sig).getMem (word (0xfbd680 + 8*k)) =
    bytesToWordLE ((verifyImage.data.drop (8*k)).take 8):=by
@@ -994,7 +994,7 @@ theorem named_bytes : ∀ l : Fin 4,∀ j : Fin 6,
 def Records (s : MachineState) :=
  ∀ l j : Nat,l < 4→ j < 6→ s.getMem (address l j)=record l j
 theorem initial_records (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2741) : Records (start key sign m pk sig):=by
+  (sig : Bytes 2740) : Records (start key sign m pk sig):=by
  intro l j hl hj
  unfold address
  rw [at_start _ _ _ _ _ _ (by unfold slot; omega)]
@@ -1032,7 +1032,7 @@ theorem Stored.limb {n a : Nat} {s : MachineState} {v : Bytes n}
     omega
   rw [MachineState.getWord32,ha,hb,cur _ (by omega)]
   exact raw_limb v i
-variable (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+variable (key sign im : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
 theorem buffers :
    let s:=initialState (submitted (impl key sign im)) .verify (m,pk,sig)
    Stored s 32 pk∧Stored s 48 m∧Stored s 80 sig :=
@@ -1357,13 +1357,13 @@ theorem prep_regs (s : MachineState) (r : Called s) :
  ⟨rfl,plus r.sp 0xfffffffffffffe60#64,r.ra,plus r.dst 2047,r.s0,r.src,r.dst,
   plus r.src 2580,plus r.dst 3184,plus r.src 2520,plus r.src 2047,
   plus r.src 2744,plus r.sp 0xffffffffffffff0c#64⟩
-structure Kept (s : MachineState) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741) :
+structure Kept (s : MachineState) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740) :
   Prop where
  records : Records s
  publicKey : Stored s 32 pk
  message : Stored s 48 m
  signature : Stored s 80 sig
-theorem Kept.keep {s t : MachineState} {m : ShrincsGolf.Message} {pk : PublicKey} {sig : Bytes 2741}
+theorem Kept.keep {s t : MachineState} {m : ShrincsGolf.Message} {pk : PublicKey} {sig : Bytes 2740}
     (live : Kept s m pk sig) {lo hi : Nat} (out : Outside lo hi s t)
     (small : 2828 ≤ lo) (large : hi ≤ 0xfbd680) : Kept t m pk sig:=by
   constructor
@@ -1400,7 +1400,7 @@ namespace A156.Clock.Local.Entry
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Yukon
 open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.Clock.Local.Data
 open A156.DirectMeter
-variable (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+variable (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
 def before_read:=prep (call (start key sign m pk sig))
 theorem to_call :
   let s:=start key sign m pk sig
@@ -1428,7 +1428,7 @@ theorem limbs (i : Nat) (inside : i < 686) :
    (t.getWord32 (word (80+4*i))).toNat=Vector156.limb (Vector156.little (Codec.emit sig)) i:=by
  have kept:=(to_first_read key sign m pk sig).2.2
  have e:=Codec.load_value (Codec.emit sig)
-  (show (Codec.emit sig).length=2741 from Codec.octets_length _ _)
+  (show (Codec.emit sig).length=2740 from Codec.octets_length _ _)
  rw [Codec.load_emit] at e
  rw [← e]
  exact kept.signature.limb (by decide) (by decide) i (by omega)
@@ -1530,7 +1530,7 @@ def val : Tag→ Word
  | .dec | .decExit=>word 0xfbc0b0
  | .add1=>word 0xfbc250
  | .add2=>word 0xfbca40
-theorem inv_holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem inv_holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    s.getReg .x2=val (mark s.pc):=by
@@ -1572,12 +1572,12 @@ theorem inv_holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) 
      rw [act.1,act.2 .x2,if_pos rfl,Src.eval,Src.eval,hu]; decide
 end SP
 def expectedSP (pc : Word) : Word:=SP.val (SP.mark pc)
-theorem sp_at_pc (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem sp_at_pc (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
   (h : Hash) {s : MachineState} {layer : Nat}
   (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
   s.getReg .x2=expectedSP s.pc :=
  SP.inv_holds key sign m pk sig h hr
-theorem sp_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem sp_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
   (h : Hash) {s : MachineState} {layer : Nat}
   (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
   (hm : 0x10b4 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x34fc) :
@@ -1598,7 +1598,7 @@ theorem sp_main (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (s
    s.pc.toNat=0x100c∨s.pc.toNat=0x10b0):=by omega
  simp only [h0,h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,↓reduceIte] at hsp
  split at hsp <;> exact hsp
-theorem sp_dec (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem sp_dec (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
    (hd : (0x3500 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x3b00)∨s.pc.toNat=0x3b04) :

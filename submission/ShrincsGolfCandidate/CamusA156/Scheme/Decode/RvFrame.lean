@@ -282,7 +282,7 @@ theorem _root_.Alternative2741.A156.LinkedDecode.getReg_setReg_ite (s : MachineS
 
 def decodeSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x00b2d29b#32,0x01531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x99a8889b#32,
  0x00fbd2b7#32,0x7282b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
  0x900e8e93#32,0x00001f37#32,0x746f0f1b#32,0x0b000f93#32,0x00410413#32,0x313d04b7#32,0x88048493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
@@ -336,7 +336,7 @@ theorem codeAt_stage2_setup : CodeAt verifyImage 0x3578#64 slice_stage2_setup:=c
 shrincs_block blk_stage2_setup:=symRun {} slice_stage2_setup 0x3578#64 20
 end A156.LinkedDecode.Fetch
 namespace A156.LinkedDecode.Stage1
-structure Post1 (s0 : MachineState) (sig : Bytes 2741) (s : MachineState) : Prop where
+structure Post1 (s0 : MachineState) (sig : Bytes 2740) (s : MachineState) : Prop where
  pc : s.pc=0x3578#64
  sp : s.getReg .x2=word 0xfbc0b0
  ra : s.getReg .x1=word 0x1064

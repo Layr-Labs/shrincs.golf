@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- All 41 input limbs use overlapping reads. The last read includes the
--- final byte at 2741, and uses the zero-extension of the last word at 2740.
+-- high half of the padded last doubleword, which is zero at 2740 bytes.
 import ShrincsGolfCandidate.CamusA156.Scheme.Decode.RvFrame
 set_option autoImplicit false
 set_option maxHeartbeats 320000
@@ -69,12 +69,12 @@ structure Loaded (s : MachineState) : Prop where
  tmp : s.getReg .x15=word 2127
  stop : s.getReg .x16=word 2824
  buf : s.getReg .x17=word 0xfbc15c
-theorem stored_sig_word (s : MachineState) (sig : Bytes 2741) (h : Stored s 80 sig)
+theorem stored_sig_word (s : MachineState) (sig : Bytes 2740) (h : Stored s 80 sig)
   (i : Nat) (hi : i < 686) :
   accessValid (word (80 + 4 * i)) 4=true ∧
   (s.getWord32 (word (80 + 4 * i))).toNat=srcWord (A156.Codec.emit sig) i:=by
  have hl:=h.limb (by decide) (by decide) i (by omega)
- have hlen : (A156.Codec.emit sig).length=2741:=A156.Codec.octets_length _ _
+ have hlen : (A156.Codec.emit sig).length=2740:=A156.Codec.octets_length _ _
  have he:=A156.Codec.load_value (A156.Codec.emit sig) hlen
  rw [A156.Codec.load_emit] at he
  refine ⟨hl.1,?_⟩
@@ -304,7 +304,7 @@ private theorem loop_step {s0 s : MachineState} {src : Nat → Nat}
     exact (combine_limb_toNat w0 w1).trans ((congrArg₂ (fun x y : Nat => x / 2^11 + 2097152 * (y % 2^11)) ha hb).trans
       (initLimbs_getD_lt41 src hk).symm))
 include slice in
-private theorem loop_run {s0 : MachineState} {sig : Bytes 2741}
+private theorem loop_run {s0 : MachineState} {sig : Bytes 2740}
     (hsig : Stored s0 80 sig) (inv0 : LoopInv s0 (srcWord (A156.Codec.emit sig)) 0 s0) :
     ∀ k ≤ 41,∃ t,Steps verifyImage s0 (9 * k) (9 * k) t∧LoopInv s0 (srcWord (A156.Codec.emit sig)) k t:=by
   intro k
@@ -318,7 +318,7 @@ private theorem loop_run {s0 : MachineState} {sig : Bytes 2741}
         (hsig.keep (fun j hj=>inv1.out _ (Or.inl (by rw [word_toNat (by omega)]; omega)))) i hi).2) (by omega) inv1
     exact ⟨t2,Steps.of_eq (h1.trans h2) (by omega) (by omega),inv2⟩
 include slice in
-theorem stage1_run {s0 : MachineState} {sig : Bytes 2741}
+theorem stage1_run {s0 : MachineState} {sig : Bytes 2740}
     (hload : Loaded s0) (hsig : Stored s0 80 sig) :
     ∃ s1,Steps verifyImage s0 371 371 s1∧Post1 s0 sig s1:=by
   have inv0 : LoopInv s0 (srcWord (A156.Codec.emit sig)) 0 s0:={

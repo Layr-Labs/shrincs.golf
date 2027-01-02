@@ -1,5 +1,140 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Clip.Refund.VaultCodes
+import ShrincsGolfCandidate.CamusA156.Clip.Refund.VaultNormalRows
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 37c1c830a4a37abfd70889caea7e7963083ab197f2e59ff93009fc1ae55c9798
-camus_math 8891 "n13!Bk8P?2wd_H!:zIp2$<Z=hb1fYSNMpDI:BgCTAVl&&&tVAN#C_X,+c&FCldmUf15p51EtKws5J9^QCs=5=r*5+>rZyJ];$E$4nec5[5iANinfVsr_L2tIRib|4_u62UjngC]EH6NF2[Q^ugoCqvM?7qF.i9OciG5hAuO#U9ALlpl;GF>[H4=MOChGWM8zQ[i^bdHeozvoq?@Ooj_zR,V+J$tNAlWmmvkddxG|1j@x8Lm,QYP3TFoIR4)]e:>>E8znbW8,):%+z,qvl|9Dm7M_Xp;RxUOO)uX@0hsqQT5za)ii;jBJzOikbOXhQv7rJ5;]vBdUhz,)klWn%PezMl36;Dhrs&CY)9!E8>Guscr#q?noFS#@%=d9v<!C:(&D4<?R8t.NYu0TVNL&q:|FS$0UBIIMtYBg=dr=jOGLMS>lZUu$pIDV;OvyeCo!A.]<;xtpi3n00=l<O7kjTR[_(H#3JN!SrS9,q2v6)D0y>%QI,EhCVJpX0b?>]7)jg3E?#N?Mw8CO+*H5%Hf(1+VVpROgFQF[[Cx;^1>76sS>xQ6#FNoy)PyNx0tv,$D0mmu0nI1d^:UGP&tw#04ev%(ow5$7l+w9Cs7KLc<XN^ww>bY)a&3NuK,=(]0BT20In.<Jb!oG[=q.(4XyvNT?hdg#%sKLrO>P#V0wyYY0,$C.*X%ae^o;]LT(q%sJ)|z0Cs^!Sh&L%]DyYhsuJ|Ye:F8fOZ,8K7hf&fE5SjZ?y4?B(rjotHJbKo,nmxMjsHcN5#$j?fS3pcOX.rU<P_Vd(4UYZ:bGZ]Cr]Se:Uq&]%1h?|YvPxRcAHf64?AIoPJCgpIn9o72*;QlyO70xB$NkxgL_8_$k|hB,K:a7PjEb1.e]i4v4Z[UefsS1(.ELK*r@o77jl]oA@9SJ]sx%mBsw]C,sC;xCr8LmUKdD4a;.oKp%Vs,^jPjuOSc!nJ#+E<x+vzx)3O@,G$xIJWN;wc$ku5Na6I:[6AYRK*nHzH4%ee+#BWuVBjSxg*LveUcE8ko.fU0hL?ZSTy9(ctl(r0@JuH=>@g)d:*4Y#:&<c@ISV|#E10SQ4!sU4:9W5*@g1,nQ;W?hwyKM|[bcsD;6M5vx<AYpUPt[x8qH5C7$?z3E8o6uKo>#HC3soh?:GVvZUaJUkpnPx6F>7d!R>7>ujsutb#ZYCwxc23wGAyd^Wa+.<mb.jKmpf9eng,!1mtUX^<gemcHHE<P#y<DINw%D%%"
+
+set_option autoImplicit false
+set_option maxRecDepth 30000
+set_option maxHeartbeats 0
+noncomputable section
+namespace A156.ClipClosed.Refunds.Duplex.Playback.Catalogue.Profiles.Joint
+
+private theorem okNormal1210 : packNormal ⟨1,2,1,0⟩ = assemble .middle (Size.dates ⟨1,2,1,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal1300 : packNormal ⟨1,3,0,0⟩ = assemble .middle (Size.dates ⟨1,3,0,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2000 : packNormal ⟨2,0,0,0⟩ = assemble .middle (Size.dates ⟨2,0,0,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2001 : packNormal ⟨2,0,0,1⟩ = assemble .middle (Size.dates ⟨2,0,0,1⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2002 : packNormal ⟨2,0,0,2⟩ = assemble .middle (Size.dates ⟨2,0,0,2⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2010 : packNormal ⟨2,0,1,0⟩ = assemble .middle (Size.dates ⟨2,0,1,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2011 : packNormal ⟨2,0,1,1⟩ = assemble .middle (Size.dates ⟨2,0,1,1⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2020 : packNormal ⟨2,0,2,0⟩ = assemble .middle (Size.dates ⟨2,0,2,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2100 : packNormal ⟨2,1,0,0⟩ = assemble .middle (Size.dates ⟨2,1,0,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2101 : packNormal ⟨2,1,0,1⟩ = assemble .middle (Size.dates ⟨2,1,0,1⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2110 : packNormal ⟨2,1,1,0⟩ = assemble .middle (Size.dates ⟨2,1,1,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal2200 : packNormal ⟨2,2,0,0⟩ = assemble .middle (Size.dates ⟨2,2,0,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal3000 : packNormal ⟨3,0,0,0⟩ = assemble .middle (Size.dates ⟨3,0,0,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal3001 : packNormal ⟨3,0,0,1⟩ = assemble .middle (Size.dates ⟨3,0,0,1⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal3010 : packNormal ⟨3,0,1,0⟩ = assemble .middle (Size.dates ⟨3,0,1,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal3100 : packNormal ⟨3,1,0,0⟩ = assemble .middle (Size.dates ⟨3,1,0,0⟩) := by rw [← fast_ok]; decide +kernel
+private theorem okNormal4000 : packNormal ⟨4,0,0,0⟩ = assemble .middle (Size.dates ⟨4,0,0,0⟩) := by rw [← fast_ok]; decide +kernel
+
+theorem packNormal_ok (s : Size) (hn : 0 < s.n) (hs : s.width ≤ 4) :
+    packNormal s = assemble .middle s.dates := by
+  rcases s with ⟨n,a,b,c⟩
+  simp only [Size.width] at hn hs
+  have he : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 := by omega
+  rcases he with rfl | rfl | rfl | rfl
+  · have he : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 := by omega
+    rcases he with rfl | rfl | rfl | rfl
+    · have he : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 := by omega
+      rcases he with rfl | rfl | rfl | rfl
+      · have he : c = 0 ∨ c = 1 ∨ c = 2 ∨ c = 3 := by omega
+        rcases he with rfl | rfl | rfl | rfl
+        · exact middleRow1000
+        · exact middleRow1001
+        · exact middleRow1002
+        · exact middleRow1003
+      · have he : c = 0 ∨ c = 1 ∨ c = 2 := by omega
+        rcases he with rfl | rfl | rfl
+        · exact middleRow1010
+        · exact middleRow1011
+        · exact middleRow1012
+      · have he : c = 0 ∨ c = 1 := by omega
+        rcases he with rfl | rfl
+        · exact middleRow1020
+        · exact middleRow1021
+      · have he : c = 0 := by omega
+        subst c
+        exact middleRow1030
+    · have he : b = 0 ∨ b = 1 ∨ b = 2 := by omega
+      rcases he with rfl | rfl | rfl
+      · have he : c = 0 ∨ c = 1 ∨ c = 2 := by omega
+        rcases he with rfl | rfl | rfl
+        · exact middleRow1100
+        · exact middleRow1101
+        · exact middleRow1102
+      · have he : c = 0 ∨ c = 1 := by omega
+        rcases he with rfl | rfl
+        · exact middleRow1110
+        · exact middleRow1111
+      · have he : c = 0 := by omega
+        subst c
+        exact middleRow1120
+    · have he : b = 0 ∨ b = 1 := by omega
+      rcases he with rfl | rfl
+      · have he : c = 0 ∨ c = 1 := by omega
+        rcases he with rfl | rfl
+        · exact middleRow1200
+        · exact middleRow1201
+      · have he : c = 0 := by omega
+        subst c
+        exact okNormal1210
+    · have he : b = 0 := by omega
+      subst b
+      have he : c = 0 := by omega
+      subst c
+      exact okNormal1300
+  · have he : a = 0 ∨ a = 1 ∨ a = 2 := by omega
+    rcases he with rfl | rfl | rfl
+    · have he : b = 0 ∨ b = 1 ∨ b = 2 := by omega
+      rcases he with rfl | rfl | rfl
+      · have he : c = 0 ∨ c = 1 ∨ c = 2 := by omega
+        rcases he with rfl | rfl | rfl
+        · exact okNormal2000
+        · exact okNormal2001
+        · exact okNormal2002
+      · have he : c = 0 ∨ c = 1 := by omega
+        rcases he with rfl | rfl
+        · exact okNormal2010
+        · exact okNormal2011
+      · have he : c = 0 := by omega
+        subst c
+        exact okNormal2020
+    · have he : b = 0 ∨ b = 1 := by omega
+      rcases he with rfl | rfl
+      · have he : c = 0 ∨ c = 1 := by omega
+        rcases he with rfl | rfl
+        · exact okNormal2100
+        · exact okNormal2101
+      · have he : c = 0 := by omega
+        subst c
+        exact okNormal2110
+    · have he : b = 0 := by omega
+      subst b
+      have he : c = 0 := by omega
+      subst c
+      exact okNormal2200
+  · have he : a = 0 ∨ a = 1 := by omega
+    rcases he with rfl | rfl
+    · have he : b = 0 ∨ b = 1 := by omega
+      rcases he with rfl | rfl
+      · have he : c = 0 ∨ c = 1 := by omega
+        rcases he with rfl | rfl
+        · exact okNormal3000
+        · exact okNormal3001
+      · have he : c = 0 := by omega
+        subst c
+        exact okNormal3010
+    · have he : b = 0 := by omega
+      subst b
+      have he : c = 0 := by omega
+      subst c
+      exact okNormal3100
+  · have he : a = 0 := by omega
+    subst a
+    have he : b = 0 := by omega
+    subst b
+    have he : c = 0 := by omega
+    subst c
+    exact okNormal4000
+
+end A156.ClipClosed.Refunds.Duplex.Playback.Catalogue.Profiles.Joint
+

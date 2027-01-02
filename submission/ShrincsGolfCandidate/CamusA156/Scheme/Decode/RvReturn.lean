@@ -103,8 +103,8 @@ include slices in
 theorem malformed {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
     (hsaved0 : SavedCallee s0 (word 0xfbc450) v1 v2 v3 v4 v5 v6 v7 v8 v9)
     (hload : Loaded s0) (hconsts0 : DecodeConsts s0)
-  (sig : Bytes 2741) (hsig0 : Stored s0 80 sig) (hbad : A156.Codec.decode sig=none) :
-  ∃ t : MachineState,Steps verifyImage s0 11128 17635 t ∧
+  (sig : Bytes 2740) (hsig0 : Stored s0 80 sig) (hbad : A156.Codec.decode sig=none) :
+  ∃ t : MachineState,Steps verifyImage s0 11018 17459 t ∧
    t.pc=0x1064#64 ∧
    t.getReg .x2=word 0xfbc250 ∧
    t.getReg .x10=word 1 ∧
@@ -125,8 +125,8 @@ theorem malformed {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
   ht_pc,ht_sp,ht_a0,by rw [ht_a0]; decide,fun a ha=>(ht_mem a).trans (hout03 a ha)⟩
 include slices in
 theorem valid_first {s0 : MachineState} (hload : Loaded s0) (hconsts0 : DecodeConsts s0)
-  (sig : Bytes 2741) (hsig0 : Stored s0 80 sig) {v : A156.Codec.CodecValue} (hok : A156.Codec.decode sig=some v) :
-  ∃ s3 : MachineState,Steps verifyImage s0 11115 17622 s3 ∧
+  (sig : Bytes 2740) (hsig0 : Stored s0 80 sig) {v : A156.Codec.CodecValue} (hok : A156.Codec.decode sig=some v) :
+  ∃ s3 : MachineState,Steps verifyImage s0 11005 17446 s3 ∧
    Post3Valid s0 sig s3:=by
  obtain ⟨s1,st1,hp1⟩:=stage1_run (verifyImage:=verifyImage) hload hsig0
  have hout01 : Outside 0xfbc0b0 0xfbc200 s0 s1:=Outside.mono hp1.out (by decide) (by decide)
@@ -135,15 +135,15 @@ theorem valid_first {s0 : MachineState} (hload : Loaded s0) (hconsts0 : DecodeCo
  have hconsts2 : DecodeConsts s2:=hconsts1.keep hp2.out (by decide)
  obtain ⟨s3,st3,_,_,hval⟩:=stage3_step (verifyImage:=verifyImage) hout01 hp2 hconsts2
  exact ⟨s3,Steps.of_eq (st1.trans (st2.trans st3)) rfl rfl,hval v hok⟩
-private theorem emit_length (sig : Bytes 2741) : (A156.Codec.emit sig).length=2741:=by
+private theorem emit_length (sig : Bytes 2740) : (A156.Codec.emit sig).length=2740:=by
  unfold A156.Codec.emit
  exact A156.Codec.octets_length _ _
-private theorem decodeFromPasses_eq_toWireABI (sig : Bytes 2741) (v : A156.Codec.CodecValue)
+private theorem decodeFromPasses_eq_toWireABI (sig : Bytes 2740) (v : A156.Codec.CodecValue)
   (hv : A156.Codec.decode sig=some v) :
   let src:=srcWord (A156.Codec.emit sig)
   let rp:=runPasses (initLimbs src)
   decodeFromPasses src rp.1 rp.2=some (toWireABI v):=by
- have hlen : (A156.Codec.emit sig).length=2741:=emit_length sig
+ have hlen : (A156.Codec.emit sig).length=2740:=emit_length sig
  have hc:=decodeC_eq_map_decodeBytes (A156.Codec.emit sig)
  unfold decodeC at hc
  rw [if_neg (by omega)] at hc
@@ -153,8 +153,8 @@ include slices in
 theorem valid {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
     (hsaved0 : SavedCallee s0 (word 0xfbc450) v1 v2 v3 v4 v5 v6 v7 v8 v9)
     (hload : Loaded s0) (hconsts0 : DecodeConsts s0) (hdv : Divisor s0)
-   (sig : Bytes 2741) (hsig0 : Stored s0 80 sig) (v : A156.Codec.CodecValue) (hv : A156.Codec.decode sig=some v) :
-   ∃ t : MachineState,Steps verifyImage s0 17840 24404 t ∧
+   (sig : Bytes 2740) (hsig0 : Stored s0 80 sig) (v : A156.Codec.CodecValue) (hv : A156.Codec.decode sig=some v) :
+   ∃ t : MachineState,Steps verifyImage s0 17730 24228 t ∧
      t.pc=0x1064#64 ∧
      t.getReg .x2=word 0xfbc250 ∧
      t.getReg .x10=0#64 ∧
@@ -236,10 +236,10 @@ theorem valid {s0 : MachineState} {v1 v2 v3 v4 v5 v6 v7 v8 v9 : Word}
     ((pr4 .x2 (by decide)).trans ((pr3 .x2 (by decide)).trans ((pr2 .x2 (by decide)).trans ((pr1 .x2 (by decide)).trans ((pr0 .x2 (by decide)).trans ((pp .x2 (by decide)).trans ((h7_pres .x2 (by decide)).trans hp6.sp)))))))
     ((pr4 .x12 (by decide)).trans ((pr3 .x12 (by decide)).trans ((pr2 .x12 (by decide)).trans ((pr1 .x12 (by decide)).trans ((pr0 .x12 (by decide)).trans hpz)))))
     hsaved8c
- have hsteps : Steps verifyImage s0 17840 24404 t :=
+ have hsteps : Steps verifyImage s0 17730 24228 t :=
    Steps.of_eq (h03.trans (h35.trans (h56.trans (h67.trans (h7p.trans
      (st0.trans (st1.trans (st2.trans (st3.trans (st4.trans hep)))))))))) rfl rfl
- have hlen : (A156.Codec.emit sig).length=2741:=emit_length sig
+ have hlen : (A156.Codec.emit sig).length=2740:=emit_length sig
  obtain ⟨hv2,hv01,_,hd⟩:=runPasses_final_trailer (A156.Codec.emit sig) hlen
  have hfp:=decodeFromPasses_eq_toWireABI sig v hv
  have htr_eq : rp.2.getD 167 0 + 176 * (rp.1.getD 0 0 + R1R2.Wire.base * rp.1.getD 1 0)=tr:=by

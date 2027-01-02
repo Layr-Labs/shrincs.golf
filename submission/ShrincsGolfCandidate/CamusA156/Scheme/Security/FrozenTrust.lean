@@ -981,7 +981,7 @@ theorem bill_exact (h : World) (sk : Secret) (m : Message) :
   let s:=play h (signFull Wire.pack sk m)
   let b:=bill M h sk m
   b.success=s.2.isSome∧b.genBlocks=blocks g.1∧b.signBlocks=blocks s.1 ∧
-  b.checkBlocks=if s.2.isSome then 2248 else 0:=by
+  b.checkBlocks=if s.2.isSome then 2247 else 0:=by
  dsimp only
  cases hit : (play h (signFull Wire.pack sk m)).2 with
  | none =>

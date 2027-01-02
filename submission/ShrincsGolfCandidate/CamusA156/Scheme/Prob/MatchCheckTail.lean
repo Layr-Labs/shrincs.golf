@@ -22,7 +22,7 @@ theorem s1_5 : check 3 50 72 57464 3155 61 46=true:=by decide +kernel
 theorem s1_6 : check 2 38 49 84959 3341 74 46=true:=by decide +kernel
 theorem s1_7 : check 4 54 37 29741 2519 47 46=true:=by decide +kernel
 theorem s2_1 : check 7 749 3713 42869 3676 53 51=true:=by decide +kernel
-theorem s2_2 : check 6 265 748 33635 3351 49 51=true:=by decide +kernel
+theorem s2_2 : check 6 265 748 33635 3351 49 52=true:=by decide +kernel
 theorem s2_3 : check 5 129 264 35438 3140 50 51=true:=by decide +kernel
 theorem s2_4 : check 4 76 128 43564 3088 54 51=true:=by decide +kernel
 theorem s2_5 : check 3 52 75 59771 3175 62 51=true:=by decide +kernel

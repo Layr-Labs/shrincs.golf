@@ -13,7 +13,7 @@ open R1R2.Wire
 namespace A156.LinkedDecode.Header
 def headerSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x00b2d29b#32,0x01531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x99a8889b#32,
  0x00fbd2b7#32,0x7282b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
  0x900e8e93#32,0x00001f37#32,0x746f0f1b#32,0x0b000f93#32,0x00410413#32,0x313d04b7#32,0x88048493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
@@ -481,7 +481,7 @@ private theorem qinfo {s : MachineState} {tr : Nat} (hpc : s.pc=0x36e8#64)
 
   · intro r h
     cases r <;> first | rfl | exact False.elim (h (by decide))
-structure Post5 (s0 s3 : MachineState) (sig : Bytes 2741) (s : MachineState) : Prop where
+structure Post5 (s0 s3 : MachineState) (sig : Bytes 2740) (s : MachineState) : Prop where
  pc : s.pc=0x3818#64
  sp : s.getReg .x2=word 0xfbc0b0
  ra : s.getReg .x1=0x1064#64
@@ -508,7 +508,7 @@ structure Post5 (s0 s3 : MachineState) (sig : Bytes 2741) (s : MachineState) : P
            s.getByte (word 0xfbd2f8)=BitVec.ofNat 8 (tr / 5376 % 22)
  matched : ∀ i : Fin 36,s.getByte (word (0xfbd2d0 + i.val)) =
              BitVec.ofNat 8 ((runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD (131 + i.val) 0)
-theorem stage45_run {s0 s3 : MachineState} {sig : Bytes 2741}
+theorem stage45_run {s0 s3 : MachineState} {sig : Bytes 2740}
     (hp3 : Post3Valid s0 sig s3) :
     ∃ s5 : MachineState,Steps verifyImage s3 214 262 s5∧Post5 s0 s3 sig s5:=by
   let tr:=trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat
@@ -567,7 +567,7 @@ theorem stage45_run {s0 s3 : MachineState} {sig : Bytes 2741}
       exact (h4d_pres .x7 (by decide)).trans hp3.t2
     simp only [Micro.exec,BinOp.eval,Src.eval,hr7,p3]; rfl
   let digsFn : Nat→ Nat:=fun k=>(runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD k 0
-  have hlen : (A156.Codec.emit sig).length=2741:=A156.Codec.octets_length _ _
+  have hlen : (A156.Codec.emit sig).length=2740:=A156.Codec.octets_length _ _
   have hdig_lt : ∀ i < 36,digsFn (131 + i) < 256:=by
     intro i hi
     have hlt152 : digsFn (131 + i) < 176:=by

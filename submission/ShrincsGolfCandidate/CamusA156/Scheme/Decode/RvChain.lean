@@ -13,7 +13,7 @@ open A156.CodecMachine A156.LinkedDecode A156.LinkedDecode.Fetch A156.LinkedDeco
 open A156.LinkedDecode.Stage2 A156.LinkedDecode.Branch A156.LinkedDecode.Header
 def chainSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x00b2d29b#32,0x01531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x99a8889b#32,
  0x00fbd2b7#32,0x7282b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
  0x900e8e93#32,0x00001f37#32,0x746f0f1b#32,0x0b000f93#32,0x00410413#32,0x313d04b7#32,0x88048493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
@@ -144,7 +144,7 @@ theorem getU64_toBitVec (src : Nat→ Nat) (bp : Nat) :
      uint64_shr_toBitVec _ (by omega : bp % 32 < 64),
      uint64_shl_toBitVec _ (by omega : 32 - bp % 32 < 64),
      uint64_ofNat_toBitVec]
-theorem zeroExtend_sig_word {s : MachineState} {sig : Bytes 2741} (hs : Stored s 80 sig)
+theorem zeroExtend_sig_word {s : MachineState} {sig : Bytes 2740} (hs : Stored s 80 sig)
     {i : Nat} (hi : i < 686) :
     (s.getWord32 (word (80 + 4 * i))).zeroExtend 64=word (srcWord (A156.Codec.emit sig) i):=by
   have hw:=stored_sig_word s sig hs i hi
@@ -259,7 +259,7 @@ theorem andi31_mod32 {x : Nat} (hx : x < 2 ^ 64) :
 theorem setReg_x0_eq (s : MachineState) (v : Word) : s.setReg .x0 v=s:=rfl
 theorem getReg_x0_eq (s : MachineState) : s.getReg .x0=0#64:=rfl
 include slice in
-private theorem stage6_pre {s : MachineState} {sig : Bytes 2741} {tr : Nat}
+private theorem stage6_pre {s : MachineState} {sig : Bytes 2740} {tr : Nat}
     (hpc : s.pc=0x3818#64) (hsp : s.getReg .x2=word 0xfbc0b0)
     (ha0 : s.getReg .x10=word 80) (ha1 : s.getReg .x11=word 0xfbc450)
     (ha2 : s.getReg .x12=word (tr / 118272)) (htr : tr < R1R2.Wire.side)
@@ -502,7 +502,7 @@ def chainPrefixSteps : Nat→ Nat
  | k + 1=>chainPrefixSteps k + chainIterSteps k
 private theorem chainPrefixSteps_131 : chainPrefixSteps 131=5597:=by decide
 include slice in
-private theorem stage6_lo64 {s : MachineState} {sig : Bytes 2741} {k : Nat} (hk : k < 131)
+private theorem stage6_lo64 {s : MachineState} {sig : Bytes 2740} {k : Nat} (hk : k < 131)
     (hpc : s.pc=0x38a8#64) (ha0 : s.getReg .x10=word 80)
     (ht3 : s.getReg .x28=word (161 + 121 * k)) (ht5 : s.getReg .x30=word 32)
     (hsig : Stored s 80 sig) :
@@ -728,7 +728,7 @@ private theorem stage6_lo64 {s : MachineState} {sig : Bytes 2741} {k : Nat} (hk 
       by simp only [u16,u15,u14,u13,u12,u11,u10,u9,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]; rfl,
       hpres,fun _=>rfl⟩
 include slice in
-private theorem stage6_hi64 {s : MachineState} {sig : Bytes 2741} {k : Nat} (hk : k < 131)
+private theorem stage6_hi64 {s : MachineState} {sig : Bytes 2740} {k : Nat} (hk : k < 131)
     (hpc : s.pc=0x38e8#64) (ha0 : s.getReg .x10=word 80)
     (ht3 : s.getReg .x28=word (161 + 121 * k))
     (hs0 : s.getReg .x8=word ((97 + 121 * k) % 32))
@@ -1131,7 +1131,7 @@ private theorem stage6_store {s : MachineState} {lo64 hi64 : Word} {hval k : Nat
         hm8,MachineState.getMem_setMem_eq]
   · rw [hm13,MachineState.getMem_setMem_eq]
 include slice in
-private theorem stage6_loop {s : MachineState} {sig : Bytes 2741} {digs : Nat→ Nat}
+private theorem stage6_loop {s : MachineState} {sig : Bytes 2740} {digs : Nat→ Nat}
     (hpc : s.pc=0x38a8#64)
     (ha0 : s.getReg .x10=word 80)
     (ha1 : s.getReg .x11=word 0xfbc470)
@@ -1227,7 +1227,7 @@ private theorem stage6_loop {s : MachineState} {sig : Bytes 2741} {digs : Nat→
       have hbp_eq : 97 + 121 * k + 64=161 + 121 * k:=by omega
       refine ⟨ht_lo,?_,ht_top⟩
       simpa only [UInt64.toBitVec_and,hbp_eq] using ht_hi
-structure Post6 (s0 s3 : MachineState) (sig : Bytes 2741) (s : MachineState) : Prop where
+structure Post6 (s0 s3 : MachineState) (sig : Bytes 2740) (s : MachineState) : Prop where
  pc : s.pc=0x3920#64
  sp : s.getReg .x2=word 0xfbc0b0
  ra : s.getReg .x1=0x1064#64
@@ -1261,7 +1261,7 @@ structure Post6 (s0 s3 : MachineState) (sig : Bytes 2741) (s : MachineState) : P
            s.getByte (word 0xfbd2f7)=BitVec.ofNat 8 (tr / 448 % 12) ∧
            s.getByte (word 0xfbd2f8)=BitVec.ofNat 8 (tr / 5376 % 22)
 include slice in
-theorem stage6_run {s0 s3 s5 : MachineState} {sig : Bytes 2741}
+theorem stage6_run {s0 s3 s5 : MachineState} {sig : Bytes 2740}
     (hp5 : Post5 s0 s3 sig s5) (hsig : Stored s5 80 sig) :
     ∃ s6 : MachineState,Steps verifyImage s5 5620 5626 s6∧Post6 s0 s3 sig s6:=by
   obtain ⟨sp,hpre,hp_pc,hp_t2,hp_a1,hp_a2,hp_t3,hp_t4,hp_t5,hp_pres,hp_out,hs0,hs1⟩ :=
@@ -1269,7 +1269,7 @@ theorem stage6_run {s0 s3 s5 : MachineState} {sig : Bytes 2741}
   have hpsig : Stored sp 80 sig :=
     hsig.keep (fun i hi=>hp_out _ (Or.inl (by rw [word_toNat (by omega)]; omega)))
   let digsFn : Nat→ Nat:=fun k=>(runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD k 0
-  have hlen : (A156.Codec.emit sig).length=2741:=A156.Codec.octets_length _ _
+  have hlen : (A156.Codec.emit sig).length=2740:=A156.Codec.octets_length _ _
   have hdig_lt : ∀ k < 131,digsFn k < 256:=by
     intro k hk
     have hlt152 : digsFn k < 176:=by

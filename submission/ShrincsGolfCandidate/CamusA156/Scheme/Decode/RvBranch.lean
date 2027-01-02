@@ -12,17 +12,17 @@ open A156.CodecMachine A156.LinkedDecode A156.LinkedDecode.Fetch
 open A156.LinkedDecode.Stage1 A156.LinkedDecode.Stage2 R1R2.Wire
 namespace A156.LinkedDecode.Branch
 variable {verifyImage : Image} [slice : HasDecode verifyImage]
-theorem decodeBytes_emit_eq (sig : Bytes 2741) :
+theorem decodeBytes_emit_eq (sig : Bytes 2740) :
   A156.Codec.decodeBytes (A156.Codec.emit sig)=A156.Codec.decode sig:=by
- have hlen : (A156.Codec.emit sig).length=2741:=A156.Codec.octets_length _ _
+ have hlen : (A156.Codec.emit sig).length=2740:=A156.Codec.octets_length _ _
  unfold A156.Codec.decodeBytes
  rw [if_pos hlen,A156.Codec.load_emit]
-theorem decode_none_iff_trailer (sig : Bytes 2741) :
+theorem decode_none_iff_trailer (sig : Bytes 2740) :
   A156.Codec.decode sig=none ↔
    R1R2.Wire.side ≤ trailerValue (A156.Codec.load (A156.Codec.emit sig)).toNat:=by
- have hlen : (A156.Codec.emit sig).length=2741:=A156.Codec.octets_length _ _
+ have hlen : (A156.Codec.emit sig).length=2740:=A156.Codec.octets_length _ _
  rw [← decodeBytes_emit_eq sig,A156.Codec.decodeBytes,if_pos hlen,A156.Codec.trailer_failure]
-structure Post3Valid (s0 : MachineState) (sig : Bytes 2741) (s : MachineState) : Prop where
+structure Post3Valid (s0 : MachineState) (sig : Bytes 2740) (s : MachineState) : Prop where
  pc : s.pc=0x3698#64
  sp : s.getReg .x2=word 0xfbc0b0
  ra : s.getReg .x1=word 0x1064
@@ -38,7 +38,7 @@ structure Post3Valid (s0 : MachineState) (sig : Bytes 2741) (s : MachineState) :
  digs : ∀ k < 168,(s.getByte (word (0xfbc0b4 + k))).toNat =
        (runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD k 0
 include slice in
-theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2741}
+theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2740}
     (hout01 : Outside 0xfbc0b0 0xfbc200 s0 s1)
     (hp2 : Post2 s1 sig s2) (hconsts : DecodeConsts s2) :
     ∃ s3 : MachineState,Steps verifyImage s2 10 13 s3 ∧
@@ -47,7 +47,7 @@ theorem stage3_step {s0 s1 s2 : MachineState} {sig : Bytes 2741}
         s3.pc=0x3ad8#64∧s3.getReg .x2=word 0xfbc0b0∧s3.getReg .x12=word 1) ∧
       (∀ v,A156.Codec.decode sig=some v→ Post3Valid s0 sig s3):=by
 
-  have hl : (A156.Codec.emit sig).length=2741:=A156.Codec.octets_length _ _
+  have hl : (A156.Codec.emit sig).length=2740:=A156.Codec.octets_length _ _
   obtain ⟨_,hv01,_,hd⟩:=runPasses_final_trailer (A156.Codec.emit sig) hl
   let x := A156.Codec.load (A156.Codec.emit sig)
   let q := stage x 42

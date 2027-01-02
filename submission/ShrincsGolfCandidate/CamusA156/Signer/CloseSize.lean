@@ -252,7 +252,7 @@ theorem finish_ok : Checked finish 47535:=Crown.checked.append Slice.program_ok
 theorem produced (env : Env h key draw witness addr s) (r : HasSalt s salt)
     (a : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (v : HT.topGood h key witness) :
     ∃ t, Covers h finish s t finalFee (play h (upper key draw.pos.f3.val).run).1 ∧
-      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2741=
+      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2740=
         A156.Codec.encode (Wire.value salt draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
   obtain ⟨u,m,e,b⟩:=Crown.run env a v
   have q:=r.copy (safe e)
@@ -539,15 +539,15 @@ theorem encoder_length : Slice.program.length=38948:=by
   obtain ⟨l,h,k,j,u,t⟩:=e
   simp only [Slice.program,Mill.compute,Slice.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
 
-theorem finish_length : finish.length=40924:=by
-  have q : Crown.code.length=1976:=by decide +kernel
+theorem finish_length : finish.length=40805:=by
+  have q : Crown.code.length=1857:=by decide +kernel
   rw [finish,List.length_append,q,encoder_length]
 
 theorem resolve_ok : Checked resolve 47543:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=129941:=by
+theorem task_length : task.length=129108:=by
   have k : initializeCode.length=182:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -787,12 +787,12 @@ theorem search_length : Root.searchCode.length=57973:=by
     Root.fallback_length,Pull.valid.2,Root.lengths.1]
   decide +kernel
 
-theorem header_length : Orchard.header.length=59464:=by
+theorem header_length : Orchard.header.length=59345:=by
   simp only [Orchard.header,Orchard.makeTop,Upper.prepare,Setup.firstSearch,List.length_append,
     search_length]
   decide +kernel
 
-theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59773+w₀.length:=by
+theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59654+w₀.length:=by
   have u : enter.length=2 ∧ leave.length=2 ∧ Scan.kickoff.length=37 ∧
       (Scan.iteration []).length=253:=by decide +kernel
   rw [Boot.allCode,program,Scan.whole,List.length_append,List.length_append,List.length_append,
@@ -800,10 +800,10 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59773+w₀.length
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=189714:=
-  (code_length task).trans (congrArg (59773+·) task_length)
+theorem program_length : (Boot.allCode task).length=188762:=
+  (code_length task).trans (congrArg (59654+·) task_length)
 
-theorem signer_bytes : image.byteSize=961200:=by
+theorem signer_bytes : image.byteSize=957392:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 

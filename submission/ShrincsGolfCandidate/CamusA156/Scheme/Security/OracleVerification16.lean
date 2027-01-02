@@ -239,7 +239,7 @@ def invoice (passed : Bool) (k s v : Nat) : HonestResult :=
  ⟨passed,fun | .keygen=>k | .sign=>s | .verify=>v⟩
 def result (sk : SecretKey) (m : Message) (h : W) : HonestResult :=
  let hit:=(play h (signFull Frozen.Wire.pack sk m)).2.isSome
- invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2248 else 0)
+ invoice hit (keyBlocks sk h) (signBlocks sk m h) (if hit then 2247 else 0)
 def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool) :
     OracleComp HashSpec HonestResult:=do
   let k ← meter g
@@ -252,10 +252,10 @@ def charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Boo
 attribute [local irreducible] evalWithAnswerFn
 theorem eval_charged {K S : Type} (g : Job K) (s : Job (Option S)) (v : K→ S→ Job Bool)
     (h : Hash) (passed : ∀ sig,(play h s).2=some sig→
-      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2248) :
+      (play h (v (play h g).2 sig)).2=true∧blocks (play h (v (play h g).2 sig)).1=2247) :
     evalWithAnswerFn h (charged g s v) =
       invoice (play h s).2.isSome (blocks (play h g).1) (blocks (play h s).1)
-        (if (play h s).2.isSome then 2248 else 0):=by
+        (if (play h s).2.isSome then 2247 else 0):=by
   rw [charged,evalWithAnswerFn_bind,eval_meter,evalWithAnswerFn_bind,eval_meter]
   dsimp only
   cases found : (play h s).2 with

@@ -70,7 +70,7 @@ def rule : Tag→ Rule Tag
 | .zero => .alu .x12 .add (.reg .x0) (.imm 0) .setup
 | .setup => .pass [.x12] [.setup,.upper]
 | .upper => .alu .x17 .add (.imm 0x3000) (.imm 0) .word
-| .word => .alu .x17 (.w .add) (.reg .x17) (.imm (-0x624)) .init
+| .word => .alu .x17 (.w .add) (.reg .x17) (.imm (-0x666)) .init
 | .init => .pass [.x12,.x17] [.init,.limit]
 | .limit => .alu .x18 .add (.reg .x0) (.imm 42) .head
 | .head => .pass [.x12,.x17,.x18] [.shift]
@@ -95,8 +95,8 @@ namespace A156.Clock.Division
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 def index (n : Nat):=BitVec.ofNat 64 (42-n)
-def width (n : Nat):=(720+238*n)/256
-def maskValue (n : Nat):=BitVec.ofNat 64 (720+238*n)
+def width (n : Nat):=(654+238*n)/256
+def maskValue (n : Nat):=BitVec.ofNat 64 (654+238*n)
 def distance (j : Nat):=BitVec.ofNat 64 (4*j)
 def total : Nat→ Nat
  | 0=>0
@@ -113,7 +113,7 @@ theorem bill_outer (o : Bool) (n : Nat) :
 theorem bill_end (o : Bool) : hit (site o) .outer + 0=bill o 0 0:=by
  cases o <;> decide
 theorem computed :
-  initial false=937∧initial true=42 ∧
+  initial false=926∧initial true=42 ∧
   ∀ n : Fin 42,
    (maskValue (n.val+1) >>> 6) &&& (-4 : Word)=distance (width (n.val+1)) ∧
    0 < width (n.val+1)∧width (n.val+1) ≤ 41 ∧
@@ -254,7 +254,7 @@ theorem step (h : Inv o q s k) (act : (plan.rule q).holds s t r) :
    refine ⟨k,⟨hk,?_,?_⟩,by simp⟩
    · simpa only [up,if_neg (by decide : Reg.x17 ≠ Reg.x12)] using ha
    rw [up,if_pos rfl,Src.eval,hv]
-   change (BinOp.w .add).eval 12288 (-1572)=maskValue 42
+   change (BinOp.w .add).eval 12288 (-1638)=maskValue 42
    decide +kernel
  case init =>
    obtain ⟨hk,ha,hv⟩:=h
@@ -378,7 +378,7 @@ theorem step (h : Inv o q s k) (act : (plan.rule q).holds s t r) :
 def rank (o : Bool) : Rank plan (site o):=⟨Inv o,paid,step⟩
 theorem bounds {im : Image} (code : im.code=verifyImage.code)
     (h : Hash) (fuel : Nat) (s : MachineState) (entry : s.pc=4096) :
-    (seen h im fuel s).count 0x35fc ≤ 937∧(seen h im fuel s).count 0x366c ≤ 42:=by
+    (seen h im fuel s).count 0x35fc ≤ 926∧(seen h im fuel s).count 0x366c ≤ 42:=by
   have hr : Ready s:=by intro e; rw [entry] at e; contradiction
   have begin' (o) : (rank o).inv (plan.mark s.pc) s (initial o) := by rw [entry]; rfl
   exact ⟨(plan.bound code checked 0x35fc rfl (rank false) h fuel s hr _ (begin' false)).trans
@@ -394,7 +394,7 @@ open Cursor
 theorem all_six {im : Image} (code : im.code=verifyImage.code)
     (h : Hash) (fuel : Nat) (s : MachineState) (entry : s.pc=4096) :
     let pcs:=seen h im fuel s
-    pcs.count 0x3564 ≤ 41∧pcs.count 0x35fc ≤ 937∧pcs.count 0x366c ≤ 42 ∧
+    pcs.count 0x3564 ≤ 41∧pcs.count 0x35fc ≤ 926∧pcs.count 0x366c ≤ 42 ∧
     pcs.count 0x3814 ≤ 36∧pcs.count 0x38a4 ≤ 131∧pcs.count 0x3958 ≤ 65:=by
   have pair:=Division.bounds code h fuel s entry
   exact ⟨bounds valid_high scan_high rfl rfl code h fuel s entry,
@@ -417,7 +417,7 @@ theorem complete {im : Image} (code : im.code=verifyImage.code)
   rw [splitRows,List.mem_append] at hi
   rcases hi with hi|hi
   · exact partialCaps i hi
-  change i ∈ [⟨13668,9,41⟩,⟨13820,16,937⟩,⟨13932,53,42⟩,⟨14356,5,36⟩,
+  change i ∈ [⟨13668,9,41⟩,⟨13820,16,926⟩,⟨13932,53,42⟩,⟨14356,5,36⟩,
     ⟨14500,43,131⟩,⟨14680,12,65⟩] at hi
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hi
   rcases hi with rfl|rfl|rfl|rfl|rfl|rfl
@@ -430,8 +430,8 @@ theorem complete {im : Image} (code : im.code=verifyImage.code)
 theorem verification16 (sub : Submission)
   (code : (sub.image .verify).code=verifyImage.code)
   (caps : ∀ h x,Bounded remaining (visits sub h x))
-  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2248) :
-  sub.VerificationCycles 548200:=by
+  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2247) :
+  sub.VerificationCycles 548000:=by
  refine verification sub code ?_ (fun h x => Nat.le_trans (blocks h x) (by decide))
  intro h x
  exact complete code h CYCLE_LIMIT _ (entry_pc sub x) (caps h x)

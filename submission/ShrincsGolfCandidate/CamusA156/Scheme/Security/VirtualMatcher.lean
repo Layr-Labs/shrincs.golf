@@ -367,17 +367,17 @@ theorem fee_s1_z56 : fee 0 8 38 0x400000000000000000001:=by
  unfold fee
  rw [no_bits 8 38 (by decide)]
  norm_num
-theorem fee_s2_0 : fee 3 3714 1697973 0x2000000000000d27a040000000000000000000:=by
+theorem fee_s2_0 : fee 3 3714 1698245 0x4000000000000d27a040000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 3 3714 1697972 4688816 4088 2494 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_0)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 3 3714 1698244 4688816 4088 2494 50 (checker _ _ _ _ _ _ _ MatchCheck.s2_0)) _).trans ?_
  norm_num
 theorem fee_s2_1 : fee 7 749 3714 0x2000000000000088f690000000000000000000:=by
  unfold fee
  refine (add_le_add_left (Num.check_sound 7 749 3713 42869 3676 53 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_1)) _).trans ?_
  norm_num
-theorem fee_s2_2 : fee 6 265 749 0x20000000000000112510000000000000000000:=by
+theorem fee_s2_2 : fee 6 265 749 0x18000000000000112510000000000000000000:=by
  unfold fee
- refine (add_le_add_left (Num.check_sound 6 265 748 33635 3351 49 51 (checker _ _ _ _ _ _ _ MatchCheck.s2_2)) _).trans ?_
+ refine (add_le_add_left (Num.check_sound 6 265 748 33635 3351 49 52 (checker _ _ _ _ _ _ _ MatchCheck.s2_2)) _).trans ?_
  norm_num
 theorem fee_s2_3 : fee 5 129 265 0x20000000000000041010000000000000000000:=by
  unfold fee
@@ -571,12 +571,12 @@ def s29 : Shp := .join 5 265 s28 s28
 theorem s29_ok : Priced s29 0x1e000000000000010ce10000000000000000010 :=
  join s28_ok s28_ok fee_s2_3 rfl rfl (by decide) (by decide) (by decide)
 def s30 : Shp := .join 6 749 s29 s29
-theorem s30_ok : Priced s30 0x3e000000000000032c130000000000000000020 :=
+theorem s30_ok : Priced s30 0x3d800000000000032c130000000000000000020 :=
  join s29_ok s29_ok fee_s2_2 rfl rfl (by decide) (by decide) (by decide)
 def s31 : Shp := .join 7 3714 s30 s30
-theorem s31_ok : Priced s31 0x7e0000000000000ee78f0000000000000000040 :=
+theorem s31_ok : Priced s31 0x7d0000000000000ee78f0000000000000000040 :=
  join s30_ok s30_ok fee_s2_1 rfl rfl (by decide) (by decide) (by decide)
-def s32 : Shp := .join 3 1697973 s31 s31
+def s32 : Shp := .join 3 1698245 s31 s31
 theorem s32_ok : Priced s32 0xfe000000000000f049220000000000000000080 :=
  join s31_ok s31_ok fee_s2_0 rfl rfl (by decide) (by decide) (by decide)
 theorem exact_2 : shape (Frozen.htShape 2)=s32:=by rfl
@@ -1338,7 +1338,7 @@ open Shp
 def J : ℕ → Jn
  | 0=>⟨3,2870,0x10d26ab9f0123b98fa44d073bcb40c1d4,241307699204003,241307699204028,0xffffe491087a6efd,0x1000000000bc263c5,0x107d63c6d181452ed,0x14390a18fbf194f3f⟩
  | 1=>⟨3,3013,0x1242b2da273d0fba564f6c2be0a8ea386,266615902723168,266615902723193,0xffffe1b0785131d0,0x1000000000e5af56f,0x109a07242b336c5fa,0x1400d4d869f3dd77b⟩
- | 2=>⟨3,3714,0xe8e0b7327595e0fd8eb3f35b09ae7e04,201424708997825,201424708997850,0xffffe919c7050edc,0x100000000083184ce,0x107ffa42e77467d33,0x14f98d50ae5651148⟩
+ | 2=>⟨3,3714,0xe8d495e5ac09d2eb7ddc5f1ee1b8caab,201372610555530,201372610555555,0xffffe91b4b2eadf4,0x10000000008306f12,0x107ffb5e37aec2124,0x14f9da985ae1e7ecc⟩
  | 4=>⟨3,2512,0x11d19074c576fa604f0bc6dc1b7196a73,258841345716458,258841345716483,0xffffe292bd131276,0x1000000000d87c24c,0x103d268e558ef6903,0x13aa820f34b500049⟩
  | 5=>⟨3,2512,0x11d19074c576fa604f0bc6dc1b7196a73,258841345716458,258841345716483,0xffffe292bd131276,0x1000000000d87c24c,0x104ad9e9847db70b2,0x13bb19a2a5d5e1f13⟩
  | _=>⟨3,2512,0x11d19074c576fa604f0bc6dc1b7196a73,258841345716458,258841345716483,0xffffe292bd131276,0x1000000000d87c24c,0x105977dc16adeac0a,0x13cccd5008b963a11⟩

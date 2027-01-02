@@ -12,7 +12,7 @@ open A156.LinkedDecode.Stage2 A156.LinkedDecode.Branch A156.LinkedDecode.Header 
 namespace A156.LinkedDecode.Stage78
 def streamSlice : List (BitVec 32):=[
  0xffc62283#32,0x00062303#32,0x00b2d29b#32,0x01531313#32,0x005362b3#32,0x0058a023#32,0x00460613#32,0x00488893#32,
- 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x9dc8889b#32,
+ 0xff0610e3#32,0x00000613#32,0x00060663#32,0x00000013#32,0x00000013#32,0x0a810813#32,0x000038b7#32,0x99a8889b#32,
  0x00fbd2b7#32,0x7282b283#32,0x39310337#32,0x00030313#32,0x8767be37#32,0xb60e0e13#32,0x020e1e13#32,0x00008eb7#32,
  0x900e8e93#32,0x00001f37#32,0x746f0f1b#32,0x0b000f93#32,0x00410413#32,0x313d04b7#32,0x88048493#32,0x02049493#32,
  0x02a00913#32,0x00000993#32,0x0068da13#32,0xffca7a13#32,0x01480a33#32,0x000a6a83#32,0x02099993#32,0x0159e9b3#32,
@@ -101,7 +101,7 @@ theorem getU64_unaligned_eq (src : Nat→ Nat) (bp : Nat) (hsh : bp % 32 ≠ 0) 
  congr 1
  exact BitVec.or_comm _ _
 include slice in
-private theorem stage7_iter {s : MachineState} {sig : Bytes 2741} {i : Nat} (hi : i < 65)
+private theorem stage7_iter {s : MachineState} {sig : Bytes 2740} {i : Nat} (hi : i < 65)
     (hpc : s.pc=0x392c#64)
     (ha0 : s.getReg .x10=word (2080 + 8 * i))
     (ha1 : s.getReg .x11=word 2600)
@@ -277,7 +277,7 @@ private theorem stage7_iter {s : MachineState} {sig : Bytes 2741} {i : Nat} (hi 
     by simp only [u12,u11,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte],
     hpres,hout,by rw [hm12,MachineState.getMem_setMem_eq]⟩
 include slice in
-private theorem stage7_loop {s : MachineState} {sig : Bytes 2741}
+private theorem stage7_loop {s : MachineState} {sig : Bytes 2740}
     (hpc : s.pc=0x392c#64) (ha0 : s.getReg .x10=word 2080)
     (ha1 : s.getReg .x11=word 2600) (ha2 : s.getReg .x12=word 0xfbd0c0)
     (hsig : Stored s 80 sig) :
@@ -316,7 +316,7 @@ private theorem stage7_loop {s : MachineState} {sig : Bytes 2741}
     · have heq : i = m := by omega
       subst heq; exact htnew
 include slice in
-theorem stage7_run {s0 s3 s6 : MachineState} {sig : Bytes 2741}
+theorem stage7_run {s0 s3 s6 : MachineState} {sig : Bytes 2740}
     (hp6 : Post6 s0 s3 sig s6) (hsig : Stored s6 80 sig) :
     ∃ s7 : MachineState,Steps verifyImage s6 783 783 s7 ∧
       s7.pc=0x395c#64 ∧

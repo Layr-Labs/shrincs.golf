@@ -3,5 +3,187 @@ import ShrincsGolfCandidate.CamusA156.Scheme.Security.StoppedPrefix
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.HardPath
 import ShrincsGolfCandidate.CamusA156.Scheme.Security.FrozenTrust
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 4e173837c0ef151e1925c0291e3c0444abedfc680e4645bf171bade892b55b6b
-camus_math 7951 "s=2bS0k#F#iZxB97vNS^YRqF&4IWts6yaUT2x0<0N_xp1boN:5r#VVyRnnkWdxV_oIs0n##%sJAjIjuj.%xhj2a([8WldToGcKUSX0FU32h?vMfCNR.,O,TUY)2vWow$XApDUPegvU.;[_G75Tvmv[J&68Ui:UN_1xPrrvb8JbV5#7<QHQ8_W;x17wzrrGq@3V+A$z|Q5KhCH9j*r9.x<d0_Yx!0r#*;,2aK(OEJW!Uq](:^CQ1e,=EF!F(7&(p@J6TJwg,5X42#E>tnSE%g#bk_hJ1Gac[@W.Ju0#>G3X&U>bv?qUAVJTfw&[l>0urNh6aZ(]Q;YVgjb(k=[!!&=*8Chp.<eJ1frQj]dyb!G*CWgddkKdpUWKEj5$O_gw0qk(?r+YkPEyAl%hOUSzY74>X,di2Lf49Kh!e_X8sK%I!Xk[Akr+p)9WiZmVtk&#(1|4wBS5Me(VNHoB0MlZ6)Q#^WGbB(djar8Kf**&(,j]y;sfp$oPk*(Zt*o@^rH$X]lpMP5zLWGrRUOjScuqnL#3]9gwvZPYoKL!l,Ts[]!mOZ$]8!5r1dHP;?Jb8tu9)CDjj[(_uPo+OzhC4_AhX6bm@(ssYUubR%.gIrP%D]1ZzVxuPicts.Ox:RjC]=ZCr|2n1Hhh6Q:1#;|%H;J;3]a]D4KBYKgj1B*SXt,HM?EZnfE;@e|HuXdf3QGChWw5z,B?LY<vXIUAMI:Eq?_#;Zl)9T)fP@zXo2ilSu9BKGD9e%CxXiB,OC>P;zlD62@cWFv)bOU!T.]5[>1bIn8eXIr:cYb8?.@,EkAp(j_7>M,mge=M#VGV:KCB;kvMuS2bo:qLZ29F9+M^_tM]G2uf(p|Rj:==*x.mOxck|UZE:!<A6B!kln%zf>o*>osLQGhRoNUDBw(zDkU#TM>9a=O82h*AGm7C;V+hcFAa>l&Qv0vku[(>X6SO1J|$iJ<w[6&tU>aj=]xl19IZtJr&<k!wL(x1B:fo@Z_bJKm6L>qUJlTjI0]7dJp_p<ay[eW)In@;rY7&G)yq;&6DbXZ!&&!lIJcJSaPm:&p!1@EdRC.BH.8EY%kSk+lLtU1v62ERCWA7bFZ0%T^m+<2,kC]LD.c7Ex&r?kGQJ7$vO<.*]dEY1JcAb5.?Kt7x;mH:,llfw8:QUhTg&E2R5P&ca7KAW5)a&eNGEP!06pOJs9)!XLNEY?R@3?XlmQ7U&f)bqr8,TFEE_M7ZJt^j;G,(BcL9tW362.c31EiKv:+ralXetvsnQ3DcS*nLG5c?OMl:,Zpeq_NA*;%ucum&#&L]y*@AqD=,aXfwWFp%nx0e1x3m<cX4:1OwJgX[uY]<&Ak<.lE6%tCwai4xq0s&2>kJZ+w_=6wD+!,;J7r2fpB!P<btSM3)^.nf]hhzAR8,S@LQws*Zk8S+c[|81(GnP,69tlJxlry4:>$AGss.=+d^O[]k!YNRtF?25#U7hm?8&0E549aGt!BnXa9iBp:drC+oLg@vI9D_i0cqiDMxCoy0$qHrJU!vARqhDF9Xj^w.7HQ1Z7!Zra&q>G7@z8T|qyRY3]xXZ@WGx<)W?QA9Y,gGwnP+PpTS.mb@zCoiueLE|pm7+ZTS,kE*7o[jx278_AVwM#Q);xoNz:G^^Y>fA7|p24Y?D_WotHEFKi:g4Baos>SPV.9wk,EqF(Vo0N@VpySi*J7SEzN1Mh.=_JR75%b0LV[8dmNA2Lq]U#60mE#_%6uSOh&cqH;]H!v>H6[oNcz0B$>=o+:2E%^erwe=GIF^t:A]iy*+.8Krx]at7a]d2v0|H>aUwdD=myTgwbV|QY^O;ow$uGTgn)8A&8A_h.oyN<jVj0+Z%[$yOou^wvICDBptJ>MMvf1iw@o8NxuiBA=s2_pl(zwVu9TyoS9G8(RcOQ4aWDn#:8teA|N2gMTQkWcmjaG(ahW3.e,99;(Yl8I5Vp#xOv5A=XEzjIajm!Q+xb[PUv2_10x1zig9!@3+xJsIsd4$Ij7gpTHk1!QNIUu[O)yjc@^7|BhA,ZSm@aOvz:JaF0g(Sk+BnJVw$hP44A;h24VQ1AB%+D!&p|YS:;dki<jk)*8VR@FXI]xVwi|BQ?lx5ootCtKBqFSSZLb_0Q.*IBju(@fzdZRL.,K6*E@kZt+Ig2Dlez8EH((4$)a<n[(_a<:%!as7Xv!VYD7nxYPU.#;e9S7$;pc(yvUz8%ulRLh%%;!3UHsrZSWw6qs%#!@$_(.Pt,@SXF6:YZzltSE:Hry%dM!2wf?d;NeMSvXjw0P,s@V)00)%Me*_q=[1+!C?B>jD6l!)E@hZu;OrLY_n@aX])U1lw5yL5c[Nx)4yCKpz+oiaUaZUP7e.F2JJc8rh[EK6|iX&lUe)qS2=a*<B5sxq_6IoC[vks8,8P:(4YBEHplonytKDhNHhV,[HShv60O[l$075L4!ieQPE9xFi^>_dxua(f55AF[JejdrU>Y!5Xf3.3hI0yx>0UkB);3X8o;<b?KnM>#he;W>_bxy@ljFHD|8$z^>UoYI%>[uc+F8YmiK*g+_A.g*viUWb?)?r$mHb],Q0>04(IkuHr;Sp#S9hYtO(bz%?zqMdt?=y=l<=[5pvwGXV4f_JP;wEH@lgETcaKSBTr3$39TH_cnZ3WEZyMKby=3J+4J(Lh?zzd^Dp.@@.NVkNDH,dt:F&*n2Po2D.wo:v<jCcexovnLRzD,L@F:BC5o|Iy$cHLj+dv)m#xYU(:jQ6=ysn[&hxbgc&bGTb]cF1xB4VKdV;L+2a^1Wf=jyFLGb%0*QlnsW!SmkRO5_wpf99Pm33ldjF<.qf*dg)6O*,YU3CWy4JysjYJMW|h3gs1:2D%mOGvn2;h*PaLS0e2dm;ab+qcH2(kvv|;B8t9oymFbV.YEBbiie[7QZv+a7A__IF=3+>JSr|1]K89g_.6.,+r)oOM5w0%XEDY3)e+GQ*!i<kF=kKqiC_aE#)9Bx$^tA"
+set_option autoImplicit false
+set_option exponentiation.threshold 22000
+set_option maxHeartbeats 300000
+set_option maxRecDepth 1600
+section
+noncomputable section
+namespace A156.TopSep
+open A156.Flow A156.Window A156.Trace A156.Frequency A156.Sampling
+open A156.Support A156.Supply A156.Frozen A156.Detach A156.Paid A156.Leaves
+open A156.P2 A156.P2.Wire A156.P2.Hard
+open scoped Classical
+attribute [local irreducible] Frozen.choose topMatch
+theorem batchM_blocks_le_hardAt (h : World) (c : Ctx)
+   (hask : ∀ k i n x y,blocks (play h (c.ask k i n x y).run).1 ≤ 1) :
+   ∀ (t : Tr) (k i : Nat) (s : St),
+     blocks (play h (batchM c t k i s).run).1 ≤ t.hardAt:=by
+ intro t
+ induction t with
+ | tip r =>
+   intro k i s
+   cases s with
+   | join =>
+     change blocks (play h (pure ([],[]) : CoreJob (List Node × List VT)).run).1 ≤ _
+     rw [coreJob_pure_blocks]
+     exact Nat.zero_le _
+   | tip seen =>
+     rw [batchM,coreJob_bind_blocks,coreJob_pure_blocks,Nat.add_zero]
+     have hfor:=forL_blocks_le (fun n=>c.ask k i n (c.lv k i).1 (c.lv k i).2)
+       ((List.range r).drop seen.length) h (fun n=>hask k i n _ _)
+     have hlen : ((List.range r).drop seen.length).length ≤ r:=by
+       simp [List.length_drop,List.length_range]
+     simp only [Tr.hardAt]
+     omega
+ | join b n tl tr ihl ihr =>
+   intro k i s
+   cases s with
+   | tip =>
+     change blocks (play h (pure ([],[]) : CoreJob (List Node × List VT)).run).1 ≤ _
+     rw [coreJob_pure_blocks]
+     exact Nat.zero_le _
+   | join seen l r _ _ _ =>
+     rw [batchM,coreJob_bind_blocks,coreJob_bind_blocks,coreJob_bind_blocks,
+       coreJob_pure_blocks,Nat.add_zero]
+     let L:=eval h (batchM c tl (k - 1) (2 * i) l)
+     let R:=eval h (batchM c tr (k - 1) (2 * i + 1) r)
+     have hL:=ihl (k - 1) (2 * i) l
+     have hR:=ihr (k - 1) (2 * i + 1) r
+     have hadd:=addM_blocks_le h c hask k i
+       (dl b n L.1 R.1 ++ ((pairs b L.2 R.2).take n).map fun p=>(p.1.val,p.2.val)) seen
+     have hF : (dl b n L.1 R.1).length ≤ n:=by
+       unfold dl
+       exact List.length_take_le n _
+     have hC : ((pairs b L.2 R.2).take n).length ≤ n :=
+       List.length_take_le n _
+     simp only [List.length_append,List.length_map,Tr.hardAt] at hadd ⊢
+     change blocks (play h (batchM c tl (k - 1) (2 * i) l).run).1 +
+         (blocks (play h (batchM c tr (k - 1) (2 * i + 1) r).run).1 +
+          blocks (play h (addM c k i
+            (dl b n L.1 R.1 ++ ((pairs b L.2 R.2).take n).map fun p=>(p.1.val,p.2.val))
+            seen).run).1) ≤ _
+     omega
+theorem searchM_blocks_le_two_hard (h : World) (c : Ctx)
+  (hask : ∀ k i n x y,blocks (play h (c.ask k i n x y).run).1 ≤ 1)
+  (t : Tr) (k : Nat) :
+  blocks (play h (searchM c t k).run).1 ≤ 2 * t.hard:=by
+ cases t with
+ | tip r =>
+  rw [searchM,coreJob_pure_blocks]
+  exact Nat.zero_le _
+ | join b n tl tr =>
+  obtain ⟨_,_,hpot,_⟩:=fillM_inv_pot h b
+   (nextM c tl (k - 1) 0) (nextM c tr (k - 1) 1)
+   (StInv h c tl (k - 1) 0) (StInv h c tr (k - 1) 1)
+   (stPot tl) (stPot tr)
+   (nextM_clean_step h c tl (k - 1) 0)
+   (nextM_clean_step h c tr (k - 1) 1)
+   (nextM_inv_pot h c hask tl (k - 1) 0)
+   (nextM_inv_pot h c hask tr (k - 1) 1)
+   (tl.cap + tr.cap) ⟨St.init tl,St.init tr,[],[],[]⟩
+   (stInv_init h c tl (k - 1) 0) (stInv_init h c tr (k - 1) 1)
+  rw [stPot_init,stPot_init] at hpot
+  rw [searchM,coreJob_bind_blocks]
+  cases hres : eval h (fillM b (nextM c tl (k - 1) 0) (nextM c tr (k - 1) 1)
+    (tl.cap + tr.cap) ⟨St.init tl,St.init tr,[],[],[]⟩) with
+  | mk _ a =>
+   rw [hres] at hpot
+   dsimp only at hpot ⊢
+   cases a.q with
+   | cons p ps =>
+    rw [coreJob_pure_blocks,Nat.add_zero]
+    simp only [Tr.hard]
+    omega
+   | nil =>
+    rw [coreJob_bind_blocks,coreJob_bind_blocks,coreJob_pure_blocks,Nat.add_zero]
+    have hL:=batchM_blocks_le_hardAt h c hask tl (k - 1) 0 a.l
+    have hR:=batchM_blocks_le_hardAt h c hask tr (k - 1) 1 a.r
+    simp only [Tr.hard]
+    omega
+theorem topMatch_blocks_le_hard (rows : List Node) (g : World) :
+  blocks (play g (topMatch rows).run).1 ≤ 265300:=by
+ have h1:=searchM_blocks_le_two_hard g (treeCtx 3 0 rows)
+  (treeCtx_ask_blocks 3 0 rows g) (htShape 3) (ht 3)
+ have h2:=frozen_hard_shapes.2.2.2.1
+ unfold topMatch
+ omega
+def TopMgfSignCanonical (z₀ : World) : Prop :=
+ mgfLe zSignHi (topMatch []).run (allTables z₀ privTop)
+  (zSignHi ^ (a156RowBlocks 0 - 381615))
+def TopMgfKeyCanonical (z₀ : World) : Prop :=
+ mgfLe zKeyHi (topMatch []).run (allTables z₀ privTop)
+  (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615))
+theorem topMatch_mgf_of_canonical (sk : Secret) (msg : Message) {z₀ : World}
+    (hcanon : TopMgfSignCanonical z₀) :
+    ∀ rows xs,(∀ q,(flowQueryLayout1 sk msg).isTopQ q→ Balanced xs q)→
+      mgfLe zSignHi (topMatch rows).run xs (zSignHi ^ (a156RowBlocks 0 - 381615)):=by
+  intro rows xs hbal
+  apply mgfLe_of_balanced (privTop_balanced_of_isTopQ1 hbal)
+  intro g₀ _
+  unfold mgfLe mgfSum
+  rw [ratSum_rebind_eq (w:=fun g=>zSignHi ^ blocks (play g (topMatch rows).run).1)
+        (fun g h eq=>by
+          dsimp only
+          have hb : blocks (play h (topMatch rows).run).1=blocks (play g (topMatch rows).run).1 :=
+            topMatch_blocks_depends_only_on_privTop rows g h eq
+          rw [hb]) g₀ z₀,
+      allTables_length_eq privTop g₀ z₀]
+  change mgfSum zSignHi (topMatch rows).run (allTables z₀ privTop) ≤ _
+  rw [topMatch_mgfSum_eq_nil zSignHi z₀ rows]
+  exact hcanon
+theorem topMatch_mgf_key_of_canonical (sk : Secret) {z₀ : World}
+    (hcanon : TopMgfKeyCanonical z₀) :
+    ∀ rows xs,(∀ q,(flowQueryLayout1 sk 0).isTopQ q→ Balanced xs q)→
+      mgfLe zKeyHi (topMatch rows).run xs (zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615)):=by
+  intro rows xs hbal
+  apply mgfLe_of_balanced (privTop_balanced_of_isTopQ1 hbal)
+  intro g₀ _
+  unfold mgfLe mgfSum
+  rw [ratSum_rebind_eq (w:=fun g=>zKeyHi ^ blocks (play g (topMatch rows).run).1)
+        (fun g h eq=>by
+          dsimp only
+          have hb : blocks (play h (topMatch rows).run).1=blocks (play g (topMatch rows).run).1 :=
+            topMatch_blocks_depends_only_on_privTop rows g h eq
+          rw [hb]) g₀ z₀,
+      allTables_length_eq privTop g₀ z₀]
+  change mgfSum zKeyHi (topMatch rows).run (allTables z₀ privTop) ≤ _
+  rw [topMatch_mgfSum_eq_nil zKeyHi z₀ rows]
+  exact hcanon
+theorem frozenKeygenPremises1_of_canonical (sk : Secret) {z₀ : World}
+    (hcanon : TopMgfKeyCanonical z₀) : FrozenKeygenPremises1 sk :=
+  ⟨topMatch_mgf_key_of_canonical sk hcanon⟩
+end A156.TopSep
+end
+end
+section
+namespace A156.V1
+open A156.Flow A156.Frozen A156.Paid A156.Trace A156.Window
+attribute [local irreducible] topRows topMatch retained
+theorem free_result {α : Type} (y : α) (g : World) :
+    blocks (play g (Plan.done y)).1=0:=rfl
+theorem root_cost (h : World) (v : Matched) :
+  blocks (play h (.ask (rootKey (root (forget v))) fun z => .done (pkOf z))).1 ≤ 1 :=
+ Nat.le_refl 1
+theorem afterRows (p : Job (List Node)) (g : World)
+  (f : List Node→ Job (Option Pick))
+  (hc : ∀ rs,blocks (play g (f rs)).1 ≤ 265300)
+  (first : blocks (play g p).1=381615) :
+  blocks (play g (witnessRows p f)).1 ≤ 647327:=by
+ simp only [witnessRows,link_blocks,free_result,Nat.add_zero,first]
+ exact Nat.le_trans (Nat.add_le_add_left (hc _) 381615) (by decide)
+theorem retained_cost (k : Key) (h : World) : blocks (play h (retained k)).1 ≤ 647327:=by
+ unfold retained
+ exact afterRows (topRows k) h (fun rs=>(topMatch rs).run)
+  (fun rs=>TopSep.topMatch_blocks_le_hard rs h) (table_size k h).2
+theorem gen_price (p : Job Matched) (h : World) (b : blocks (play h p).1 ≤ 647327) :
+  blocks (play h (link p fun v => .ask (rootKey (root (forget v)))
+   fun z => .done (pkOf z))).1 ≤ 647328:=by
+ simp only [link_blocks]
+ exact Nat.add_le_add b (root_cost h _)
+theorem keygen_cost (sk : Secret) (h : World) :
+  blocks (play h (generate sk)).1 ≤ 647328 :=
+ gen_price (retained (seedOf sk)) h (retained_cost (seedOf sk) h)
+end A156.V1
+end
+

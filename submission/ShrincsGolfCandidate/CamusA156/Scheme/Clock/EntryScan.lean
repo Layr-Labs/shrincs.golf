@@ -60,7 +60,7 @@ def inv : Tag→ MachineState→ Nat→ Prop
           s.getReg .x27=word 0x18
  | .t6set,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -138,7 +138,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [act.2 .x27,if_neg (by decide)]; exact hu.2.2
    · rw [act.2 .x31,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
 end LayerConst
-theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2740)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
    (hl : 0x2730 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x3364) :

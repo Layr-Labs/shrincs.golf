@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by zachfeemster-create from Layr-Labs/shrincs.golf 890e9092. Four 16-bit records per word, radix-9 roots, counted metadata loops.
 import ShrincsGolf
 import ShrincsGolfCandidate.CamusA156.Clip.Refund.TallyFast
 import ShrincsGolfCandidate.CamusA156.Signer.CloseSize
@@ -40,12 +41,12 @@ theorem layout_offsets : submission.layout =
   { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 private theorem sum_bytes {k s v : Riscv.Image}
-    (a : k.byteSize = 7616) (b : s.byteSize = 961200) (c : v.byteSize = 284120) :
-    k.byteSize + s.byteSize + v.byteSize = 1252936 := by rw [a, b, c]
+    (a : k.byteSize = 7616) (b : s.byteSize = 916576) (c : v.byteSize = 284120) :
+    k.byteSize + s.byteSize + v.byteSize = 1208312 := by rw [a, b, c]
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 1252936 :=
+    (submission.image .verify).byteSize = 1208312 :=
   @sum_bytes (submission.image .keygen) (submission.image .sign) (submission.image .verify)
     ((congrArg Riscv.Image.byteSize (show submission.image .keygen = keygenImage from rfl)).trans keygenImage_bytes)
     ((congrArg Riscv.Image.byteSize (show submission.image .sign = image from rfl)).trans A156.Sign.Close.signer_bytes)

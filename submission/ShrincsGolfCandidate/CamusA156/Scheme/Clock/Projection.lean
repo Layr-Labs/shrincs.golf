@@ -47,15 +47,15 @@ theorem reciprocal (x : Word) {m C a b d : Nat} (pm : 0 < m) (pc : C < 2^64)
     _ ≤ x.toNat * 2^b:=Nat.mul_le_mul_right _ (Nat.div_mul_le_self _ _)
     _ < 2^64 * 2^b:=Nat.mul_lt_mul_of_pos_right x.isLt (Nat.pow_pos (by decide))
     _=2^(64+b):=(Nat.pow_add ..).symm
-def magic : Word:=0x2e8ba2e8ba2e8ba3
-def q156 (x : Word):=rv64_mulhu (x >>> (2:Nat)) magic >>> (3:Nat)
-def rem156 (x : Word):=x - q156 x * 176
-theorem quotient (x : Word) : (q156 x).toNat=x.toNat / 176 :=
- reciprocal (m:=44) (C:=0x2e8ba2e8ba2e8ba3) (a:=2) (b:=3) (d:=4) x
+def magic : Word:=0xc6980c6980c6980d
+def q156 (x : Word):=rv64_mulhu (x >>> (0:Nat)) magic >>> (7:Nat)
+def rem156 (x : Word):=x - q156 x * 165
+theorem quotient (x : Word) : (q156 x).toNat=x.toNat / 165 :=
+ reciprocal (m:=165) (C:=0xc6980c6980c6980d) (a:=0) (b:=7) (d:=97) x
   (by decide) (by decide) (by decide) (by decide)
-theorem remainder (x : Word) : (rem156 x).toNat=x.toNat % 176:=by
+theorem remainder (x : Word) : (rem156 x).toNat=x.toNat % 165:=by
  have hh:=x.isLt
- rw [rem156,BitVec.toNat_sub,BitVec.toNat_mul,quotient,show (176 : Word).toNat=176 by rfl]
+ rw [rem156,BitVec.toNat_sub,BitVec.toNat_mul,quotient,show (165 : Word).toNat=165 by rfl]
  omega
 end A156.KG.Chain
 end
@@ -63,8 +63,8 @@ section
 namespace A156.KG.Chain
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Flow A156.Sampling
 def remWord (x : Word) :=
- (wordResult .sub (x.truncate 32) ((q156 x * 176).truncate 32)).signExtend 64
-theorem sign_small (y : Word) (h : y.toNat < 176) :
+ (wordResult .sub (x.truncate 32) ((q156 x * 165).truncate 32)).signExtend 64
+theorem sign_small (y : Word) (h : y.toNat < 165) :
   (y.setWidth 32).signExtend 64=y:=by
  apply BitVec.eq_of_toNat_eq
  rw [BitVec.toNat_signExtend,BitVec.msb_eq_decide,BitVec.toNat_setWidth,BitVec.toNat_setWidth,
@@ -85,22 +85,22 @@ def hi121 (y z : Word) :=
 def hi120 (y z : Word) :=
  ((y <<< (8:Nat)) >>> (8:Nat)) ||| (remWord z <<< (56:Nat))
 theorem mid121 (y z : Word) : (hi121 y z).toNat =
-  y.toNat%2^57 + z.toNat%176%2^7 * 2^57:=by
+  y.toNat%2^57 + z.toNat%165%2^7 * 2^57:=by
  have low : ((y <<< (7:Nat)) >>> (7:Nat)).toNat=y.toNat % 2^57:=by
   rw [BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,Nat.shiftRight_eq_div_pow,Nat.shiftLeft_eq]
   omega
- have high : (rem156 z <<< (57:Nat)).toNat=(z.toNat%176%2^7) <<< (57:Nat):=by
+ have high : (rem156 z <<< (57:Nat)).toNat=(z.toNat%165%2^7) <<< (57:Nat):=by
   rw [BitVec.toNat_shiftLeft,remainder,Nat.shiftLeft_eq,Nat.shiftLeft_eq]
   omega
  rw [hi121,BitVec.toNat_or,low,high,Nat.or_comm,
   ← Nat.shiftLeft_add_eq_or_of_lt (Nat.mod_lt _ (by decide : 0<2^57)),
   Nat.shiftLeft_eq,Nat.add_comm]
 theorem mid120 (y z : Word) : (hi120 y z).toNat =
-  y.toNat%2^56 + z.toNat%176 * 2^56:=by
+  y.toNat%2^56 + z.toNat%165 * 2^56:=by
  have low : ((y <<< (8:Nat)) >>> (8:Nat)).toNat=y.toNat % 2^56:=by
   rw [BitVec.toNat_ushiftRight,BitVec.toNat_shiftLeft,Nat.shiftRight_eq_div_pow,Nat.shiftLeft_eq]
   omega
- have high : (rem156 z <<< (56:Nat)).toNat=(z.toNat%176) <<< (56:Nat):=by
+ have high : (rem156 z <<< (56:Nat)).toNat=(z.toNat%165) <<< (56:Nat):=by
   rw [BitVec.toNat_shiftLeft,remainder,Nat.shiftLeft_eq]
   omega
  rw [hi120,rem_word,BitVec.toNat_or,low,high,Nat.or_comm,
@@ -120,12 +120,12 @@ theorem two_limbs (v p q : Nat) (hq : q ∣ p) :
  rw [Nat.mod_mul_right_div_self,Nat.mod_mod_of_dvd _ (Nat.dvd_mul_right p q)] at h
  rw [Nat.mod_mod_of_dvd _ hq]
  exact h
-theorem hi_sum (a b c : Nat) (hc : c<176) (ab : a + 2^64*b < 2^121) :
+theorem hi_sum (a b c : Nat) (hc : c<165) (ab : a + 2^64*b < 2^121) :
   a + 2^64*(b+c%2^7*2^57) + 2^128*(c/2^7)=(a+2^64*b+c*2^121)%2^129:=by
  rw [Nat.mod_eq_of_lt (by omega : a+2^64*b+c*2^121 < 2^129)]
  have h:=Nat.mod_add_div c (2^7)
  omega
-theorem lo_sum (a b c : Nat) (hc : c<176) (ab : a + 2^64*b < 2^120) :
+theorem lo_sum (a b c : Nat) (hc : c<165) (ab : a + 2^64*b < 2^120) :
   a + 2^64*(b+c*2^56) + 2^128*0=(a+2^64*b+c*2^120)%2^129:=by
  rw [Nat.mod_eq_of_lt (by omega : a+2^64*b+c*2^120 < 2^129)]
  omega

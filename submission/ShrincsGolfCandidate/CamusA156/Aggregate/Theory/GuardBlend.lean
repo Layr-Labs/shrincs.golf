@@ -228,7 +228,7 @@ open AggregateFlow (unit Billed invoiceQ)
 
 noncomputable def Agree (d : Price) (v : Vector) := ∀ k, Pays (d k) (v k)
 
-noncomputable def tilted (n a : Nat) := ceil (Nat.mul (Nat.pow 200 n) a) (Nat.pow 197 n)
+noncomputable def tilted (n a : Nat) := ceil (Nat.mul (Nat.pow 48 n) a) (Nat.pow 47 n)
 
 theorem tilt_pay {x : Rat} {a : Nat} (h : Pays x a) (n : Nat) :
     Pays (invTilt n*x) (tilted n a) :=
@@ -1337,7 +1337,7 @@ noncomputable def Point.c (v : Point) (u : Owner) := discountedOutside .strong u
 noncomputable def Point.aN (v : Point) (u : Owner) := weightN ⟨v.tick,v.plain⟩ .strong u
 
 noncomputable def Point.cN (v : Point) (u : Owner) :=
-  liftQ (Nat.mul (Nat.mul C (AggregateMoment.divisor .strong)) (Nat.pow 200 79))
+  liftQ (Nat.mul (Nat.mul C (AggregateMoment.divisor .strong)) (Nat.pow 48 79))
     (Nat.mul (v.tilted u) (startWeight u))
 
 theorem Point.a_ok (v : Point) (u : Owner) : Pays (v.a u) (v.aN u) :=

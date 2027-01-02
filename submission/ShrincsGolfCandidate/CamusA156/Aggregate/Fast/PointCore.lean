@@ -1059,12 +1059,12 @@ theorem pow100_eq (d : Nat) : pow100 d = Nat.pow 100 d := by
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 => decide +kernel
   | d + 7 => rfl
 
-theorem pow200_eq (d : Nat) : pow200 d = Nat.pow 200 d := by
+theorem pow200_eq (d : Nat) : pow200 d = Nat.pow 48 d := by
   match d with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 => decide +kernel
   | d + 7 => rfl
 
-theorem pow197_eq (d : Nat) : pow197 d = Nat.pow 197 d := by
+theorem pow197_eq (d : Nat) : pow197 d = Nat.pow 47 d := by
   match d with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 => decide +kernel
   | d + 7 => rfl
@@ -1078,18 +1078,18 @@ theorem fastTilted_eq (n a : Nat) : fastTilted n a = tilted n a := by
     unfold ShrincsGolfCandidate.M_2daee235e8c9e93f.AggregateCoins.ceil
     change a = (1 * a + 1 - 1) / 1; simp
   · rw [if_neg h0]
-    have hpos : 1 ≤ Nat.pow 197 n := Nat.pow_pos (by decide)
+    have hpos : 1 ≤ Nat.pow 47 n := Nat.pow_pos (by decide)
     rw [ceil_eq_div _ _ hpos]
 
 theorem fastTilted_le (n a : Nat) : fastTilted n a ≤ 2 ^ n * a := by
   rw [fastTilted_eq]; unfold tilted
-  have hpos : 1 ≤ Nat.pow 197 n := Nat.pow_pos (by decide)
+  have hpos : 1 ≤ Nat.pow 47 n := Nat.pow_pos (by decide)
   rw [ceil_eq_div _ _ hpos]
   apply div_le_of_mul_ge hpos
-  have h200 : 200 ^ n ≤ 2 ^ n * 197 ^ n := by
+  have h200 : 48 ^ n ≤ 2 ^ n * 47 ^ n := by
     rw [← Nat.mul_pow]; exact Nat.pow_le_pow_left (by decide) n
-  have h1 : 200 ^ n * a ≤ (2 ^ n * 197 ^ n) * a := Nat.mul_le_mul_right a h200
-  have h2 : (2 ^ n * 197 ^ n) * a = 197 ^ n * (2 ^ n * a) := by ac_rfl
+  have h1 : 48 ^ n * a ≤ (2 ^ n * 47 ^ n) * a := Nat.mul_le_mul_right a h200
+  have h2 : (2 ^ n * 47 ^ n) * a = 47 ^ n * (2 ^ n * a) := by ac_rfl
   exact h2 ▸ h1
 
 -- =========================================================================

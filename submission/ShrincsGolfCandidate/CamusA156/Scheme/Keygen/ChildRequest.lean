@@ -1214,7 +1214,7 @@ theorem values (reply : AnswerAt s b ans) (sp : s.getReg .x2=word b) :
  have low : (compute tip s).getReg .x12=s.getMem (s.getReg .x2+word 16):=by cases tip <;> rfl
  have high : (compute tip s).getReg (hiReg tip) =
    Leaf.upper (s.getMem (s.getReg .x2+word 24)) (s.getMem (s.getReg .x2+word 32))
-    (s.getMem 16777136#64) 176:=by cases tip <;> rfl
+    (s.getMem 16777136#64) 165:=by cases tip <;> rfl
  have magic_ok:=reply.key
  unfold HasReciprocal at magic_ok
  rw [sp] at low high

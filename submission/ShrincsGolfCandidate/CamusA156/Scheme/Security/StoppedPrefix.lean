@@ -687,11 +687,11 @@ theorem loggedGame_accepted_forgery_witness (sk : Secret) (h : World) (A : Key�
      ¬ LogContains run.2.signLog m_star sig_star ∧
      (play h (verify concreteVerifier pk m_star sig_star)).2=true ∧
      ((play h (verify concreteVerifier pk m_star sig_star)).1.length=2247 ∧
-      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2248) ∧
+      blocks (play h (verify concreteVerifier pk m_star sig_star)).1=2247) ∧
      (∀ q ∈ (play h (verify concreteVerifier pk m_star sig_star)).1.map Prod.fst,
        q ∈ run.1.map Prod.fst) ∧
      ∃ (v : Codec.CodecValue) (a b c d final : Pair),
-       (Codec.emit sig_star).length=2741 ∧
+       (Codec.emit sig_star).length=2740 ∧
        Codec.decode sig_star=some v ∧
        Codec.encode v=sig_star ∧
        Codec.decodeBytes (Codec.emit sig_star)=some v ∧

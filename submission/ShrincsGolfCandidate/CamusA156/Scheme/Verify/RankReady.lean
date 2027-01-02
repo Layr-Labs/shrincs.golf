@@ -23,15 +23,15 @@ def value (q : Payload) (i : Nat) :=
 def pack (w : Word) (q : Payload) (start : Nat) : Nat→ Word
  | 0=>w
  | k+1=>StoreKind.b.merge (pack w q start k) k (value q (start+k))
-def cell (k : Nat):=word (0xfbc368 + 8*k)
+def cell (k : Nat):=word (0xfeb5c8 + 8*k)
 def packed (s : MachineState) (q : Payload) (k : Nat) :=
  (before14 s q).getMem (cell k)=pack (s.getMem (cell k)) q (8*k) (min 8 (46-8*k))
 variable (s : MachineState) (q : Payload)
 theorem stored (k : Nat) (hk : k<6) : packed s q k:=by
  have cases : k=0∨k=1∨k=2∨k=3∨k=4∨k=5:=by omega
  rcases cases with rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
-theorem kept_index : (before14 s q).getMem (word 0xfbc320) =
-  StoreKind.w.merge (s.getMem (word 0xfbc320)) 4 ((before0 s q).getReg .x15):=rfl
+theorem kept_index : (before14 s q).getMem (word 0xfeb580) =
+  StoreKind.w.merge (s.getMem (word 0xfeb580)) 4 ((before0 s q).getReg .x15):=rfl
 theorem kept_u : (before14 s q).getReg .x10=value q 44:=rfl
 theorem kept_v : (before14 s q).getReg .x15=value q 45:=rfl
 end A156.VerifyWalk.Ranks
@@ -119,23 +119,23 @@ theorem high_cell (w : Word) (q : Payload) (k : Nat) (hk : k ≤ 6) :
   exact ih (by omega)
 variable (s : MachineState) (q : Payload)
 theorem owner_same : A156.VerifyWalk.Terminal.mapped (before14 s q)=A156.VerifyWalk.Terminal.mapped s:=by
- change (extractWord32 ((before14 s q).getMem (word 0xfbc320)) 0).zeroExtend 64 =
-  (extractWord32 (s.getMem (word 0xfbc320)) 0).zeroExtend 64
+ change (extractWord32 ((before14 s q).getMem (word 0xfeb580)) 0).zeroExtend 64 =
+  (extractWord32 (s.getMem (word 0xfeb580)) 0).zeroExtend 64
  rw [kept_index,StoreKind.merge,extractWord32_replaceWord32_ne _ _ _ (by decide) (by decide) (by decide)]
-theorem site_same : (before14 s q).getHalfword (word 0xfbc396)=s.getHalfword (word 0xfbc396):=by
+theorem site_same : (before14 s q).getHalfword (word 0xfeb5f6)=s.getHalfword (word 0xfeb5f6):=by
  change extractHalfword ((before14 s q).getMem (cell 5)) 3=extractHalfword (s.getMem (cell 5)) 3
  have hs:=stored s q 5 (by decide)
  unfold packed at hs
  rw [hs]
  exact high_cell _ _ 6 (by decide)
 theorem written (i : Nat) (hi : i<46) :
-  (before14 s q).getByte (word (0xfbc368+i))=(value q i).truncate 8:=by
- have n : (word (0xfbc368+i)).toNat=0xfbc368+i:=word_num (by omega)
- have adr : alignToDword (word (0xfbc368+i))=cell (i/8):=by
+  (before14 s q).getByte (word (0xfeb5c8+i))=(value q i).truncate 8:=by
+ have n : (word (0xfeb5c8+i)).toNat=0xfeb5c8+i:=word_num (by omega)
+ have adr : alignToDword (word (0xfeb5c8+i))=cell (i/8):=by
   apply BitVec.eq_of_toNat_eq
   unfold cell
   rw [alignToDword_toNat,n,word_num (by omega)];omega
- have off : byteOffset (word (0xfbc368+i))=i%8:=by rw [byteOffset_eq,n];omega
+ have off : byteOffset (word (0xfeb5c8+i))=i%8:=by rw [byteOffset_eq,n];omega
  have hs:=stored s q (i/8) (by omega)
  unfold packed at hs
  rw [MachineState.getByte,adr,off,hs,unpack _ _ _ _ _ (by omega) (by omega),Nat.div_add_mod]

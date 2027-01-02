@@ -23,10 +23,10 @@ def pos (d : Draw):=positionWord d.pos
 def opening (v : Codec.CodecValue):=chainNode v ⟨44,by decide⟩
 def askA (d : Draw) (i : Nat) (x : Node):=termChainQ (pos d) (here d) 1 i x
 def marker (d : Draw):=word (here d * 2^16)
-def digit2 (s : MachineState):=(s.getByte (word 0xfbc395)).zeroExtend 64
-def mapped (s : MachineState):=(s.getWord32 (word 0xfbc320)).zeroExtend 64
+def digit2 (s : MachineState):=(s.getByte (word 0xfeb5f5)).zeroExtend 64
+def mapped (s : MachineState):=(s.getWord32 (word 0xfeb580)).zeroExtend 64
 def Writing (s t : MachineState) :=
- ∀ a : Word,a ≠ word 0xfbc2f0→ (a.toNat < 0xfbd350∨0xfbd438 ≤ a.toNat)→
+ ∀ a : Word,a ≠ word 0xfeb550→ (a.toNat < 0xfec5b0∨0xfec698 ≤ a.toNat)→
   t.getMem a=s.getMem a
 structure Triple (s : MachineState) (x : Node) : Prop where
  lo : s.getReg .x17 = x.extractLsb' 0 64
@@ -41,14 +41,14 @@ structure Source (s : MachineState) (d : Draw) (x : Node) : Prop where
  stride : s.getReg .x23=8589934592#64
  mask : s.getReg .x28=4294967295#64
  digit : digit2 s=word (termDigit2 d)
- magic : s.getMem (word 0xfbd6c0)=A156.KG.Chain.magic
- matchWord : s.getMem (word 0xfbc3e8)=word (offsetU d.pos)
- field : s.getMem (word 0xfbc340)=word (pos d)
+ magic : s.getMem (word 0xfec920)=A156.KG.Chain.magic
+ matchWord : s.getMem (word 0xfeb648)=word (offsetU d.pos)
+ field : s.getMem (word 0xfeb5a0)=word (pos d)
  owner : mapped s=word d.owner.val
  finalSite : (s.getHalfword (siteAddr 38)).toNat=here d
- lo : s.getMem (word 0xfbc880) = x.extractLsb' 0 64
- mid : s.getMem (word 0xfbc888) = x.extractLsb' 64 64
- hi : s.getMem (word 0xfbc890)=highNode x
+ lo : s.getMem (word 0xfebae0) = x.extractLsb' 0 64
+ mid : s.getMem (word 0xfebae8) = x.extractLsb' 64 64
+ hi : s.getMem (word 0xfebaf0)=highNode x
 structure Stable (s : MachineState) (d : Draw) : Prop where
  fix : Fixed s
  five : s.getReg .x7=14#64
@@ -60,13 +60,13 @@ structure Stable (s : MachineState) (d : Draw) : Prop where
  mask : s.getReg .x28=4294967295#64
  owner : s.getReg .x30=word d.owner.val
  digit : digit2 s=word (termDigit2 d)
- magic : s.getMem (word 0xfbd6c0)=A156.KG.Chain.magic
- spill : s.getMem (word 0xfbc2f0)=word (pos d)
- tree : s.getMem (word 0xfbd400)=word (pos d)
- tail4 : s.getMem (word 0xfbd418)=0
- tail5 : s.getMem (word 0xfbd420)=0
- tail6 : s.getMem (word 0xfbd428)=0
- tail7 : s.getMem (word 0xfbd430)=0
+ magic : s.getMem (word 0xfec920)=A156.KG.Chain.magic
+ spill : s.getMem (word 0xfeb550)=word (pos d)
+ tree : s.getMem (word 0xfec660)=word (pos d)
+ tail4 : s.getMem (word 0xfec678)=0
+ tail5 : s.getMem (word 0xfec680)=0
+ tail6 : s.getMem (word 0xfec688)=0
+ tail7 : s.getMem (word 0xfec690)=0
 structure Live (s : MachineState) (d : Draw) (i : Nat) (x : Node) : Prop where
  pc : s.pc=0x1c48
  common : Stable s d
@@ -106,10 +106,10 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-def ptrInit:=fixedReg digestInit .x13 0xfbd360
+def ptrInit:=fixedReg digestInit .x13 0xfec5c0
 structure Pointers (s : MachineState) : Prop where
- sp : s.getReg .x2=word 0xfbc250
- ptr : s.getReg .x13=word 0xfbd360
+ sp : s.getReg .x2=word 0xfeb4b0
+ ptr : s.getReg .x13=word 0xfec5c0
 variable {s : MachineState}
 theorem ptr_initial (f : Pointers s) {pc : Word} (hp : s.pc=pc) :
     ptrInit.toState s pc=s:=by
@@ -136,7 +136,7 @@ open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 open A156.Trace
 def Safe (s t : MachineState) :=
- ∀ a : Word,(a.toNat < 0xfbd350∨0xfbd438 ≤ a.toNat)→ t.getMem a=s.getMem a
+ ∀ a : Word,(a.toNat < 0xfec5b0∨0xfec698 ≤ a.toNat)→ t.getMem a=s.getMem a
 variable {s t u : MachineState}
 theorem Safe.trans (h : Safe s t) (k : Safe t u) : Safe s u :=
  fun a out=>(k a out).trans (h a out)
@@ -240,12 +240,12 @@ open A156.Trace
 variable {s : MachineState}
 shrincs_block readLoCode:=pathRun {} verifyImage 0x3430 25 0x33d0 digestInit
 def readLo (s : MachineState):=readLoCode.res.toState s
-theorem readLo_steps (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfbc250) :
+theorem readLo_steps (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfeb4b0) :
   Steps verifyImage s 24 24 (readLo s) :=
  stack_path readLoCode pc sp (by change Oblig.all s [];trivial)
 shrincs_block readHiCode:=pathRun {} verifyImage 0x1070 33 0x3438 digestInit
 def readHi (s : MachineState):=readHiCode.res.toState s
-theorem readHi_steps (pc : s.pc=0x3438) (sp : s.getReg .x2=word 0xfbc250) :
+theorem readHi_steps (pc : s.pc=0x3438) (sp : s.getReg .x2=word 0xfeb4b0) :
   Steps verifyImage s 32 32 (readHi s) :=
  stack_path readHiCode pc sp (by change Oblig.all s [];trivial)
 end A156.VerifyWalk.HTCaller
@@ -266,7 +266,7 @@ theorem join_bytes (x : Word) : joinBytes x=x:=by
   BitVec.getLsbD_setWidth,Data.extractByte_getLsbD]
  interval_cases i <;> simp
 theorem packed_writes (s : MachineState) (k : Nat) (hk : k < 4) :
-  (digestState s).getMem (word (0xfbc428+8*k))=s.getMem (word (48+8*k)):=by
+  (digestState s).getMem (word (0xfeb688+8*k))=s.getMem (word (48+8*k)):=by
  rw [← join_bytes (s.getMem (word (48+8*k)))]
  interval_cases k <;> rfl
 end A156.VerifyWalk
@@ -302,8 +302,8 @@ theorem test_key (x y : Word) : testKey x y=if x=y then 0 else 41:=by
  rw [testKey,BinOp.eval,if_congr e rfl rfl]
  split <;> rfl
 theorem hi_key (s : MachineState) :
-  (readHi s).getReg .x10=if s.getMem (word 0xfbc3f8)=s.getMem 40#64 then 0 else 41:=by
- change testKey (s.getMem (word 0xfbc3f8)) (reverseJoin (s.getMem 40#64))=_
+  (readHi s).getReg .x10=if s.getMem (word 0xfeb658)=s.getMem 40#64 then 0 else 41:=by
+ change testKey (s.getMem (word 0xfeb658)) (reverseJoin (s.getMem 40#64))=_
  rw [reverseJoin_eq,test_key]
 end A156.VerifyWalk.HTCaller
 end
@@ -397,17 +397,17 @@ def compareSteps (a : BitVec 256) (pk : PublicKey) :=
  if a.extractLsb' 0 64 = pk.extractLsb' 0 64 then 57 else 26
 def status (a : BitVec 256) (pk : PublicKey) : Word :=
  if pkOf a=pk then 0 else 41
-theorem compare_key (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfbc250)
+theorem compare_key (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfeb4b0)
    (key : Data.Stored s 32 pk)
-   (lo : s.getMem (word 0xfbc3f0) = a.extractLsb' 0 64)
-   (hi : s.getMem (word 0xfbc3f8) = a.extractLsb' 64 64) :
+   (lo : s.getMem (word 0xfeb650) = a.extractLsb' 0 64)
+   (hi : s.getMem (word 0xfeb658) = a.extractLsb' 64 64) :
    ∃ t,Steps verifyImage s (compareSteps a pk) (compareSteps a pk) t ∧
-     t.pc=0x1070∧t.getReg .x2=word 0xfbc250∧t.getReg .x10=status a pk:=by
+     t.pc=0x1070∧t.getReg .x2=word 0xfeb4b0∧t.getReg .x10=status a pk:=by
  have e0 : s.getMem 32#64 = pk.extractLsb' 0 64 := (key 0 (by decide)).trans (Data.raw_eq pk 0)
  have e1 : s.getMem 40#64 = pk.extractLsb' 64 64 := (key 1 (by decide)).trans (Data.raw_eq pk 1)
  have br := branch3430 (s:=readLo s) rfl (c:=a.extractLsb' 0 64 = pk.extractLsb' 0 64) (by
    rw [lo_key,e0]
-   change s.getMem (word 0xfbc3f0)=_ ↔ _
+   change s.getMem (word 0xfeb650)=_ ↔ _
    rw [lo])
  have path:=(readLo_steps pc sp).trans br
  unfold compareSteps status
@@ -417,7 +417,7 @@ theorem compare_key (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfbc250)
    rw [if_pos ok]
    refine ⟨_,path.trans (readHi_steps rfl rfl),rfl,rfl,?_⟩
    rw [hi_key]
-   change (if s.getMem (word 0xfbc3f8)=s.getMem 40#64 then 0 else 41)=_
+   change (if s.getMem (word 0xfeb658)=s.getMem 40#64 then 0 else 41)=_
    simp only [hi,e1,ok,true_and]
  · rw [if_neg ok] at path
    rw [if_neg ok,if_neg (fun h=>ok h.1)]
@@ -517,8 +517,8 @@ theorem move_steps {s : MachineState} (pc : s.pc=0x1cc0) (f : Pointers s) :
   Steps verifyImage s 21 21 (carried s) :=
  ptr_steps handoff pc f (by change Oblig.all s []; trivial)
 def Writes (s t : MachineState) := ∀ a : Word,
- a ≠ word 0xfbc2c8→ a ≠ word 0xfbc2d0→ a ≠ word 0xfbc2f0→
- (a.toNat < 0xfbd350∨0xfbd438 ≤ a.toNat)→ t.getMem a=s.getMem a
+ a ≠ word 0xfeb528→ a ≠ word 0xfeb530→ a ≠ word 0xfeb550→
+ (a.toNat < 0xfec5b0∨0xfec698 ≤ a.toNat)→ t.getMem a=s.getMem a
 theorem move_writes (s : MachineState) : Writes s (carried s):=by
  intro a w1 w2 _ _
  apply memEval_frame

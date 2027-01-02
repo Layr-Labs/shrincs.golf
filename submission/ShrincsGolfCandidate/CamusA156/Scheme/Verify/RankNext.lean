@@ -20,7 +20,7 @@ def row8 (s : MachineState) (q : Payload) :=
 def chk8 (s : MachineState) (q : Payload) :=
  Check (before8 s q) .hu .x15 (q 8)
 theorem span8_steps (s : MachineState) (hp : s.pc=0x19c8)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 15 18 (span8 s) :=
+  (sp : s.getReg .x2=word 0xfeb4b0) : Steps verifyImage s 15 18 (span8 s) :=
  stack_path move8 hp sp (by change Oblig.all s [];trivial)
 theorem preserved8 (s : MachineState) : Marked s (span8 s):=by
  intro a avoid outside
@@ -45,7 +45,7 @@ def row9 (s : MachineState) (q : Payload) :=
 def chk9 (s : MachineState) (q : Payload) :=
  Check (before9 s q) .hu .x17 (q 9)
 theorem span9_steps (s : MachineState) (hp : s.pc=0x1a08)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 33 51 (span9 s) :=
+  (sp : s.getReg .x2=word 0xfeb4b0) : Steps verifyImage s 33 51 (span9 s) :=
  stack_path move9 hp sp (by change Oblig.all s [];trivial)
 theorem preserved9 (s : MachineState) : Marked s (span9 s):=by
  intro a avoid outside
@@ -71,7 +71,7 @@ def row10 (s : MachineState) (q : Payload) :=
 def chk10 (s : MachineState) (q : Payload) :=
  Check (before10 s q) .hu .x11 (q 10)
 theorem span10_steps (s : MachineState) (hp : s.pc=0x1a90)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 15 21 (span10 s) :=
+  (sp : s.getReg .x2=word 0xfeb4b0) : Steps verifyImage s 15 21 (span10 s) :=
  stack_path move10 hp sp (by change Oblig.all s [];trivial)
 theorem preserved10 (s : MachineState) : Marked s (span10 s):=by
  intro a avoid outside
@@ -97,7 +97,7 @@ def row11 (s : MachineState) (q : Payload) :=
 def chk11 (s : MachineState) (q : Payload) :=
  Check (before11 s q) .hu .x10 (q 11)
 theorem span11_steps (s : MachineState) (hp : s.pc=0x1ad0)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 22 31 (span11 s) :=
+  (sp : s.getReg .x2=word 0xfeb4b0) : Steps verifyImage s 22 31 (span11 s) :=
  stack_path move11 hp sp (by change Oblig.all s [];trivial)
 theorem preserved11 (s : MachineState) : Marked s (span11 s):=by
  intro a avoid outside

@@ -840,7 +840,7 @@ variable {s t u : MachineState} {k j d i b : Nat}
 variable {x y : Frozen.VT} {X Y : List Frozen.VT}
 variable {a : MachineState} {p : Params} {o m n : Nat} {v w : Word}
 open A156.Frozen hiding small
-def allowed:=68599871620
+def allowed:=68597871620
 def rowCap (X Y : List VT):=14 + X.length*(18+13*Y.length)
 def finalPair (X Y : List VT):=(pairs 19 X Y).head?
 def TwoCalls (h : Hash) (s : MachineState) (fee : Nat) (L R : Paid.Log) (X Y : List VT) :=

@@ -140,22 +140,30 @@ open A156.Images ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.KeyExit
 open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 attribute [local irreducible] keygenImage scanImage
-theorem n_fees (j : Nat) : 4+due (nAt j) 42 0=if j<15 then 1600 else 2477:=by
+theorem n_fees (j : Nat) : 4+due (nAt j) 42 0=if j<15 then 1600 else 2939:=by
  by_cases hj : j<15
  · have e : nAt j = nAt 0 := by funext i;simp only [nAt,prepN,if_pos hj,if_pos (by decide : 0<15)]
    rw [e,if_pos hj]
    decide +kernel
- · have e : nAt j = nAt 15 := by funext i;simp only [nAt,prepN,if_neg hj,if_neg (by decide : ¬15<15)]
-   rw [e,if_neg hj]
-   decide +kernel
-theorem c_fees (j : Nat) : 4+due (cAt j) 42 0=if j<15 then 7270 else 8384:=by
+ · by_cases mid : j<19
+   · have e : nAt j = nAt 15 := by funext i;simp only [thirdN,pick,if_pos mid,if_pos (by decide : 15<19),nAt,prepN,if_neg hj,if_neg (by decide : ¬15<15)]
+     rw [e,if_neg hj]
+     decide +kernel
+   · have e : nAt j = nAt 19 := by funext i;simp only [thirdN,pick,if_neg mid,if_neg (by decide : ¬19<19),nAt,prepN,if_neg hj,if_neg (by decide : ¬19<15)]
+     rw [e,if_neg hj]
+     decide +kernel
+theorem c_fees (j : Nat) : 4+due (cAt j) 42 0=if j<15 then 7270 else 8846:=by
  by_cases hj : j<15
  · have e : cAt j = cAt 0 := by funext i;simp only [cAt,prepC,if_pos hj,if_pos (by decide : 0<15)]
    rw [e,if_pos hj]
    decide +kernel
- · have e : cAt j = cAt 15 := by funext i;simp only [cAt,prepC,if_neg hj,if_neg (by decide : ¬15<15)]
-   rw [e,if_neg hj]
-   decide +kernel
+ · by_cases mid : j<19
+   · have e : cAt j = cAt 15 := by funext i;simp only [thirdC,pick,if_pos mid,if_pos (by decide : 15<19),cAt,prepC,if_neg hj,if_neg (by decide : ¬15<15)]
+     rw [e,if_neg hj]
+     decide +kernel
+   · have e : cAt j = cAt 19 := by funext i;simp only [thirdC,pick,if_neg mid,if_neg (by decide : ¬19<19),cAt,prepC,if_neg hj,if_neg (by decide : ¬19<15)]
+     rw [e,if_neg hj]
+     decide +kernel
 end A156.KG.Chain
 end
 section
@@ -166,7 +174,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.KeyExit
 open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 attribute [local irreducible] keygenImage scanImage
 def job (v lf j : Nat) (xs : List Node) :=
- if j<15 then ordinary v lf j else absorb v lf xs j
+ if j<15 then ordinary v lf j else Flow.chain (choose lf j xs) 42 0 (Flow.start v lf j)
 theorem choose_eq (v lf j : Nat) (xs : List Node) :
    Flow.chain (choose lf j xs) 42 0 (Flow.start v lf j)=job v lf j xs:=by
  unfold job
@@ -177,18 +185,60 @@ theorem choose_eq (v lf j : Nat) (xs : List Node) :
      rfl
    rw [eq,if_pos hj]
    rfl
- · have eq : choose lf j xs=fun i x =>
-       circuit 1 3 0 lf j i [x,xs.getD (pick i) 0,xs.getD (pick i+1) 0]:=by
-     funext i x
-     rw [choose,if_neg hj]
-     rfl
-   rw [eq,if_neg hj]
+ · rw [if_neg hj]
+theorem next_ordinary (xs : List Node) (len : xs.length=15) (k : Nat) :
+    nextRow xs k=xs.getD (k+1) 0:=by
+ unfold nextRow
+ split
+ · subst k
+   rw [List.getD_eq_getElem?_getD,List.getElem?_eq_none (by omega)]
    rfl
+ · rfl
+theorem job_middle (v lf j : Nat) (xs : List Node) (len : xs.length=15)
+    (hj : 15 ≤ j) (mid : j<19) : job v lf j xs=absorb v lf xs j:=by
+ have p : choose lf j xs=fun i x =>
+       let k:=2*((41-i)%8)
+       circuit 1 3 0 lf j i [x,xs.getD k 0,xs.getD (k+1) 0]:=by
+   funext i x
+   rw [choose,if_neg (by omega : ¬ j<15),pick,if_pos mid,next_ordinary xs len]
+   rfl
+ rw [job,if_neg (by omega : ¬ j<15),p]
+ rfl
+theorem append_first (xs ms : List Node) (len : xs.length=15) (k : Nat) (h : k<15) :
+    (xs++ms).getD k 0=xs.getD k 0:=by
+ rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,List.getElem?_append_left (by omega)]
+theorem append_rest (xs ms : List Node) (len : xs.length=15) (k : Nat) :
+    (xs++ms).getD (15+k) 0=ms.getD k 0:=by
+ rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,List.getElem?_append_right (by omega),
+   len,Nat.add_sub_cancel_left]
+theorem job_last (v lf j : Nat) (xs ms : List Node) (len : xs.length=15)
+    (hj : 19 ≤ j) : job v lf j (xs++ms)=topEnd v lf xs ms j:=by
+ have p : choose lf j (xs++ms)=fun i x =>
+       let z:=topPair xs ms i
+       circuit 1 3 0 lf j i [x,z.1,z.2]:=by
+   funext i x
+   simp only [choose,if_neg (by omega : ¬j<15),pick,if_neg (by omega : ¬j<19),topPair]
+   by_cases last : 41-i<2
+   · simp only [if_pos last,nextRow,if_neg (by omega : 15+2*(41-i) ≠ 14)]
+     rw [append_rest xs ms len,Nat.add_assoc,append_rest xs ms len]
+     rfl
+   · simp only [if_neg last]
+     let k:=2*((41-i-2)%8)
+     have b : k≤14:=by unfold k;omega
+     have e : nextRow (xs++ms) k=xs.getD (k+1) 0:=by
+       rw [← next_ordinary xs len,nextRow,nextRow]
+       split
+       · rfl
+       · exact append_first xs ms len _ (by omega)
+     rw [e,append_first xs ms len k (by omega)]
+     rfl
+ rw [job,if_neg (by omega : ¬j<15),p]
+ rfl
 variable {z : Site} {s : MachineState} {lf j v : Nat} {xs : List Node}
 theorem chain_walk (pc : Here z 5888 s) (ly : Layout z s lf j xs) (idx : index z s=0)
   (cur : acc s=splitNode (Flow.start v lf j)) (h : Hash) :
   let a:=play h (job v lf j xs)
-  ∃ t,Travel z h s t a.1 (if j<15 then 1600 else 2477) (if j<15 then 7270 else 8384) 42 ∧
+  ∃ t,Travel z h s t a.1 (if j<15 then 1600 else 2939) (if j<15 then 7270 else 8846) 42 ∧
    Here z 5376 t∧acc t=splitNode a.2:=by
  obtain ⟨r,live⟩:=begin_chain pc ly idx cur
  obtain ⟨t,run,final⟩:=cycles live 42 rfl h
@@ -228,8 +278,8 @@ theorem clob_included (z : Site) : ∀ r ∈ polyRegs z,r ∈ touched z:=by
 theorem powered (pc : Here z 5496 s) (ly : Layout z s lf j xs) (idx : index z s=8)
    (ctx : Context z s d v (22*(lf%4)+j+1)) (a : num (acc s)=digit s d 8) (h : Hash) :
    let w:=play h (job v lf j xs)
-   ∃ t n,n+24 ≤ 3224∧Travel z h s t w.1 (n+if j<15 then 1600 else 2477)
-     (n+24+if j<15 then 7270 else 8384) 42 ∧
+   ∃ t n,n+24 ≤ 3224∧Travel z h s t w.1 (n+if j<15 then 1600 else 2939)
+     (n+24+if j<15 then 7270 else 8846) 42 ∧
      Here z 5376 t∧acc t=splitNode w.2:=by
  have g : num (acc s)=suffix v (22*(lf%4)+j+1) 8:=by
    rw [a,ctx.digits 8 (by decide),limbOf,suffix,show 9-8=0+1 by decide,
@@ -424,9 +474,9 @@ theorem later_keep (m : Preserves z 888 1048 s t) : Kept z s t:=by
  have a:=hx.2
  unfold clear at a ⊢
  omega
-theorem Earlier.rows (e : Earlier z 22 s t) {xs : List Node} (h : Rows z s xs) :
-    Rows z t xs :=
-  ⟨h.1,fun i hi=>(e i (by omega)).trans (h.2 i hi)⟩
+theorem Earlier.rows {j : Nat} (e : Earlier z 22 s t) {xs : List Node} (h : Rows z s xs j) :
+    Rows z t xs j :=
+  ⟨h.1,fun i hi=>(e i (by unfold priorCount at hi;split at hi <;> omega)).trans (h.2 i hi)⟩
 def atStep (z : Site) (s : MachineState) (j : Nat) :=
  s.getMem (stack z + 136)=BitVec.ofNat 64 (j+1)
 theorem atStep.keep (a : atStep z s j) (m : Preserves z 888 1048 s t) : atStep z t j:=by
@@ -465,7 +515,7 @@ structure Source (z : Site) (s : MachineState) (lf j v : Nat) (xs : List Node) :
  saved : atStep z s j
  count : s.getReg (countReg z)=BitVec.ofNat 64 j
 theorem setup (base : Stock z s lf v) (pos : Cursor z s j) (hj : j<22)
-   (ids : 15≤j→ Rows z s xs) :
+   (ids : 15≤j→ Rows z s xs j) :
    let t:=st5416 z s
    Chain.Segment z (dirty z) 136 144 s t 11 11∧Source z t lf j v xs:=by
  let t:=st5416 z s
@@ -503,9 +553,9 @@ structure AtStore (z : Site) (s : MachineState) (lf j v : Nat) (x : Node) : Prop
  saved : atStep z s j
  current : acc s=splitNode x
 theorem to_store (base : Stock z s lf v) (pos : Cursor z s j) (hj : j<22)
-   (ids : 15≤j→ Rows z s xs) (h : Hash) :
+   (ids : 15≤j→ Rows z s xs j) (h : Hash) :
    let a:=play h (job v lf j xs)
-   ∃ t n c,Walk z.image h s t a.1 n c 42∧c ≤ 11+3224+(if j<15 then 7270 else 8384) ∧
+   ∃ t n c,Walk z.image h s t a.1 n c 42∧c ≤ 11+3224+(if j<15 then 7270 else 8846) ∧
      RegsPreserved (dirty z) s t∧Kept z s t∧Earlier z 22 s t∧AtStore z t lf j v a.2:=by
  obtain ⟨r,u⟩:=setup base pos hj ids
  obtain ⟨t,n,lim,a,go,val⟩:=powered u.pc u.ly u.index u.ctx u.first h
@@ -660,9 +710,9 @@ theorem store (q : AtStore z s lf j v x) (hj : j<22) (h : Hash) :
  refine ⟨_,⟨.ordinary (r.trans a.run),fun k hk=>(a.keep k hk).trans (keep k hk),
    mem.trans (fun k hk=>a.mem k hk.1)⟩,b,?_,(out j hj).trans put.read⟩
  exact fun i hi=>(out i (by omega)).trans (put.before hj i hi)
-def rate (j : Nat):=if j<15 then 10518 else 11632
+def rate (j : Nat):=if j<15 then 10518 else 12094
 theorem iterate (base : Stock z s lf v) (pos : Cursor z s j) (hj : j<22)
-   (ids : 15≤j→ Rows z s xs) (h : Hash) :
+   (ids : 15≤j→ Rows z s xs j) (h : Hash) :
    let a:=play h (job v lf j xs)
    ∃ t n c,Piece z h s t a.1 n c 42∧c ≤ rate j∧Cursor z t (j+1)∧Earlier z j s t ∧
      row z t j=splitNode a.2:=by
@@ -688,17 +738,20 @@ attribute [local irreducible] keygenImage scanImage
 def Range (z : Site) (t : MachineState) (i n : Nat) (ys : List Node) :=
  ys.length=n ∧ ∀ k < n,row z t (i+k)=splitNode (ys.getD k 0)
 def Phase (z : Site) (s : MachineState) (i n : Nat) (xs : List Node) :=
- i+n ≤ 15∨(15 ≤ i∧Rows z s xs)
+ i+n ≤ 15∨(15 ≤ i∧∀ j, i ≤ j→ j < i+n→ priorCount j ≤ i ∧ Rows z s xs j)
 variable {z : Site} {s t u : MachineState} {lf v i k n : Nat} {x : Node} {xs ys : List Node}
-theorem Phase.ready (m : Phase z s i (n+1) xs) (h : 15 ≤ i) : Rows z s xs:=by
+theorem Phase.ready (m : Phase z s i (n+1) xs) (h : 15 ≤ i) : Rows z s xs i:=by
  rcases m with bad|ok
  · omega
- · exact ok.2
+ · exact (ok.2 i (by omega) (by omega)).2
 theorem Phase.next (m : Phase z s i (n+1) xs) (e : Earlier z i s t) :
    Phase z t (i+1) n xs:=by
  rcases m with low|⟨high,a⟩
  · exact Or.inl (by omega)
- · exact Or.inr ⟨by omega,a.1,fun k hk=>(e k (by omega)).trans (a.2 k hk)⟩
+ refine .inr ⟨by omega,?_⟩
+ intro j left right
+ obtain ⟨b,c⟩:=a j (by omega) (by omega)
+ exact ⟨by omega,c.1,fun k hk=>(e k (by omega)).trans (c.2 k hk)⟩
 theorem Range.add (tail : Range z t (i+1) n ys) (e : Earlier z (i+1) u t)
   (first : row z u i=splitNode x) : Range z t i (n+1) (x::ys):=by
  refine ⟨by rw [List.length_cons,tail.1],?_⟩
@@ -748,20 +801,23 @@ open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain
 attribute [local irreducible] keygenImage scanImage
 attribute [local irreducible] Flow.series Flow.ordinary Flow.absorb
+def grouped (v lf : Nat) (xs : List Node) : Job (List Node) :=
+ link (series (absorb v lf xs) 4 15) fun ms=>series (topEnd v lf xs ms) 3 19
 def body (v lf : Nat) : Job (List Node) :=
- link (series (ordinary v lf) 15 0) fun xs=>series (absorb v lf xs) 7 15
+ link (series (ordinary v lf) 15 0) (grouped v lf)
 theorem finish_eq (v lf : Nat) (h : Hash) :
   play h (topLeaf v lf) =
    let a:=play h (body v lf)
-   let q : Query:=request 2 lf 0 0 a.2
+   let q : Query:=request 12 lf 0 0 a.2
    (a.1++([(q,h q)] : Log),project 120 (h q)):=by
  conv_rhs=>rw [body,play_link]
- simp only [topLeaf,play_link,play,request,List.append_assoc]
+ simp only [topLeaf,grouped,play_link,play,request,List.append_assoc]
+ rw [play_link]
 variable {z : Site} {s : MachineState} {lf v : Nat} {xs : List Node}
 theorem ordinary_pass (base : Stock z s lf v) (start : Cursor z s 0) (h : Hash) :
   let a:=play h (series (ordinary v lf) 15 0)
   ∃ t n c,Piece z h s t a.1 n c (42*15)∧c ≤ due rate 15 0 ∧
-   Cursor z t 15∧Rows z t a.2:=by
+   Cursor z t 15∧Rows z t a.2 15:=by
  obtain ⟨u,n,c,p,lim,go,_,front⟩:=run_series (ordinary v lf) h base start
   (show 0+15 ≤ 22 by decide) (show Phase z s 0 15 [] from .inl (by decide))
   (fun j _ hj=>by rw [job,if_pos (show j<15 from hj)])
@@ -771,16 +827,61 @@ theorem ordinary_pass (base : Stock z s lf v) (start : Cursor z s 0) (h : Hash) 
  have e:=front.2 k hk
  rw [Nat.zero_add] at e
  exact e
-theorem absorb_pass (base : Stock z s lf v) (start : Cursor z s 15) (rows : Rows z s xs) (h : Hash) :
-  let a:=play h (series (absorb v lf xs) 7 15)
-  ∃ t m d,Piece z h s t a.1 m d (42*7)∧d ≤ due rate 7 15 ∧
-   t.pc=z.addr 4980∧Range z t 15 7 a.2:=by
- obtain ⟨t,m,d,q,cap,fin,_,back⟩:=run_series (absorb v lf xs) h base start
-  (show 15+7 ≤ 22 by decide) (show Phase z s 15 7 xs from .inr ⟨by decide,rows⟩)
-  (fun j hj _=>by rw [job,if_neg (Nat.not_lt_of_le hj)])
+theorem mid_phase (r : Rows z s xs 15) : Phase z s 15 4 xs:=by
+ refine .inr ⟨le_rfl,?_⟩
+ intro j a b
+ have l : priorCount j=15:=if_pos b
+ unfold Rows
+ rw [l]
+ exact ⟨le_rfl,r⟩
+theorem last_phase {t : MachineState} {ms : List Node}
+    (r : Rows z s xs 15) (e : Earlier z 15 s t) (m : Range z t 15 4 ms) :
+    Phase z t 19 3 (xs++ms):=by
+ have l : xs.length=15:=r.1
+ refine .inr ⟨by decide,?_⟩
+ intro j a b
+ have len : priorCount j=19:=if_neg (by omega)
+ unfold Rows
+ rw [len]
+ refine ⟨le_rfl,by rw [List.length_append,l,m.1],?_⟩
+ intro u hu
+ by_cases front : u<15
+ · rw [append_first xs ms l u front]
+   exact (e u front).trans (r.2 u front)
+ · obtain ⟨k,rfl⟩:=Nat.exists_eq_add_of_le (Nat.le_of_not_gt front)
+   rw [append_rest xs ms l]
+   exact m.2 k (by omega)
+theorem join_middle (base : Stock z s lf v) (h : Hash) (p : Job (List Node))
+   (q : List Node→ Job (List Node))
+   (first : let a := play h p
+            ∃ t n c,Piece z h s t a.1 n c (42*4)∧c ≤ due rate 4 15 ∧
+              Cursor z t 19∧Earlier z 15 s t∧Range z t 15 4 a.2)
+   (last : ∀ t ms,Stock z t lf v→ Cursor z t 19→ Earlier z 15 s t→ Range z t 15 4 ms→
+           let a:=play h (q ms)
+           ∃ u m d,Piece z h t u a.1 m d (42*3)∧d ≤ due rate 3 19 ∧
+             Cursor z u 22∧Earlier z 19 t u∧Range z u 19 3 a.2) :
+   let a:=play h (link p q)
+   ∃ t n c,Piece z h s t a.1 n c (42*7)∧c ≤ due rate 7 15 ∧
+     t.pc=z.addr 4980∧Range z t 19 3 a.2:=by
+ obtain ⟨t,n,c,w,lim,go,e,mids⟩:=first
+ obtain ⟨u,m,d,f,cap,fin,_,res⟩:=last t _ (base.keep w.keep w.mem) go e mids
+ have r:=w.trans f
  have pc:=fin.pc
- rw [enterPc,if_pos (by decide : 15+7=22)] at pc
- exact ⟨t,m,d,q,cap,pc,back⟩
+ rw [enterPc,if_pos (by decide : 22=22)] at pc
+ have fees : due rate 4 15 + due rate 3 19=due rate 7 15:=by decide +kernel
+ rw [play_link]
+ exact ⟨u,n+m,c+d,r,le_trans (Nat.add_le_add lim cap) fees.le,pc,res⟩
+theorem absorb_pass (base : Stock z s lf v) (start : Cursor z s 15) (rows : Rows z s xs 15) (h : Hash) :
+  let a:=play h (grouped v lf xs)
+  ∃ t m d,Piece z h s t a.1 m d (42*7)∧d ≤ due rate 7 15 ∧
+   t.pc=z.addr 4980∧Range z t 19 3 a.2:=
+ join_middle base h (series (absorb v lf xs) 4 15)
+  (fun ms=>series (topEnd v lf xs ms) 3 19)
+  (run_series (absorb v lf xs) h base start (show 15+4 ≤ 22 by decide) (mid_phase rows)
+    (fun j hj endj=>job_middle v lf j xs rows.1 hj endj))
+  (fun _ ms st go e mids=>
+    run_series (topEnd v lf xs ms) h st go (show 19+3 ≤ 22 by decide)
+     (last_phase rows e mids) (fun j hj _=>job_last v lf j xs ms rows.1 hj))
 end A156.KG.Leaf
 end
 section
@@ -796,25 +897,25 @@ theorem join_batch (base : Stock z s lf v) (h : Hash) (p : Job (List Node))
    (q : List Node→ Job (List Node))
    (first : let a := play h p
             ∃ t n c,Piece z h s t a.1 n c (42*15)∧c ≤ due rate 15 0 ∧
-              Cursor z t 15∧Rows z t a.2)
-   (last : ∀ t xs,Stock z t lf v→ Cursor z t 15→ Rows z t xs→
+              Cursor z t 15∧Rows z t a.2 15)
+   (last : ∀ t xs,Stock z t lf v→ Cursor z t 15→ Rows z t xs 15→
            let a:=play h (q xs)
            ∃ u m d,Piece z h t u a.1 m d (42*7)∧d ≤ due rate 7 15 ∧
-             u.pc=z.addr 4980∧Range z u 15 7 a.2) :
+             u.pc=z.addr 4980∧Range z u 19 3 a.2) :
    let a:=play h (link p q)
-   ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 239194 ∧
-     t.pc=z.addr 4980∧Stock z t lf v∧Range z t 15 7 a.2:=by
+   ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 242428 ∧
+     t.pc=z.addr 4980∧Stock z t lf v∧Range z t 19 3 a.2:=by
  obtain ⟨t,n,c,w,lim,go,rows⟩:=first
  obtain ⟨u,m,d,f,cap,pc,res⟩:=last t _ (base.keep w.keep w.mem) go rows
  have r:=w.trans f
- have fees : due rate 15 0 + due rate 7 15=239194:=by decide +kernel
+ have fees : due rate 15 0 + due rate 7 15=242428:=by decide +kernel
  rw [play_link]
  exact ⟨u,n+m,c+d,r,le_trans (Nat.add_le_add lim cap) fees.le,pc,base.keep r.keep r.mem,res⟩
 theorem batch (base : Stock z s lf v) (start : Cursor z s 0) (h : Hash) :
   let a:=play h (body v lf)
-  ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 239194 ∧
-   t.pc=z.addr 4980∧Stock z t lf v∧Range z t 15 7 a.2 :=
- join_batch base h (series (ordinary v lf) 15 0) (fun xs=>series (absorb v lf xs) 7 15)
+  ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 242428 ∧
+   t.pc=z.addr 4980∧Stock z t lf v∧Range z t 19 3 a.2 :=
+ join_batch base h (series (ordinary v lf) 15 0) (grouped v lf)
   (ordinary_pass base start h) (fun _ _ st go rows=>absorb_pass st go rows h)
 end A156.KG.Leaf
 end
@@ -828,26 +929,38 @@ open A156.KG.Chain
 attribute [local irreducible] keygenImage scanImage
 def old (z : Site) (p : Nat):=match z with | .key=>p | .scan=>p-20
 def finalRegs (z : Site) := .x6 :: dirty z
-shrincs_block key4980:=fixedEval .key (old .key 4980) 65
-shrincs_block scn4980:=fixedEval .scan (old .scan 4980) 65
+shrincs_block keyHop:=evaluate .key (old .key 4980) 1
+shrincs_block scnHop:=evaluate .scan (old .scan 4980) 1
+def hop : Site→ Result
+ | .key=>keyHop.res
+ | .scan=>scnHop.res
+def stHop (z : Site) (s : MachineState):=(hop z).toState s
+theorem runHop {z : Site} {s : MachineState} (pc : s.pc=z.addr 4980) :
+    Silent z (finalRegs z) s (stHop z s) 1 1:=by
+  cases z
+  · exact silent_at keyHop (by decide) (by decide) (by decide) pc trivial rfl rfl rfl rfl
+  · exact silent_at scnHop (by decide) (by decide) (by decide) pc trivial rfl rfl rfl rfl
+shrincs_block key4980:=fixedEval .key (old .key 5104) 34
+shrincs_block scn4980:=fixedEval .scan (old .scan 5104) 34
 def res4980 : Site→ Result
  | .key=>key4980.res
  | .scan=>scn4980.res
-def st4980 (z : Site) (s : MachineState):=(res4980 z).toState s
+def st4980 (z : Site) (s : MachineState):=(res4980 z).toState (stHop z s)
 theorem block4980 (z : Site) :
-   Verified z (old z 4980) 65 (res4980 z) (finalRegs z) 888 1048:=by
+   Verified z (old z 5104) 34 (res4980 z) (finalRegs z) 888 1048:=by
  cases z
  · exact ⟨key4980,by decide,by decide,by decide,rfl,rfl,rfl⟩
  · exact ⟨scn4980,by decide,by decide,by decide,rfl,rfl,rfl⟩
 theorem run4980 {z : Site} {s : MachineState} (pc : s.pc=z.addr 4980)
     (ptr : s.getReg .x2=stack z) :
-    Chain.Segment z (finalRegs z) 888 1048 s (st4980 z s) 64 64 ∧
+    Chain.Segment z (finalRegs z) 888 1048 s (st4980 z s) 34 34 ∧
       fetch z.image (st4980 z s)=some (.base .ECALL):=by
-  have loc : Here z (old z 4980) s:=by cases z <;> exact pc
-  have q:=(block4980 z).run loc ptr (by cases z <;> trivial)
-  have e : (res4980 z).steps=64∧(res4980 z).cycles=64:=by
+  have loc : Here z (old z 5104) (stHop z s):=by cases z <;> rfl
+  have keep : (stHop z s).getReg .x2=stack z:=by cases z <;> exact ptr
+  have q:=(block4980 z).run loc keep (by cases z <;> trivial)
+  have e : (res4980 z).steps=33∧(res4980 z).cycles=33:=by
     cases z <;> exact ⟨rfl,rfl⟩
-  exact ⟨q.1.adjust e.1 e.2,q.2 (by cases z <;> rfl)⟩
+  exact ⟨(quiet (runHop pc)).trans (q.1.adjust e.1 e.2),q.2 (by cases z <;> rfl)⟩
 end A156.KG.Leaf
 end
 section
@@ -858,56 +971,19 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.KeyExit
 open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain
 attribute [local irreducible] keygenImage scanImage
-def left4 (a b c d : Word) :=
- (((b <<< (1:Nat)) &&& 2) ||| (a &&& 1)) |||
- (((c <<< (2:Nat)) &&& 4) ||| ((d <<< (3:Nat)) &&& 8))
-def right3 (e f g : Word) :=
- (((e <<< (4:Nat)) &&& 16) ||| ((f <<< (63:Nat)) >>> (58:Nat))) |||
-  ((g <<< (63:Nat)) >>> (57:Nat))
-def mask7 (a b c d e f g : Word):=(left4 a b c d ||| right3 e f g) <<< (40:Nat)
-theorem msb (x : Node) : (splitNode x).z=BitVec.ofNat 64 (x.toNat/2^128):=by
- apply BitVec.eq_of_toNat_eq
- simp only [splitNode,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,BitVec.toNat_ofNat]
-theorem hi_bound (xs : List Node) : hi xs < 2^xs.length:=by
- induction xs with
- | nil=>decide
- | cons x xs ih =>
-  rw [List.length_cons,Nat.pow_succ,hi]
-  rcases last_cases x with h|h <;> omega
-theorem lo_eq (a b c d : Node) :
-  left4 (splitNode a).z (splitNode b).z (splitNode c).z (splitNode d).z =
-   BitVec.ofNat 64 (hi [a,b,c,d]):=by
- simp only [msb,hi]
- rcases last_cases a with ha|ha <;> rcases last_cases b with hb|hb <;>
-  rcases last_cases c with hc|hc <;> rcases last_cases d with hd|hd <;>
-  rw [ha,hb,hc,hd] <;> decide +kernel
-theorem hi_eq (e f g : Node) :
-  right3 (splitNode e).z (splitNode f).z (splitNode g).z=fld (hi [e,f,g]) 4:=by
- simp only [msb,hi]
- rcases last_cases e with he|he <;> rcases last_cases f with hf|hf <;>
-  rcases last_cases g with hg|hg <;> rw [he,hf,hg] <;> decide +kernel
-theorem mask7_eq (a b c d e f g : Node) :
-   mask7 (splitNode a).z (splitNode b).z (splitNode c).z (splitNode d).z
-     (splitNode e).z (splitNode f).z (splitNode g).z=fld (hi [a,b,c,d,e,f,g]) 40:=by
- have l : hi [a,b,c,d] < 2^4:=hi_bound _
- have t : hi [a,b,c,d,e,f,g] < 2^7:=hi_bound _
- have v : hi [e,f,g]*2^4+hi [a,b,c,d]=hi [a,b,c,d,e,f,g]:=by
+theorem head_eq (lf : Nat) (le : lf<412) (a b c : Node) :
+   ((12289:Word) + fld lf 16 + fld (hi [a,b,c]) 40) + 3071 =
+     BitVec.ofNat 64 (frame 12 lf 0 0 [a,b,c]):=by
+ have t : hi [a,b,c] < 2^24:=by
    simp only [hi]
-   omega
- rw [mask7,lo_eq,hi_eq,BitVec.or_comm,join_at _ _ _ l,v,fld]
- apply BitVec.eq_of_toNat_eq
- rw [BitVec.toNat_shiftLeft,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega :
-   hi [a,b,c,d,e,f,g] < 2^64),Nat.shiftLeft_eq,BitVec.toNat_ofNat]
-theorem head_eq (lf : Nat) (le : lf<412) (a b c d e f g : Node) :
-   ((12289:Word) + fld lf 16 + fld (hi [a,b,c,d,e,f,g]) 40) + 511 =
-     BitVec.ofNat 64 (frame 2 lf 0 0 [a,b,c,d,e,f,g]):=by
- have t : hi [a,b,c,d,e,f,g] < 2^7:=hi_bound _
+   rcases last_cases a with ha|ha <;> rcases last_cases b with hb|hb <;>
+     rcases last_cases c with hc|hc <;> rw [ha,hb,hc] <;> decide
  rw [show (12289:Word)=BitVec.ofNat 64 12289 by rfl,
-     show (511:Word)=BitVec.ofNat 64 511 by rfl,fld,fld,← BitVec.ofNat_add,
+     show (3071:Word)=BitVec.ofNat 64 3071 by rfl,fld,fld,← BitVec.ofNat_add,
      ← BitVec.ofNat_add,← BitVec.ofNat_add]
  apply congrArg (BitVec.ofNat 64)
  unfold frame hdr
- rw [Nat.mod_eq_of_lt (by omega : hi [a,b,c,d,e,f,g] < 2^24)]
+ rw [Nat.mod_eq_of_lt t]
  omega
 end A156.KG.Leaf
 end
@@ -919,70 +995,49 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv A156.KeyExit
 open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain
 attribute [local irreducible] keygenImage scanImage
-theorem seven (xs : List Node) (len : xs.length=7) :
-  ∃ a b c d e f g,xs=[a,b,c,d,e,f,g]:=by
- rcases xs with _|⟨a,_|⟨b,_|⟨c,_|⟨d,_|⟨e,_|⟨f,_|⟨g,_|⟨w,ws⟩⟩⟩⟩⟩⟩⟩⟩ <;> simp at len
- exact ⟨a,b,c,d,e,f,g,rfl⟩
+theorem three_tips (xs : List Node) (len : xs.length=3) :
+  ∃ a b c,xs=[a,b,c]:=by
+ rcases xs with _|⟨a,_|⟨b,_|⟨c,_|⟨w,ws⟩⟩⟩⟩ <;> simp at len
+ exact ⟨a,b,c,rfl⟩
 variable {z : Site} {s : MachineState} {lf v : Nat} {xs : List Node}
-theorem fold_words (ly : Stock z s lf v) (bank : Range z s 15 7 xs) :
-   ∀ u < 16,(st4980 z s).getMem (slot (srcBuf z) u)=(words 2 lf 0 0 xs).getD u 0:=by
+theorem fold_words (ly : Stock z s lf v) (bank : Range z s 19 3 xs) :
+   ∀ u < 8,(st4980 z s).getMem (slot (srcBuf z) u)=(words 12 lf 0 0 xs).getD u 0:=by
  let t:=st4980 z s
- obtain ⟨a,b,c,d,e,f,g,rfl⟩:=seven xs bank.1
- have h0 : row z s 15=splitNode a:=bank.2 0 (by decide)
- have h1 : row z s 16=splitNode b:=bank.2 1 (by decide)
- have h2 : row z s 17=splitNode c:=bank.2 2 (by decide)
- have h3 : row z s 18=splitNode d:=bank.2 3 (by decide)
- have h4 : row z s 19=splitNode e:=bank.2 4 (by decide)
- have h5 : row z s 20=splitNode f:=bank.2 5 (by decide)
- have h6 : row z s 21=splitNode g:=bank.2 6 (by decide)
+ obtain ⟨a,b,c,rfl⟩:=three_tips xs bank.1
+ have h0 : row z s 19=splitNode a:=bank.2 0 (by decide)
+ have h1 : row z s 20=splitNode b:=bank.2 1 (by decide)
+ have h2 : row z s 21=splitNode c:=bank.2 2 (by decide)
  intro u hu
  interval_cases u
  · have eq : t.getMem (slot (srcBuf z) 0) =
        ((s.getReg .x28 + s.getReg .x6) +
-         mask7 (row z s 15).z (row z s 16).z (row z s 17).z (row z s 18).z
-           (row z s 19).z (row z s 20).z (row z s 21).z) + 511:=by
+         tripleHi (row z s 19).z (row z s 20).z (row z s 21).z) + 3071:=by
        cases z <;> rfl
-   rw [eq,h0,h1,h2,h3,h4,h5,h6,mask7_eq,ly.kind,ly.leaf,head_eq lf ly.lfBound]
+   rw [eq,h0,h1,h2,hi_triple,ly.kind,ly.leaf,head_eq lf ly.lfBound]
    rfl
  · cases z <;> rfl
- · exact (show t.getMem (slot (srcBuf z) 2)=(row z s 15).x by
+ · exact (show t.getMem (slot (srcBuf z) 2)=(row z s 19).x by
        cases z <;> rfl).trans (congrArg Triple.x h0)
- · exact (show t.getMem (slot (srcBuf z) 3)=(row z s 15).y by
+ · exact (show t.getMem (slot (srcBuf z) 3)=(row z s 19).y by
        cases z <;> rfl).trans (congrArg Triple.y h0)
- · exact (show t.getMem (slot (srcBuf z) 4)=(row z s 16).x by
+ · exact (show t.getMem (slot (srcBuf z) 4)=(row z s 20).x by
        cases z <;> rfl).trans (congrArg Triple.x h1)
- · exact (show t.getMem (slot (srcBuf z) 5)=(row z s 16).y by
+ · exact (show t.getMem (slot (srcBuf z) 5)=(row z s 20).y by
        cases z <;> rfl).trans (congrArg Triple.y h1)
- · exact (show t.getMem (slot (srcBuf z) 6)=(row z s 17).x by
+ · exact (show t.getMem (slot (srcBuf z) 6)=(row z s 21).x by
        cases z <;> rfl).trans (congrArg Triple.x h2)
- · exact (show t.getMem (slot (srcBuf z) 7)=(row z s 17).y by
+ · exact (show t.getMem (slot (srcBuf z) 7)=(row z s 21).y by
        cases z <;> rfl).trans (congrArg Triple.y h2)
- · exact (show t.getMem (slot (srcBuf z) 8)=(row z s 18).x by
-       cases z <;> rfl).trans (congrArg Triple.x h3)
- · exact (show t.getMem (slot (srcBuf z) 9)=(row z s 18).y by
-       cases z <;> rfl).trans (congrArg Triple.y h3)
- · exact (show t.getMem (slot (srcBuf z) 10)=(row z s 19).x by
-       cases z <;> rfl).trans (congrArg Triple.x h4)
- · exact (show t.getMem (slot (srcBuf z) 11)=(row z s 19).y by
-       cases z <;> rfl).trans (congrArg Triple.y h4)
- · exact (show t.getMem (slot (srcBuf z) 12)=(row z s 20).x by
-       cases z <;> rfl).trans (congrArg Triple.x h5)
- · exact (show t.getMem (slot (srcBuf z) 13)=(row z s 20).y by
-       cases z <;> rfl).trans (congrArg Triple.y h5)
- · exact (show t.getMem (slot (srcBuf z) 14)=(row z s 21).x by
-       cases z <;> rfl).trans (congrArg Triple.x h6)
- · exact (show t.getMem (slot (srcBuf z) 15)=(row z s 21).y by
-       cases z <;> rfl).trans (congrArg Triple.y h6)
-theorem post_leaf (pc : s.pc=z.addr 4980) (ly : Stock z s lf v) (bank : Range z s 15 7 xs) :
-   Chain.Segment z (finalRegs z) 888 1048 s (st4980 z s) 64 64 ∧
-     Posted z (st4980 z s) (request 2 lf 0 0 xs) (old z 5236):=by
+theorem post_leaf (pc : s.pc=z.addr 4980) (ly : Stock z s lf v) (bank : Range z s 19 3 xs) :
+   Chain.Segment z (finalRegs z) 888 1048 s (st4980 z s) 34 34 ∧
+     Posted z (st4980 z s) (request 12 lf 0 0 xs) (old z 5236):=by
  let t:=st4980 z s
- have len : t.getReg .x11=128:=by cases z <;> rfl
+ have len : t.getReg .x11=64:=by cases z <;> rfl
  have src : t.getReg .x10=srcBuf z:=by cases z <;> rfl
  have dst : t.getReg .x12=dstBuf z:=by cases z <;> rfl
  obtain ⟨r,fe⟩:=run4980 pc ly.ptr
- exact ⟨r,by cases z <;> rfl,fe,by cases z <;> rfl,valid src dst (.inr len),
-   leaf_inputs bank.1.le src len (fold_words ly bank),dst⟩
+ exact ⟨r,by cases z <;> rfl,fe,by cases z <;> rfl,valid src dst (.inl len),
+   query_inputs (by decide) bank.1.le src len (fold_words ly bank),dst⟩
 end A156.KG.Leaf
 end
 section
@@ -1006,14 +1061,14 @@ theorem Tail.trans (p : Tail z h s t a n c b) (q : Tail z h t u a' m d k) :
 theorem Tail.piece (p : Piece z h s t a n c b) : Tail z h s t a n c b :=
  ⟨p.run,p.keep.mono (fun _ h=>List.mem_cons_of_mem _ h),p.mem⟩
 theorem last_hash (h : Hash) (pc : s.pc=z.addr 4980) (st : Stock z s lf v)
-  (range : Range z s 15 7 xs) :
-  let q : Query:=request 2 lf 0 0 xs
-  ∃ t,Tail z h s t [(q,h q)] 65 324 2∧t.pc=z.addr 5240∧Reply z t (h q):=by
- let q : Query:=request 2 lf 0 0 xs
+  (range : Range z s 19 3 xs) :
+  let q : Query:=request 12 lf 0 0 xs
+  ∃ t,Tail z h s t [(q,h q)] 35 164 1∧t.pc=z.addr 5240∧Reply z t (h q):=by
+ let q : Query:=request 12 lf 0 0 xs
  obtain ⟨step,p⟩:=post_leaf pc st range
  obtain ⟨reply,k⟩:=written p.dst (h q)
  have w:=Walk.hash (h:=h) p.instr p.call p.admit p.arg
- have two : q.blocks=2:=rfl
+ have two : q.blocks=1:=rfl
  rw [two] at w
  have eq : point z (old z 5236) + 4=z.addr 5240:=by cases z <;> rfl
  exact ⟨_,⟨(Walk.ordinary step.run).trans w,
@@ -1021,12 +1076,12 @@ theorem last_hash (h : Hash) (pc : s.pc=z.addr 4980) (st : Stock z s lf v)
   later_keep (step.mem.trans k)⟩,(after_call p.pc _).trans eq,reply⟩
 theorem leaf_reply (base : Stock z s lf v) (start : Cursor z s 0) (h : Hash) :
   let r:=play h (topLeaf v lf)
-  ∃ t n c ans,Tail z h s t r.1 n c 926∧c ≤ 239518 ∧
+  ∃ t n c ans,Tail z h s t r.1 n c 925∧c ≤ 242592 ∧
    t.pc=z.addr 5240∧Reply z t ans∧r.2=project 120 ans:=by
  obtain ⟨u,n,c,w,lim,pc,st,back⟩:=batch base start h
  obtain ⟨t,step,pos,reply⟩:=last_hash h pc st back
  rw [finish_eq]
- exact ⟨t,n+65,c+324,_,(Tail.piece w).trans step,by omega,pos,reply,rfl⟩
+ exact ⟨t,n+35,c+164,_,(Tail.piece w).trans step,by omega,pos,reply,rfl⟩
 end A156.KG.Leaf
 end
 section
@@ -1104,7 +1159,7 @@ theorem saved (mem : Kept z s t) :
 theorem leaf_result (base : Stock z s lf v) (start : Cursor z s 0)
    (rid : rowIndex z s=BitVec.ofNat 64 lf) (h : Hash) :
    let r:=play h (topLeaf v lf)
-   ∃ t n c,Tail z h s t r.1 n c 926∧c ≤ 239543+extra z∧t.pc=postPc z 5304 ∧
+   ∃ t n c,Tail z h s t r.1 n c 925∧c ≤ 242617+extra z∧t.pc=postPc z 5304 ∧
      exposed t=splitNode r.2∧t.getReg .x11=targetAt (targetBase z s) lf:=by
  obtain ⟨u,n,c,ans,w,cap,pc,reply,val⟩:=leaf_reply base start h
  have p:=run5240 pc ((w.keep _ (by cases z <;> decide)).trans base.ptr)
@@ -1300,7 +1355,7 @@ theorem full_leaf (base : Stock z s lf v) (start : Cursor z s 0)
    (rid : rowIndex z s=BitVec.ofNat 64 lf) (target : targetBase z s=imageBase z)
    (counter : fi z s=BitVec.ofNat 64 (lf%4)) (h : Hash) :
    let r:=play h (topLeaf v lf)
-   ∃ t n c,Walk z.image h s t r.1 n c 926∧c ≤ 239550+extra z ∧
+   ∃ t n c,Walk z.image h s t r.1 n c 925∧c ≤ 242624+extra z ∧
      t.pc=nextPC z (lf%4+1)∧t.getReg .x12=BitVec.ofNat 64 (lf%4+1) ∧
      RegsPreserved (finalRegs z) s t∧Written z s t lf r.2:=by
  obtain ⟨u,n,c,run,cap,pc,reply,dest⟩:=leaf_result base start rid h

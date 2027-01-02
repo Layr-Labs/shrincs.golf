@@ -169,19 +169,19 @@ private theorem drop_take_cons {xs : List Nat} {wid idx : Nat}
   congr 1
   rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem (by omega),Option.getD_some]
 structure LoopConsts (s : MachineState) : Prop where
- sp : s.getReg .x2=word 0xfbc0b0
+ sp : s.getReg .x2=word 0xfeb310
  ra : s.getReg .x1=word 0x1064
  t0 : s.getReg .x5=0x479e80b9c31de1d3#64
  t1 : s.getReg .x6=word 959512576
- t2 : s.getReg .x7=word 0xfbcc4f
- s0r : s.getReg .x8=word 0xfbc0b4
+ t2 : s.getReg .x7=word 0xfebeaf
+ s0r : s.getReg .x8=word 0xfeb314
  s1r : s.getReg .x9=0x313cf88000000000#64
  a0 : s.getReg .x10=word 80
- a1 : s.getReg .x11=word 0xfbc450
- a3 : s.getReg .x13=word 0xfbd0c0
+ a1 : s.getReg .x11=word 0xfeb6b0
+ a3 : s.getReg .x13=word 0xfec320
  a4 : s.getReg .x14=word 2600
  a5 : s.getReg .x15=word 2127
- a6 : s.getReg .x16=word 0xfbc158
+ a6 : s.getReg .x16=word 0xfeb3b8
  s2r : s.getReg .x18=word 42
  t3 : s.getReg .x28=0x8767ab6000000000#64
  t4 : s.getReg .x29=word 30976
@@ -194,14 +194,14 @@ structure InnerInv (sStart : MachineState) (vPrev : List Nat) (wid : Nat)
  a2 : s.getReg .x12=word j
  a7 : s.getReg .x17=word (10716 - 238 * j)
  s3r : s.getReg .x19=word (divLimbsDesc ((vPrev.take wid).drop (wid - t))).1
- s4r : s.getReg .x20=word (0xfbc158 + 4 * (wid - t))
- out : Outside 0xfbc158 0xfbc200 sStart s
- lo : ∀ i < wid - t,(s.getWord32 (word (0xfbc15c + 4 * i))).toNat=vPrev.getD i 0
+ s4r : s.getReg .x20=word (0xfeb3b8 + 4 * (wid - t))
+ out : Outside 0xfeb3b8 0xfeb460 sStart s
+ lo : ∀ i < wid - t,(s.getWord32 (word (0xfeb3bc + 4 * i))).toNat=vPrev.getD i 0
  hi : ∀ i,wid - t ≤ i→ i < wid→
-          (s.getWord32 (word (0xfbc15c + 4 * i))).toNat =
+          (s.getWord32 (word (0xfeb3bc + 4 * i))).toNat =
             (divLimbsDesc ((vPrev.take wid).drop (wid - t))).2.getD (i - (wid - t)) 0
  top : ∀ i,wid ≤ i→ i < 41→
-          (s.getWord32 (word (0xfbc15c + 4 * i))).toNat=vPrev.getD i 0
+          (s.getWord32 (word (0xfeb3bc + 4 * i))).toNat=vPrev.getD i 0
 include slice in
 private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t : Nat}
     (hvlen : vPrev.length=41) (hwid_le : wid ≤ 41) (ht : t < wid)
@@ -210,11 +210,11 @@ private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t
   let idx:=wid - (t + 1)
   have hwt : wid - t=idx + 1:=by omega
   have hpc0 : s.pc=word (0x3544 + 4 * 37):=by rw [inv.pc,if_pos ht]; rfl
-  have hs4_eq : s.getReg .x20 + 0#64=word (0xfbc15c + 4 * idx):=by
+  have hs4_eq : s.getReg .x20 + 0#64=word (0xfeb3bc + 4 * idx):=by
     rw [inv.s4r,BitVec.add_zero]; exact congrArg word (by omega)
-  have hvalid : accessValid (word (0xfbc15c + 4 * idx)) 4=true :=
+  have hvalid : accessValid (word (0xfeb3bc + 4 * idx)) 4=true :=
     accessValid_word (by unfold MEMORY_BYTES; omega) (by omega)
-  let dW : BitVec 32:=s.getWord32 (word (0xfbc15c + 4 * idx))
+  let dW : BitVec 32:=s.getWord32 (word (0xfeb3bc + 4 * idx))
   have hdW_nat : dW.toNat=vPrev.getD idx 0:=inv.lo idx (by omega)
   let remHigh:=(divLimbsDesc ((vPrev.take wid).drop (idx + 1))).1
   have hrem_lt : remHigh < 959512576:=divLimbsDesc_rem_lt _
@@ -306,7 +306,7 @@ private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t
     have hr6 : u5.getReg .x6=word 959512576:=by
       simp only [u5,u4,u3,u2,u1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,inv.c.t1]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr21,hr6,hmul_word]; rfl
-  let u7:=(u6.setWord32 (word (0xfbc15c + 4 * idx)) ((word qNat).truncate 32)).setPC 0x35f4#64
+  let u7:=(u6.setWord32 (word (0xfeb3bc + 4 * idx)) ((word qNat).truncate 32)).setPC 0x35f4#64
   have st7 : Steps verifyImage u6 1 1 u7:=by
     refine step_decode (off:=43) (m := .store .w .x20 .x21 0#64) (c:=1) (by decide) rfl rfl rfl ?_
     have hr20 : u6.getReg .x20=s.getReg .x20:=by
@@ -314,14 +314,14 @@ private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t
     have hr21 : u6.getReg .x21=word qNat:=by
       simp only [u6,u5,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,StoreKind.width,StoreKind.write,hr20,hs4_eq,hvalid,↓reduceIte,hr21]; rfl
-  let u8:=(u7.setReg .x20 (word (0xfbc158 + 4 * idx))).setPC 0x35f8#64
+  let u8:=(u7.setReg .x20 (word (0xfeb3b8 + 4 * idx))).setPC 0x35f8#64
   have st8 : Steps verifyImage u7 1 1 u8:=by
     refine step_decode (off:=44) (m := .alu .x20 .add (.reg .x20) (.imm (-4#64))) (c:=1) (by decide) rfl rfl rfl ?_
-    have hr20 : u7.getReg .x20=word (0xfbc158 + 4 * (idx + 1)):=by
+    have hr20 : u7.getReg .x20=word (0xfeb3b8 + 4 * (idx + 1)):=by
       simp only [u7,u6,u5,u4,u3,u2,u1,getReg_setPC,getReg_setWord32,
         getReg_setReg_ite,reduceCtorEq,↓reduceIte,inv.s4r,hwt]
     have hneg4 : (-4#64 : Word).toNat=2 ^ 64 - 4:=rfl
-    have hdec : word (0xfbc158 + 4 * (idx + 1)) + (-4#64)=word (0xfbc158 + 4 * idx):=by
+    have hdec : word (0xfeb3b8 + 4 * (idx + 1)) + (-4#64)=word (0xfeb3b8 + 4 * idx):=by
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_add,word_toNat (by omega),hneg4,word_toNat (by omega)]; omega
     simp only [Micro.exec,BinOp.eval,Src.eval,hr20,hdec]; rfl
@@ -339,16 +339,16 @@ private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t
   let u10:=u9.setPC nextPc
   have st10 : Steps verifyImage u9 1 1 u10:=by
     refine step_decode (off:=46) (m := .branch .ne .x20 .x16 (-36#64)) (c:=1) (by decide) rfl rfl rfl ?_
-    have hr20 : u9.getReg .x20=word (0xfbc158 + 4 * idx):=by
+    have hr20 : u9.getReg .x20=word (0xfeb3b8 + 4 * idx):=by
       simp only [u9,u8,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
-    have hr16 : u9.getReg .x16=word 0xfbc158:=by
+    have hr16 : u9.getReg .x16=word 0xfeb3b8:=by
       simp only [u9,u8,u7,u6,u5,u4,u3,u2,u1,getReg_setPC,getReg_setWord32,
         getReg_setReg_ite,reduceCtorEq,↓reduceIte,inv.c.a6]
-    have hcmp : (word (0xfbc158 + 4 * idx) != word 0xfbc158)=decide (t + 1 < wid):=by
+    have hcmp : (word (0xfeb3b8 + 4 * idx) != word 0xfeb3b8)=decide (t + 1 < wid):=by
       by_cases hlt : t + 1 < wid
-      · have hne := word_ne_of_ne (by omega) (by decide) (show 0xfbc158 + 4 * idx ≠ 0xfbc158 by omega)
+      · have hne := word_ne_of_ne (by omega) (by decide) (show 0xfeb3b8 + 4 * idx ≠ 0xfeb3b8 by omega)
         simp [hlt,hne]
-      · have heq : 0xfbc158 + 4 * idx = 0xfbc158 := by omega
+      · have heq : 0xfeb3b8 + 4 * idx = 0xfeb3b8 := by omega
         rw [heq]; simp [hlt]
     have hpc9 : u9.pc=0x35fc#64:=rfl
     simp only [Micro.exec,CmpOp.eval,hr20,hr16,hcmp,hpc9]
@@ -358,9 +358,9 @@ private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t
   have hsteps : Steps verifyImage s 10 16 u10 :=
     Steps.of_eq (st1.trans (st2.trans (st3.trans (st4.trans (st5.trans
       (st6.trans (st7.trans (st8.trans (st9.trans st10))))))))) rfl rfl
-  have hout_step : Outside 0xfbc158 0xfbc200 s u10:=by
-    have hlo : 0xfbc158 ≤ (word (0xfbc15c + 4 * idx)).toNat:=by rw [word_toNat (by omega)]; omega
-    have hhi : (word (0xfbc15c + 4 * idx)).toNat < 0xfbc200:=by rw [word_toNat (by omega)]; omega
+  have hout_step : Outside 0xfeb3b8 0xfeb460 s u10:=by
+    have hlo : 0xfeb3b8 ≤ (word (0xfeb3bc + 4 * idx)).toNat:=by rw [word_toNat (by omega)]; omega
+    have hhi : (word (0xfeb3bc + 4 * idx)).toNat < 0xfeb460:=by rw [word_toNat (by omega)]; omega
     have h67:=Outside.setWord32_self (by decide) (by decide) u6 hlo hhi ((word qNat).truncate 32)
     intro a ha; exact h67 a ha
   have hcons:=drop_take_cons (xs:=vPrev) (wid:=wid) (idx:=idx) (by omega) (by omega)
@@ -371,7 +371,7 @@ private theorem inner_step {sStart s : MachineState} {vPrev : List Nat} {wid j t
       unfold R1R2.Wire.step R1R2.Wire.base; rw [← hdW_nat]
     rw [hstep_eq]
   have hmem10 : ∀ a,u10.getWord32 a =
-      (u6.setWord32 (word (0xfbc15c + 4 * idx)) ((word qNat).truncate 32)).getWord32 a:=fun _=>rfl
+      (u6.setWord32 (word (0xfeb3bc + 4 * idx)) ((word qNat).truncate 32)).getWord32 a:=fun _=>rfl
   have hu6_w : ∀ a,u6.getWord32 a=s.getWord32 a:=fun _=>rfl
   have hu10_pres : ∀ r : Reg,r ∉ ([.x19,.x20,.x21,.x22] : List Reg)→
       u10.getReg r=s.getReg r:=by
@@ -463,10 +463,10 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
       p.pc=(if j + 1 < 42 then 0x35c8#64 else 0x3670#64) ∧
       LoopConsts p∧p.getReg .x12=word (j + 1) ∧
       p.getReg .x17=word (10716 - 238 * (j + 1)) ∧
-      Outside 0xfbc0b0 0xfbc200 m p ∧
-      (∀ i < 41,p.getWord32 (word (0xfbc15c + 4 * i))=m.getWord32 (word (0xfbc15c + 4 * i))) ∧
-      (∀ k < 4 * j,p.getByte (word (0xfbc0b4 + k))=m.getByte (word (0xfbc0b4 + k))) ∧
-      (∀ o < 4,(p.getByte (word (0xfbc0b4 + 4 * j + o))).toNat=(unpackFour rem).getD o 0):=by
+      Outside 0xfeb310 0xfeb460 m p ∧
+      (∀ i < 41,p.getWord32 (word (0xfeb3bc + 4 * i))=m.getWord32 (word (0xfeb3bc + 4 * i))) ∧
+      (∀ k < 4 * j,p.getByte (word (0xfeb314 + k))=m.getByte (word (0xfeb314 + k))) ∧
+      (∀ o < 4,(p.getByte (word (0xfeb314 + 4 * j + o))).toNat=(unpackFour rem).getD o 0):=by
   have hrem' : rem < 959512576 := hrem
   let aDig:=rem / 30976
   let loRem:=rem % 30976
@@ -512,7 +512,7 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
   have hsub_d0 : (wordResult .sub (BitVec.truncate 32 (word loRem))
       (BitVec.truncate 32 (word ((loRem / 176) * 176)))).signExtend 64=word (loRem % 176) :=
     subw_mod_eq (x:=loRem) (d:=176) (by decide) (by omega)
-  have hadd_s7 : word 0xfbc0b4 + word (4 * j)=word (0xfbc0b4 + 4 * j) :=
+  have hadd_s7 : word 0xfeb314 + word (4 * j)=word (0xfeb314 + 4 * j) :=
     word_add_eq (by decide) (by omega) (by omega)
   let a1:=(m.setReg .x20 s4w).setPC 0x3604#64
   have st1 : Steps verifyImage m 1 1 a1:=by
@@ -579,27 +579,27 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
     have hr19 : a11.getReg .x19=word loRem:=by simp only [a11,a10,a9,a8,a7,a6,a5,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     have hr25 : a11.getReg .x25=word ((loRem / 176) * 176):=by simp only [a11,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr19,hr25,hsub_d0]; rfl
-  let a13:=(a12.setReg .x23 (word (0xfbc0b4 + 4 * j))).setPC 0x3634#64
+  let a13:=(a12.setReg .x23 (word (0xfeb314 + 4 * j))).setPC 0x3634#64
   have st13 : Steps verifyImage a12 1 1 a13:=by
     refine step_decode (off:=59) (m := .alu .x23 .add (.reg .x8) (.reg .x23)) (c:=1) (by decide) rfl rfl rfl ?_
-    have hr8 : a12.getReg .x8=word 0xfbc0b4:=by simp only [a12,a11,a10,a9,a8,a7,a6,a5,a4,a3,a2,a1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,hc.s0r]
+    have hr8 : a12.getReg .x8=word 0xfeb314:=by simp only [a12,a11,a10,a9,a8,a7,a6,a5,a4,a3,a2,a1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,hc.s0r]
     have hr23 : a12.getReg .x23=word (4 * j):=by simp only [a12,a11,a10,a9,a8,a7,a6,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr8,hr23,hadd_s7]; rfl
-  have hsb0_addr : a13.getReg .x23 + 0#64=word (0xfbc0b4 + 4 * j + 0):=by
+  have hsb0_addr : a13.getReg .x23 + 0#64=word (0xfeb314 + 4 * j + 0):=by
     simp only [a13,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,BitVec.add_zero,Nat.add_zero]
-  have hsb0_v : accessValid (word (0xfbc0b4 + 4 * j + 0)) 1=true :=
+  have hsb0_v : accessValid (word (0xfeb314 + 4 * j + 0)) 1=true :=
     accessValid_word (by unfold MEMORY_BYTES; omega) (by omega)
-  let a14:=(a13.setByte (word (0xfbc0b4 + 4 * j + 0)) ((word (loRem % 176)).truncate 8)).setPC 0x3638#64
+  let a14:=(a13.setByte (word (0xfeb314 + 4 * j + 0)) ((word (loRem % 176)).truncate 8)).setPC 0x3638#64
   have st14 : Steps verifyImage a13 1 1 a14:=by
     refine step_decode (off:=60) (m := .store .b .x23 .x19 0#64) (c:=1) (by decide) rfl rfl rfl ?_
     have hr19 : a13.getReg .x19=word (loRem % 176):=by simp only [a13,a12,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,StoreKind.width,StoreKind.write,hsb0_addr,hsb0_v,↓reduceIte,hr19]; rfl
-  have hsb1_addr : a14.getReg .x23 + 1#64=word (0xfbc0b4 + 4 * j + 1):=by
-    have hr23 : a14.getReg .x23=word (0xfbc0b4 + 4 * j):=by simp only [a14,a13,getReg_setPC,getReg_setByte,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
+  have hsb1_addr : a14.getReg .x23 + 1#64=word (0xfeb314 + 4 * j + 1):=by
+    have hr23 : a14.getReg .x23=word (0xfeb314 + 4 * j):=by simp only [a14,a13,getReg_setPC,getReg_setByte,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     rw [hr23]; exact word_add_eq (by omega) (by decide) (by omega)
-  have hsb1_v : accessValid (word (0xfbc0b4 + 4 * j + 1)) 1=true :=
+  have hsb1_v : accessValid (word (0xfeb314 + 4 * j + 1)) 1=true :=
     accessValid_word (by unfold MEMORY_BYTES; omega) (by omega)
-  let a15:=(a14.setByte (word (0xfbc0b4 + 4 * j + 1)) ((word (loRem / 176)).truncate 8)).setPC 0x363c#64
+  let a15:=(a14.setByte (word (0xfeb314 + 4 * j + 1)) ((word (loRem / 176)).truncate 8)).setPC 0x363c#64
   have st15 : Steps verifyImage a14 1 1 a15:=by
     refine step_decode (off:=61) (m := .store .b .x23 .x24 1#64) (c:=1) (by decide) rfl rfl rfl ?_
     have hr24 : a14.getReg .x24=word (loRem / 176):=by simp only [a14,a13,a12,a11,a10,getReg_setPC,getReg_setByte,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
@@ -664,13 +664,13 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
     have hr22 : a20.getReg .x22=word aDig:=by simp only [a20,a19,a18,a17,a16,a15,a14,a13,a12,a11,a10,a9,a8,a7,a6,a5,a4,a3,getReg_setPC,getReg_setByte,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     have hr19 : a20.getReg .x19=word ((aDig / 176) * 176):=by simp only [a20,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr22,hr19,hsub_d2]; rfl
-  have ha21_s7 : a21.getReg .x23=word (0xfbc0b4 + 4 * j):=by
+  have ha21_s7 : a21.getReg .x23=word (0xfeb314 + 4 * j):=by
     simp only [a21,a20,a19,a18,a17,a16,a15,a14,a13,getReg_setPC,getReg_setByte,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
-  have hsb2_addr : a21.getReg .x23 + 2#64=word (0xfbc0b4 + 4 * j + 2):=by
+  have hsb2_addr : a21.getReg .x23 + 2#64=word (0xfeb314 + 4 * j + 2):=by
     rw [ha21_s7]; exact word_add_eq (by omega) (by decide) (by omega)
-  have hsb2_v : accessValid (word (0xfbc0b4 + 4 * j + 2)) 1=true :=
+  have hsb2_v : accessValid (word (0xfeb314 + 4 * j + 2)) 1=true :=
     accessValid_word (by unfold MEMORY_BYTES; omega) (by omega)
-  let a22:=(a21.setByte (word (0xfbc0b4 + 4 * j + 2)) ((word (aDig % 176)).truncate 8)).setPC 0x3658#64
+  let a22:=(a21.setByte (word (0xfeb314 + 4 * j + 2)) ((word (aDig % 176)).truncate 8)).setPC 0x3658#64
   have st22 : Steps verifyImage a21 1 1 a22:=by
     refine step_decode (off:=68) (m := .store .b .x23 .x19 2#64) (c:=1) (by decide) rfl rfl rfl ?_
     have hr19 : a21.getReg .x19=word (aDig % 176):=by simp only [a21,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
@@ -689,13 +689,13 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
     have hsh : d3m >>> 52=word (aDig / 176):=by
       apply BitVec.eq_of_toNat_eq; rw [barrett_152_cubed hrem,word_toNat (by omega)]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr19,show (52#64 : Word).toNat % 64=52 from rfl,hsh]; rfl
-  have hsb3_addr : a24.getReg .x23 + 3#64=word (0xfbc0b4 + 4 * j + 3):=by
-    have hr23 : a24.getReg .x23=word (0xfbc0b4 + 4 * j):=by
+  have hsb3_addr : a24.getReg .x23 + 3#64=word (0xfeb314 + 4 * j + 3):=by
+    have hr23 : a24.getReg .x23=word (0xfeb314 + 4 * j):=by
       simp only [a24,a23,a22,getReg_setPC,getReg_setByte,getReg_setReg_ite,reduceCtorEq,↓reduceIte,ha21_s7]
     rw [hr23]; exact word_add_eq (by omega) (by decide) (by omega)
-  have hsb3_v : accessValid (word (0xfbc0b4 + 4 * j + 3)) 1=true :=
+  have hsb3_v : accessValid (word (0xfeb314 + 4 * j + 3)) 1=true :=
     accessValid_word (by unfold MEMORY_BYTES; omega) (by omega)
-  let a25:=(a24.setByte (word (0xfbc0b4 + 4 * j + 3)) ((word (aDig / 176)).truncate 8)).setPC 0x3664#64
+  let a25:=(a24.setByte (word (0xfeb314 + 4 * j + 3)) ((word (aDig / 176)).truncate 8)).setPC 0x3664#64
   have st25 : Steps verifyImage a24 1 1 a25:=by
     refine step_decode (off:=71) (m := .store .b .x23 .x19 3#64) (c:=1) (by decide) rfl rfl rfl ?_
     have hr19 : a24.getReg .x19=word (aDig / 176):=by simp only [a24,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
@@ -768,19 +768,19 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
     have e1 : a28.getReg r=a25.getReg r:=by
       simp only [a28,a27,a26,getReg_setPC,getReg_setReg_ne _ (Ne.symm h17),getReg_setReg_ne _ (Ne.symm h12)]
     exact e1.trans (ha25_pres r hr')
-  have hout_b0 : Outside 0xfbc0b0 0xfbc200 a13 a14 :=
+  have hout_b0 : Outside 0xfeb310 0xfeb460 a13 a14 :=
     Outside.setByte_self (by decide) (by decide) a13 (by rw [word_toNat (by omega)]; omega)
       (by rw [word_toNat (by omega)]; omega) _
-  have hout_b1 : Outside 0xfbc0b0 0xfbc200 a14 a15 :=
+  have hout_b1 : Outside 0xfeb310 0xfeb460 a14 a15 :=
     Outside.setByte_self (by decide) (by decide) a14 (by rw [word_toNat (by omega)]; omega)
       (by rw [word_toNat (by omega)]; omega) _
-  have hout_b2 : Outside 0xfbc0b0 0xfbc200 a21 a22 :=
+  have hout_b2 : Outside 0xfeb310 0xfeb460 a21 a22 :=
     Outside.setByte_self (by decide) (by decide) a21 (by rw [word_toNat (by omega)]; omega)
       (by rw [word_toNat (by omega)]; omega) _
-  have hout_b3 : Outside 0xfbc0b0 0xfbc200 a24 a25 :=
+  have hout_b3 : Outside 0xfeb310 0xfeb460 a24 a25 :=
     Outside.setByte_self (by decide) (by decide) a24 (by rw [word_toNat (by omega)]; omega)
       (by rw [word_toNat (by omega)]; omega) _
-  have hout_all : Outside 0xfbc0b0 0xfbc200 m a28 :=
+  have hout_all : Outside 0xfeb310 0xfeb460 m a28 :=
     Outside.trans hout_b0 (Outside.trans hout_b1 (Outside.trans hout_b2 hout_b3))
   refine ⟨a28,hsteps,rfl,{
       sp:=(ha28_pres .x2 (by decide)).trans hc.sp
@@ -806,58 +806,58 @@ private theorem unpack_tail_step {m : MachineState} {rem j : Nat}
     by simp only [a28,a27,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte],
     hout_all,?_,?_,?_⟩
   · intro i hi
-    have ha4 : (word (0xfbc15c + 4 * i)).toNat % 4=0:=by rw [word_toNat (by omega)]; omega
+    have ha4 : (word (0xfeb3bc + 4 * i)).toNat % 4=0:=by rw [word_toNat (by omega)]; omega
     have hdisj (o : Nat) (ho : o < 4) :
-        (word (0xfbc0b4 + 4 * j + o)).toNat < (word (0xfbc15c + 4 * i)).toNat ∨
-        (word (0xfbc15c + 4 * i)).toNat + 4 ≤ (word (0xfbc0b4 + 4 * j + o)).toNat:=by
+        (word (0xfeb314 + 4 * j + o)).toNat < (word (0xfeb3bc + 4 * i)).toNat ∨
+        (word (0xfeb3bc + 4 * i)).toNat + 4 ≤ (word (0xfeb314 + 4 * j + o)).toNat:=by
       left; rw [word_toNat (by omega),word_toNat (by omega)]; omega
     change a25.getWord32 _=m.getWord32 _
-    have e3 : a25.getWord32 (word (0xfbc15c + 4 * i))=a22.getWord32 (word (0xfbc15c + 4 * i)) :=
+    have e3 : a25.getWord32 (word (0xfeb3bc + 4 * i))=a22.getWord32 (word (0xfeb3bc + 4 * i)) :=
       getWord32_setByte_disjoint a24 ha4 (hdisj 3 (by decide)) _
-    have e2 : a22.getWord32 (word (0xfbc15c + 4 * i))=a15.getWord32 (word (0xfbc15c + 4 * i)) :=
+    have e2 : a22.getWord32 (word (0xfeb3bc + 4 * i))=a15.getWord32 (word (0xfeb3bc + 4 * i)) :=
       getWord32_setByte_disjoint a21 ha4 (hdisj 2 (by decide)) _
-    have e1 : a15.getWord32 (word (0xfbc15c + 4 * i))=a14.getWord32 (word (0xfbc15c + 4 * i)) :=
+    have e1 : a15.getWord32 (word (0xfeb3bc + 4 * i))=a14.getWord32 (word (0xfeb3bc + 4 * i)) :=
       getWord32_setByte_disjoint a14 ha4 (hdisj 1 (by decide)) _
-    have e0 : a14.getWord32 (word (0xfbc15c + 4 * i))=m.getWord32 (word (0xfbc15c + 4 * i)) :=
+    have e0 : a14.getWord32 (word (0xfeb3bc + 4 * i))=m.getWord32 (word (0xfeb3bc + 4 * i)) :=
       getWord32_setByte_disjoint a13 ha4 (hdisj 0 (by decide)) _
     exact e3.trans (e2.trans (e1.trans e0))
   · intro k hk
-    have hne (o : Nat) (ho : o < 4) : word (0xfbc0b4 + 4 * j + o) ≠ word (0xfbc0b4 + k) :=
+    have hne (o : Nat) (ho : o < 4) : word (0xfeb314 + 4 * j + o) ≠ word (0xfeb314 + k) :=
       word_ne_of_ne (by omega) (by omega) (by omega)
     change a25.getByte _=m.getByte _
-    have e3 : a25.getByte (word (0xfbc0b4 + k))=a22.getByte (word (0xfbc0b4 + k)):=getByte_setByte_ne a24 (hne 3 (by decide)) _
-    have e2 : a22.getByte (word (0xfbc0b4 + k))=a15.getByte (word (0xfbc0b4 + k)):=getByte_setByte_ne a21 (hne 2 (by decide)) _
-    have e1 : a15.getByte (word (0xfbc0b4 + k))=a14.getByte (word (0xfbc0b4 + k)):=getByte_setByte_ne a14 (hne 1 (by decide)) _
-    have e0 : a14.getByte (word (0xfbc0b4 + k))=m.getByte (word (0xfbc0b4 + k)):=getByte_setByte_ne a13 (hne 0 (by decide)) _
+    have e3 : a25.getByte (word (0xfeb314 + k))=a22.getByte (word (0xfeb314 + k)):=getByte_setByte_ne a24 (hne 3 (by decide)) _
+    have e2 : a22.getByte (word (0xfeb314 + k))=a15.getByte (word (0xfeb314 + k)):=getByte_setByte_ne a21 (hne 2 (by decide)) _
+    have e1 : a15.getByte (word (0xfeb314 + k))=a14.getByte (word (0xfeb314 + k)):=getByte_setByte_ne a14 (hne 1 (by decide)) _
+    have e0 : a14.getByte (word (0xfeb314 + k))=m.getByte (word (0xfeb314 + k)):=getByte_setByte_ne a13 (hne 0 (by decide)) _
     exact e3.trans (e2.trans (e1.trans e0))
   · intro o ho
     have hcases : o=0∨o=1∨o=2∨o=3:=by omega
     rcases hcases with rfl | rfl | rfl | rfl
-    · have e3 : a25.getByte (word (0xfbc0b4 + 4 * j + 0)) = a22.getByte (word (0xfbc0b4 + 4 * j + 0)) := getByte_setByte_ne a24 (word_ne_of_ne (by omega) (by omega) (by omega)) _
-      have e2 : a22.getByte (word (0xfbc0b4 + 4 * j + 0))=a15.getByte (word (0xfbc0b4 + 4 * j + 0)):=getByte_setByte_ne a21 (word_ne_of_ne (by omega) (by omega) (by omega)) _
-      have e1 : a15.getByte (word (0xfbc0b4 + 4 * j + 0))=a14.getByte (word (0xfbc0b4 + 4 * j + 0)):=getByte_setByte_ne a14 (word_ne_of_ne (by omega) (by omega) (by omega)) _
+    · have e3 : a25.getByte (word (0xfeb314 + 4 * j + 0)) = a22.getByte (word (0xfeb314 + 4 * j + 0)) := getByte_setByte_ne a24 (word_ne_of_ne (by omega) (by omega) (by omega)) _
+      have e2 : a22.getByte (word (0xfeb314 + 4 * j + 0))=a15.getByte (word (0xfeb314 + 4 * j + 0)):=getByte_setByte_ne a21 (word_ne_of_ne (by omega) (by omega) (by omega)) _
+      have e1 : a15.getByte (word (0xfeb314 + 4 * j + 0))=a14.getByte (word (0xfeb314 + 4 * j + 0)):=getByte_setByte_ne a14 (word_ne_of_ne (by omega) (by omega) (by omega)) _
       change (a25.getByte _).toNat=_
       rw [e3,e2,e1]
-      change ((a13.setByte (word (0xfbc0b4 + 4 * j + 0)) ((word (loRem % 176)).truncate 8)).getByte _).toNat=_
+      change ((a13.setByte (word (0xfeb314 + 4 * j + 0)) ((word (loRem % 176)).truncate 8)).getByte _).toNat=_
       rw [getByte_setByte_eq, BitVec.truncate, BitVec.toNat_setWidth, word_toNat (by omega),
           Nat.mod_eq_of_lt (by omega : loRem % 176 < 2 ^ 8)]
       simp [unpackFour,loRem]
-    · have e3 : a25.getByte (word (0xfbc0b4 + 4 * j + 1)) = a22.getByte (word (0xfbc0b4 + 4 * j + 1)) := getByte_setByte_ne a24 (word_ne_of_ne (by omega) (by omega) (by omega)) _
-      have e2 : a22.getByte (word (0xfbc0b4 + 4 * j + 1))=a15.getByte (word (0xfbc0b4 + 4 * j + 1)):=getByte_setByte_ne a21 (word_ne_of_ne (by omega) (by omega) (by omega)) _
+    · have e3 : a25.getByte (word (0xfeb314 + 4 * j + 1)) = a22.getByte (word (0xfeb314 + 4 * j + 1)) := getByte_setByte_ne a24 (word_ne_of_ne (by omega) (by omega) (by omega)) _
+      have e2 : a22.getByte (word (0xfeb314 + 4 * j + 1))=a15.getByte (word (0xfeb314 + 4 * j + 1)):=getByte_setByte_ne a21 (word_ne_of_ne (by omega) (by omega) (by omega)) _
       change (a25.getByte _).toNat=_
       rw [e3,e2]
-      change ((a14.setByte (word (0xfbc0b4 + 4 * j + 1)) ((word (loRem / 176)).truncate 8)).getByte _).toNat=_
+      change ((a14.setByte (word (0xfeb314 + 4 * j + 1)) ((word (loRem / 176)).truncate 8)).getByte _).toNat=_
       rw [getByte_setByte_eq, BitVec.truncate, BitVec.toNat_setWidth, word_toNat (by omega),
           Nat.mod_eq_of_lt (by omega : loRem / 176 < 2 ^ 8)]
       simp [unpackFour,loRem]
-    · have e3 : a25.getByte (word (0xfbc0b4 + 4 * j + 2)) = a22.getByte (word (0xfbc0b4 + 4 * j + 2)) := getByte_setByte_ne a24 (word_ne_of_ne (by omega) (by omega) (by omega)) _
+    · have e3 : a25.getByte (word (0xfeb314 + 4 * j + 2)) = a22.getByte (word (0xfeb314 + 4 * j + 2)) := getByte_setByte_ne a24 (word_ne_of_ne (by omega) (by omega) (by omega)) _
       change (a25.getByte _).toNat=_
       rw [e3]
-      change ((a21.setByte (word (0xfbc0b4 + 4 * j + 2)) ((word (aDig % 176)).truncate 8)).getByte _).toNat=_
+      change ((a21.setByte (word (0xfeb314 + 4 * j + 2)) ((word (aDig % 176)).truncate 8)).getByte _).toNat=_
       rw [getByte_setByte_eq, BitVec.truncate, BitVec.toNat_setWidth, word_toNat (by omega),
           Nat.mod_eq_of_lt (by omega : aDig % 176 < 2 ^ 8)]
       simp [unpackFour,aDig]
-    · change ((a24.setByte (word (0xfbc0b4 + 4 * j + 3)) ((word (aDig / 176)).truncate 8)).getByte _).toNat=_
+    · change ((a24.setByte (word (0xfeb314 + 4 * j + 3)) ((word (aDig / 176)).truncate 8)).getByte _).toNat=_
       rw [getByte_setByte_eq, BitVec.truncate, BitVec.toNat_setWidth, word_toNat (by omega),
           Nat.mod_eq_of_lt (by omega : aDig / 176 < 2 ^ 8)]
       simp [unpackFour,aDig]
@@ -876,10 +876,10 @@ structure OuterInv (sSetup : MachineState) (v0 : List Nat) (j : Nat) (s : Machin
  c : LoopConsts s
  a2 : s.getReg .x12=word j
  a7 : s.getReg .x17=word (10716 - 238 * j)
- out : Outside 0xfbc0b0 0xfbc200 sSetup s
- limbs : ∀ i < 41,(s.getWord32 (word (0xfbc15c + 4 * i))).toNat =
+ out : Outside 0xfeb310 0xfeb460 sSetup s
+ limbs : ∀ i < 41,(s.getWord32 (word (0xfeb3bc + 4 * i))).toNat =
       (runPassesAux v0 [] j).1.getD i 0
- digs : ∀ k < 4 * j,(s.getByte (word (0xfbc0b4 + k))).toNat =
+ digs : ∀ k < 4 * j,(s.getByte (word (0xfeb314 + k))).toNat =
       (runPassesAux v0 [] j).2.getD k 0
 include slice in
 private theorem outer_step {sSetup s : MachineState} {v0 : List Nat}
@@ -913,14 +913,14 @@ private theorem outer_step {sSetup s : MachineState} {v0 : List Nat}
     have hand : (word (10716 - 238 * j) >>> 6) &&& (-4#64)=word (4 * wid):=by
       apply BitVec.eq_of_toNat_eq; rw [ha7_wid,word_toNat (by omega)]
     simp only [Micro.exec,BinOp.eval,Src.eval,hr20,hand]; rfl
-  let h4:=(h3.setReg .x20 (word (0xfbc158 + 4 * wid))).setPC 0x35d8#64
+  let h4:=(h3.setReg .x20 (word (0xfeb3b8 + 4 * wid))).setPC 0x35d8#64
   have sh4 : Steps verifyImage h3 1 1 h4:=by
     refine step_decode (off:=36) (m := .alu .x20 .add (.reg .x16) (.reg .x20)) (c:=1) (by decide) rfl rfl rfl ?_
-    have hr16 : h3.getReg .x16=word 0xfbc158:=by
+    have hr16 : h3.getReg .x16=word 0xfeb3b8:=by
       simp only [h3,h2,h1,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte,inv.c.a6]
     have hr20 : h3.getReg .x20=word (4 * wid):=by
       simp only [h3,getReg_setPC,getReg_setReg_ite,reduceCtorEq,↓reduceIte]
-    have hadd : word 0xfbc158 + word (4 * wid)=word (0xfbc158 + 4 * wid) :=
+    have hadd : word 0xfeb3b8 + word (4 * wid)=word (0xfeb3b8 + 4 * wid) :=
       word_add_eq (by decide) (by omega) (by omega)
     simp only [Micro.exec,BinOp.eval,Src.eval,hr16,hr20,hadd]; rfl
   have st_hdr : Steps verifyImage s 4 4 h4 :=
@@ -978,10 +978,10 @@ private theorem outer_step {sSetup s : MachineState} {v0 : List Nat}
     unpack_tail_step (verifyImage:=verifyImage) hrem_lt hj hm_pc invI.c invI.a2 invI.a7 hm_s3
   have hsteps : Steps verifyImage s (32 + 10 * wid) (53 + 16 * wid) p :=
     Steps.of_eq (st_hdr.trans (st_inner.trans st_tail)) (by omega) (by omega)
-  have hout_m : Outside 0xfbc0b0 0xfbc200 s m:=Outside.mono invI.out (by decide) (by decide)
-  have hbyte_m : ∀ k < 4 * j,m.getByte (word (0xfbc0b4 + k))=s.getByte (word (0xfbc0b4 + k)):=by
+  have hout_m : Outside 0xfeb310 0xfeb460 s m:=Outside.mono invI.out (by decide) (by decide)
+  have hbyte_m : ∀ k < 4 * j,m.getByte (word (0xfeb314 + k))=s.getByte (word (0xfeb314 + k)):=by
     intro k hk
-    have hlt_addr : (word (0xfbc0b4 + k)).toNat < 0xfbc158:=by rw [word_toNat (by omega)]; omega
+    have hlt_addr : (word (0xfeb314 + k)).toNat < 0xfeb3b8:=by rw [word_toNat (by omega)]; omega
     exact Outside.getByte (by decide) (by decide) invI.out (Or.inl hlt_addr)
   refine ⟨p,hsteps,{
     pc:=hp_pc
@@ -1013,7 +1013,7 @@ private theorem outer_step {sSetup s : MachineState} {v0 : List Nat}
         exact inv.digs k hk_old
       · rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), hdlen,
             ← List.getD_eq_getElem?_getD]
-        have hkeq : 0xfbc0b4 + k=0xfbc0b4 + 4 * j + (k - 4 * j):=by omega
+        have hkeq : 0xfeb314 + k=0xfeb314 + 4 * j + (k - 4 * j):=by omega
         rw [hkeq]
         exact hp_new (k - 4 * j) (by omega)
   }⟩
@@ -1030,24 +1030,24 @@ private theorem outer_run {sSetup : MachineState} {v0 : List Nat}
     obtain ⟨s1,h1,inv1⟩:=ih (by omega)
     obtain ⟨s2,h2,inv2⟩:=outer_step (verifyImage:=verifyImage) hv0_len (by omega) inv1
     exact ⟨s2,Steps.of_eq (h1.trans h2) (passSteps_succ j).symm (passCycles_succ j).symm,inv2⟩
-structure Post2 (s1 : MachineState) (sig : Bytes 2741) (s : MachineState) : Prop where
+structure Post2 (s1 : MachineState) (sig : Bytes 2740) (s : MachineState) : Prop where
  pc : s.pc=0x3670#64
- sp : s.getReg .x2=word 0xfbc0b0
+ sp : s.getReg .x2=word 0xfeb310
  ra : s.getReg .x1=word 0x1064
- t2 : s.getReg .x7=word 0xfbcc4f
+ t2 : s.getReg .x7=word 0xfebeaf
  a0 : s.getReg .x10=word 80
- a1 : s.getReg .x11=word 0xfbc450
- a3 : s.getReg .x13=word 0xfbd0c0
+ a1 : s.getReg .x11=word 0xfeb6b0
+ a3 : s.getReg .x13=word 0xfec320
  a4 : s.getReg .x14=word 2600
  a5 : s.getReg .x15=word 2127
  radix : s.getReg .x31=word 176
- out : Outside 0xfbc0b0 0xfbc200 s1 s
- limbs : ∀ i < 41,(s.getWord32 (word (0xfbc15c + 4 * i))).toNat =
+ out : Outside 0xfeb310 0xfeb460 s1 s
+ limbs : ∀ i < 41,(s.getWord32 (word (0xfeb3bc + 4 * i))).toNat =
       (runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).1.getD i 0
- digs : ∀ k < 168,(s.getByte (word (0xfbc0b4 + k))).toNat =
+ digs : ∀ k < 168,(s.getByte (word (0xfeb314 + k))).toNat =
       (runPasses (initLimbs (srcWord (A156.Codec.emit sig)))).2.getD k 0
 include slice in
-theorem stage2_run {s0 s1 : MachineState} {sig : Bytes 2741}
+theorem stage2_run {s0 s1 : MachineState} {sig : Bytes 2740}
     (hp1 : Post1 s0 sig s1) (hconsts : DecodeConsts s1) :
     ∃ s2,Steps verifyImage s1 10734 17238 s2∧Post2 s1 sig s2:=by
   have hobl : blk_stage2_setup.res.obligs s1:=by
@@ -1056,7 +1056,7 @@ theorem stage2_run {s0 s1 : MachineState} {sig : Bytes 2741}
     Steps.of_eq (symRun_sound blk_stage2_setup (codeAt_stage2_setup (verifyImage:=verifyImage)) s1 hp1.pc hobl) rfl rfl
   let sSetup:=blk_stage2_setup.res.toState s1
   have hmem_setup : ∀ a,sSetup.getMem a=s1.getMem a:=fun _=>rfl
-  have hc21 : s1.getMem (word 0xfbd728)=0x479e80b9c31de1d3#64 :=
+  have hc21 : s1.getMem (word 0xfec988)=0x479e80b9c31de1d3#64 :=
     hconsts.1
   let v0:=initLimbs (srcWord (A156.Codec.emit sig))
   have hv0_len : v0.length=41:=by simp [v0,initLimbs]

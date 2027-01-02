@@ -698,8 +698,8 @@ def coinTree
            dist:=piPMF (fun ans=>(ih ans).dist)
            eval:=fun f => .askHash q fun ans=>(ih ans).eval (f ans) }
      | .inr m,ih =>
-         let _ : ∀ out : Option (Bytes 2741),Fintype (ih out).Space:=fun out=>(ih out).fintype
-         { Space := (out : Option (Bytes 2741)) → (ih out).Space
+         let _ : ∀ out : Option (Bytes 2740),Fintype (ih out).Space:=fun out=>(ih out).fintype
+         { Space := (out : Option (Bytes 2740)) → (ih out).Space
            fintype:=inferInstance
            dist:=piPMF (fun out=>(ih out).dist)
            eval:=fun f => .askSign m fun out=>(ih out).eval (f out) })
@@ -905,18 +905,18 @@ private theorem runFixed_interact_gen
              fun r => F' ((toPairOpt r.1.1, toSignLog r.1.2), r.2) := by
            funext r; rfl
          rw [hF',ih s.2 (u + s.1.length) F']
-         let _ : ∀ out : Option (Bytes 2741), Fintype (coinTree (k out)).Space :=
+         let _ : ∀ out : Option (Bytes 2740), Fintype (coinTree (k out)).Space :=
            fun out=>(coinTree (k out)).fintype
          change ∑ c : (coinTree (k s.2)).Space,
              (coinTree (k s.2)).dist c *
                F (((play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).2.1,
                     (m,s.2) :: (play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).2.2),
                   u + s.1.length + (play h (interactJobWith sJob ((coinTree (k s.2)).eval c))).1.length) =
-           ∑ f : (out : Option (Bytes 2741))→ (coinTree (k out)).Space,
+           ∑ f : (out : Option (Bytes 2740))→ (coinTree (k out)).Space,
              piPMF (fun out=>(coinTree (k out)).dist) f *
                F ((play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).2,
                   u + (play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).1.length)
-         have hplay : ∀ f : (out : Option (Bytes 2741))→ (coinTree (k out)).Space,
+         have hplay : ∀ f : (out : Option (Bytes 2740))→ (coinTree (k out)).Space,
              F ((play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).2,
                 u + (play h (interactJobWith sJob (.askSign m fun out=>(coinTree (k out)).eval (f out)))).1.length) =
              F (((play h (interactJobWith sJob ((coinTree (k s.2)).eval (f s.2)))).2.1,

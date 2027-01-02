@@ -572,7 +572,7 @@ theorem resolve_ok : Checked resolve 47543:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=13115:=by
+theorem task_length : task.length=12744:=by
   have k : initializeCode.length=133:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -825,10 +825,10 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=3274+w₀.length:
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=16389:=
+theorem program_length : (Boot.allCode task).length=16018:=
   (code_length task).trans (congrArg (3274+·) task_length)
 
-theorem signer_bytes : image.byteSize=109052:=by
+theorem signer_bytes : image.byteSize=107568:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 

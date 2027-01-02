@@ -657,20 +657,20 @@ theorem matcher_length : Entry.program.length=2632:=by
     Root.fallback_length,Pull.valid.2,Root.lengths.1,Root.lengths.2]
   decide +kernel
 
-theorem launch_zero_length : (Turn.launchCode 0).length=5430:=by
+theorem launch_zero_length : (Turn.launchCode 0).length=5059:=by
   simp only [Turn.launchCode,if_true,Passage.harvest,Under.forestCode,Sprout.total,List.length_append]
   decide +kernel
 
-theorem front_length : front.length=10180:=by
+theorem front_length : front.length=9809:=by
   simp only [front,shared,siblingCode,startCode,fineCode,rowsCode,mux,tail1,tail2,List.length_append,
     Batch.split_length,matcher_length,launch_zero_length]
   decide +kernel
 
 theorem back_length : back.length=536:=by decide +kernel
-theorem length : step.length=10716:=by rw [step,List.length_append,front_length,back_length]
+theorem length : step.length=10345:=by rw [step,List.length_append,front_length,back_length]
 
-theorem rounds_ok : Checked rounds 10723:=by
-  have bound : Checked step 10716:=⟨(front_ok.append back_ok).1,length.le⟩
+theorem rounds_ok : Checked rounds 10352:=by
+  have bound : Checked step 10345:=⟨(front_ok.append back_ok).1,length.le⟩
   exact bound.loop (f:=stop) (by rw [length];decide +kernel)
 
 theorem short : step.length+6≤2^18:=by rw [length];decide

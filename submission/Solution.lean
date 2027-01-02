@@ -40,12 +40,12 @@ theorem layout_offsets : submission.layout =
   { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 private theorem sum_bytes {k s v : Riscv.Image}
-    (a : k.byteSize = 7608) (b : s.byteSize = 109052) (c : v.byteSize = 100080) :
-    k.byteSize + s.byteSize + v.byteSize = 216740 := by rw [a, b, c]
+    (a : k.byteSize = 7608) (b : s.byteSize = 107568) (c : v.byteSize = 100080) :
+    k.byteSize + s.byteSize + v.byteSize = 215256 := by rw [a, b, c]
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 216740 :=
+    (submission.image .verify).byteSize = 215256 :=
   @sum_bytes (submission.image .keygen) (submission.image .sign) (submission.image .verify)
     ((congrArg Riscv.Image.byteSize (show submission.image .keygen = keygenImage from rfl)).trans keygenImage_bytes)
     ((congrArg Riscv.Image.byteSize (show submission.image .sign = image from rfl)).trans A156.Sign.Close.signer_bytes)

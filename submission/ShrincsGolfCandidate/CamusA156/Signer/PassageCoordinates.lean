@@ -117,7 +117,7 @@ def third (m : Nat) := many [
     binary .DIVU .x6 .x4 .x5,li .x7 52,binary .REMU .x19 .x6 .x7]
 
 theorem third_run (h : Hash) (p : LoadedAt s draw) (b : m<12) :
-    Exec h ((third m).reserve 32) s ((third m).next s) 32 0 0 ∧
+    (third m).ok s ∧ (third m).cost + 2 ≤ 32 ∧
     ((third m).next s).getReg .x19=w (rankAt draw m) := by
   obtain ⟨l,a⟩:=aligned m
   have g:=group_bound draw m
@@ -128,7 +128,7 @@ theorem third_run (h : Hash) (p : LoadedAt s draw) (b : m<12) :
       True ∧ True ∧ True
     rw [Nat.mod_eq_of_lt l,w_add,Nat.add_zero]
     exact ⟨trivial,access (by omega) a,trivial,trivial,trivial,trivial,trivial⟩
-  refine ⟨Pack.exec h k (by decide) ?_,?_⟩
+  refine ⟨k,?_,?_⟩
   · exact (show 26≤32 by decide)
   · change rv64_remu (rv64_divu
       (s.getMem (w ((params+source m)%2^22)+w 0)) (w (divisor m))) (w 52)=_
@@ -215,13 +215,13 @@ def initial := many [li .x3 335872,fetch .x4 .x3 40,fetch .x5 .x3 48,li .x6 32,
 def finalKey := many [li .x3 335872,fetch .x4 .x3 56,immediate .ADDI .x19 .x4 52]
 
 theorem initial_run (h : Hash) (p : LoadedAt s draw) :
-    Exec h (initial.reserve 32) s (initial.next s) 32 0 0 ∧
+    initial.ok s ∧ initial.cost + 2 ≤ 32 ∧
     (initial.next s).getReg .x19=w (rootKey draw) := by
   have a : initial.ok s:=by
     change True ∧ accessValid (w params+w 40) 8=true ∧ accessValid (w params+w 48) 8=true ∧
       True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True ∧ True
     decide
-  refine ⟨Pack.exec h a (by decide) (by decide),?_⟩
+  refine ⟨a,by decide,?_⟩
   change rv64_remu (rv64_divu (s.getMem (w params+w 40)) (w 32)) (w 2) * w 9306 +
     s.getMem (w params+w 48)=_
   have b : draw.route.val<2^64:=by have t:=draw.route.isLt;omega
@@ -230,12 +230,12 @@ theorem initial_run (h : Hash) (p : LoadedAt s draw) :
     (A156.Sampling.guard_rule draw).2]
 
 theorem final_run (h : Hash) (p : LoadedAt s draw) :
-    Exec h (finalKey.reserve 32) s (finalKey.next s) 32 0 0 ∧
+    finalKey.ok s ∧ finalKey.cost + 2 ≤ 32 ∧
     (finalKey.next s).getReg .x19=w (draw.terminal.val+52) := by
   have a : finalKey.ok s:=by
     change True ∧ accessValid (w params+w 56) 8=true ∧ True ∧ True
     decide
-  refine ⟨Pack.exec h a (by decide) (by decide),?_⟩
+  refine ⟨a,by decide,?_⟩
   change s.getMem (w params+w 56)+w 52=_
   rw [w_add,as_rd,p.terminal,w_add]
 
@@ -244,19 +244,19 @@ def lookup (j : Nat) :=
 
 theorem lookup_run (h : Hash) (p : LoadedAt s draw) (j : Nat) :
     let t:=(lookup j).next s
-    Exec h ((lookup j).reserve 32) s t 32 0 0 ∧ t.getReg .x19=w (if j<6 then rootKey draw else number draw j-18612) ∧
+    (lookup j).ok s ∧ (lookup j).cost + 2 ≤ 32 ∧ t.getReg .x19=w (if j<6 then rootKey draw else number draw j-18612) ∧
     t.getReg .x2=s.getReg .x2 ∧ ∀ i, rd t i=rd s i := by
   dsimp only
   unfold lookup number
   split_ifs
-  · obtain ⟨r,e⟩:=initial_run h p
-    exact ⟨r,e,rfl,fun _=>rfl⟩
-  · obtain ⟨r,e⟩:=third_run (m:=(j-6)/3) h p (by omega)
+  · obtain ⟨r,wc,e⟩:=initial_run h p
+    exact ⟨r,wc,e,rfl,fun _=>rfl⟩
+  · obtain ⟨r,wc,e⟩:=third_run (m:=(j-6)/3) h p (by omega)
     rw [Nat.add_sub_cancel_left]
-    exact ⟨r,e,rfl,fun _=>rfl⟩
-  · obtain ⟨r,e⟩:=final_run h p
+    exact ⟨r,wc,e,rfl,fun _=>rfl⟩
+  · obtain ⟨r,wc,e⟩:=final_run h p
     rw [show 18664+draw.terminal.val-18612=draw.terminal.val+52 by omega]
-    exact ⟨r,e,rfl,fun _=>rfl⟩
+    exact ⟨r,wc,e,rfl,fun _=>rfl⟩
 
 end Alphabet
 
@@ -479,7 +479,7 @@ def readEntry := many [literal .x3 6576,binary .ADD .x4 .x2 .x3,shr .x5 .x19 1,
   shl .x12 .x21 32,shr .x13 .x12 32]
 
 theorem read_run (h : Hash) (p : Bound s addr) (k : s.getReg .x19=w i) (b : i<130) :
-    Exec h (readEntry.reserve 15) s (readEntry.next s) 15 0 0 ∧
+    readEntry.ok s ∧
     (readEntry.next s).getReg .x13=w (shortDatum i) := by
   have a : readEntry.ok s:=by
     change True ∧ True ∧ True ∧ True ∧ True ∧ 
@@ -488,32 +488,34 @@ theorem read_run (h : Hash) (p : Bound s addr) (k : s.getReg .x19=w i) (b : i<13
     exact p.data.access (by rw [pages_len];omega) (by omega)
   have e : (readEntry.next s).getReg .x13 = (((s.getMem (((s.getReg .x2 + w 6576) + ((s.getReg .x19 >>> (1:Nat)) <<< (3:Nat))) + w 0) >>> (((s.getReg .x19 &&& w 1) <<< (5:Nat)).toNat%64)) <<< (32:Nat)) >>> (32:Nat)):=rfl
   rw [k,p.reg,halve b,parity b,w_add,w_add,w_add,Nat.add_zero,as_rd] at e
-  exact ⟨Pack.exec h a (by decide) (by decide),e.trans (get_page p.data b)⟩
+  exact ⟨a,e.trans (get_page p.data b)⟩
 
-def chop (j : Nat) := many [literal .x14 (4*nibble j),binary .SRL .x15 .x13 .x14,
+/-- The shift count is fixed when assembling the signer. -/
+def chop (j : Nat) := many [shr .x15 .x13 (BitVec.ofNat 6 (4*nibble j)),
   immediate .ANDI .x18 .x15 15]
 
-theorem chop_run (h : Hash) (p : s.getReg .x13=w (datum (number draw j))) (b : j<45) :
-    Exec h ((chop j).reserve 7) s ((chop j).next s) 7 0 0 ∧
+theorem chop_run (p : s.getReg .x13=w (datum (number draw j))) (b : j<45) :
     ((chop j).next s).getReg .x18=w (digit draw j):=by
-  refine ⟨Pack.exec h ⟨trivial,trivial,trivial,trivial⟩ (by decide) (show 7≤7 by decide),?_⟩
-  change s.getReg .x13 >>> ((w ((4*nibble j)%2^22)).toNat%64) &&& w 15=_
-  have k:=shift b
-  rw [p,Nat.mod_eq_of_lt (by omega : 4*nibble j<2^22),w_nat (by omega),
-    Nat.mod_eq_of_lt k,cut b]
+  change s.getReg .x13 >>> (BitVec.ofNat 6 (4*nibble j)).toNat &&& w 15=_
+  have k : 4*nibble j < 2^6 := shift b
+  rw [p,BitVec.toNat_ofNat,Nat.mod_eq_of_lt k,cut b]
+
+/-- The loop in the root path retains its own checks. The short path is straight-line. -/
+def shortFetch (j : Nat) := Pack.seq (lookup j) (Pack.seq readEntry (chop j))
 
 def fetchDigit (j : Nat) :=
-  (lookup j).reserve 32 ++
-    if j<6 then RootDigits.program j else (readEntry.reserve 15 ++ (chop j).reserve 7)
+  if j<6 then (lookup j).reserve 32 ++ RootDigits.program j
+  else (shortFetch j).reserve 54
 
 theorem fetch_run (h : Hash) (a : LoadedAt s draw) (p : Bound s addr) (b : j<45) :
     ∃ t, Exec h (fetchDigit j) s t 2852 0 0 ∧ t.getReg .x18=w (digit draw j) ∧
       t.getReg .x2=s.getReg .x2 ∧ ∀ i, rd t i=rd s i := by
-  obtain ⟨r,k,e,g⟩:=lookup_run h a j
+  obtain ⟨ready,wc,k,e,g⟩:=lookup_run h a j
   have f : Bound ((lookup j).next s) addr:=⟨e.trans p.reg,p.data.copy (fun i _ _=>g i)⟩
   unfold fetchDigit
   by_cases l : j<6
   · rw [if_pos l] at k ⊢
+    have r := Pack.exec h ready (by decide) wc
     obtain ⟨t,q,m,d⟩:=RootDigits.run h f.reg (root_data f.data) (b:=guard draw) (r:=draw.root.val)
       k (Nat.mod_lt _ (by decide)) draw.root.isLt l
     rw [A156.Fts.rootWord_eq_frozen] at d
@@ -523,8 +525,12 @@ theorem fetch_run (h : Hash) (a : LoadedAt s draw) (p : Bound s addr) (b : j<45)
     have lo : 18612 ≤ number draw j := by unfold number;split_ifs <;> omega
     obtain ⟨q,c⟩:=read_run h f k (by have := bounds draw j;omega)
     rw [shortDatum,Nat.add_sub_of_le lo] at c
-    obtain ⟨o,x⟩:=chop_run h c b
-    exact ⟨_,(r.pre (q.pre o)).relax (by decide),x,e,g⟩
+    have ok : (shortFetch j).ok s := ⟨ready,q,trivial,trivial,trivial⟩
+    have fit : (shortFetch j).cost + 2 ≤ 54 := by
+      change (lookup j).cost + (13 + 2) + 2 ≤ 54
+      omega
+    have z := Pack.exec h ok (by decide) fit
+    exact ⟨_,z.relax (by decide),chop_run c b,e,g⟩
 
 end Alphabet
 

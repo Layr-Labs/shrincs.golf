@@ -1301,7 +1301,7 @@ def emitPair := many [store .eight .x3 .x10 0,store .eight .x3 .x4 8]
 theorem store_pair (h : Hash) (v : s.getReg .x3=w a) (x : s.getReg .x10=w b)
     (y : s.getReg .x4=w c) (al : a%8=0) (sm : a+16≤2^24) :
     let t:=emitPair.next s
-    Exec h (emitPair.reserve 4) s t 4 0 0 ∧ Local s t a (a+16) ∧
+    emitPair.ok s ∧ Local s t a (a+16) ∧
       rd t a=w b ∧ rd t (a+8)=w c := by
   have k : emitPair.ok s := by
     simp only [emitPair,Pack.many,List.foldr,Pack.seq,Pack.skip,Pack.store,Pack.Span.write,id_eq,
@@ -1313,18 +1313,19 @@ theorem store_pair (h : Hash) (v : s.getReg .x3=w a) (x : s.getReg .x10=w b)
       wo_store,v,x,y]
     change (s.setMem (w a+w 0) (w b)).setMem (w a+w 8) (w c) = _
     rw [w_add,Nat.add_zero,w_add];rfl
-  refine ⟨Pack.exec h k (by decide) (by decide),?_,?_,?_⟩
+  refine ⟨k,?_,?_,?_⟩
   · rw [e];exact (Local.write (by omega) le_rfl (by omega)).trans
       (Local.write (by omega) (by omega) (by omega))
   · rw [e,rd_wr (by omega) (by omega),if_neg (by omega),rd_here]
   · rw [e,rd_here]
 
+/-- One check covers all three straight-line packs. Their total charge stays 56. -/
 def step (r : Bool) (i : Nat) :=
-  ((prepare r i).reserve 14 ++ chooseNext.reserve 38) ++ emitPair.reserve 4
+  (Pack.seq (Pack.seq (prepare r i) chooseNext) emitPair).reserve 56
 
 theorem emit_run (h : Hash) (p : Ready s draw isRing i) (b : i<heightOf isRing) :
     let t:=emitPair.next s
-    Exec h (emitPair.reserve 4) s t 4 0 0 ∧
+    emitPair.ok s ∧
       Local s t (metaAt (index isRing i)) (metaAt (index isRing (i+1))) ∧
       Meta t draw isRing i ∧ Cursor t draw isRing (i+1) := by
   have l:=ForestLayer.meta_lim (Nat.lt_succ_of_lt (inside b))
@@ -1339,7 +1340,12 @@ theorem step_run (h : Hash) (p : Cursor s draw isRing i) (b : i<heightOf isRing)
       Local s t (metaAt (index isRing i)) (metaAt (index isRing (i+1))) ∧
       Meta t draw isRing i ∧ Cursor t draw isRing (i+1) := by
   obtain ⟨r,m,v,q⟩:=emit_run h (chosen (arguments p b) b) b
-  exact ⟨_,((prepare_run h s isRing i).pre (chooseNext_run h _)).pre r,rfl,m,v,q⟩
+  have prep : (prepare isRing i).ok s := ⟨trivial,trivial,trivial,trivial,trivial⟩
+  have pick : chooseNext.ok ((prepare isRing i).next s) :=
+    ⟨trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
+  have ok : (Pack.seq (Pack.seq (prepare isRing i) chooseNext) emitPair).ok s :=
+    ⟨⟨prep,pick⟩,r⟩
+  exact ⟨_,Pack.exec h ok (by decide) (show 52 ≤ 56 by decide),rfl,m,v,q⟩
 
 def code (r : Bool) : Nat → Code
   | 0=>[]

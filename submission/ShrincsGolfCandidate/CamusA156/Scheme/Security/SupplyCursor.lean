@@ -462,10 +462,7 @@ theorem topLeaf_off_private (p : Position) (l : Layer) (v lf : Nat) :
  refine read_link (read_series (ordinary v lf) 15 0 fun j =>
   read_chain _ 42 0 _ fun i a =>
    not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)) fun xs => ?_
- refine read_link (read_series (absorb v lf xs) 4 15 fun j =>
-  read_chain _ 42 0 _ fun i a =>
-   not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)) fun ms => ?_
- refine read_link (read_series (topEnd v lf xs ms) 3 19 fun j =>
+ refine read_link (read_series (absorb v lf xs) 7 15 fun j =>
   read_chain _ 42 0 _ fun i a =>
    not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)) fun ys => ?_
  exact read_ask _ _
@@ -512,7 +509,7 @@ theorem fullLeaf_off_private (p : Position) (l : Layer) (m : Layer) (t lf v : Na
   read_walk _ (alphabet m - 1) 0 _ fun i x=>read_hash _ _ _ _ _ _ _ _
    (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide))) fun _ => ?_
  exact read_bind (read_hash _ _ _ _ _ _ _ _
-  (not_private_circuit_other p l _ _ _ _ _ _ _ (by unfold Bills.leafKind; decide) (by unfold Bills.leafKind; decide) (by unfold Bills.leafKind; decide))) (fun _=>read_pure _)
+  (not_private_circuit_other p l _ _ _ _ _ _ _ (by unfold Bills.leafKind; split <;> decide) (by unfold Bills.leafKind; split <;> decide) (by unfold Bills.leafKind; split <;> decide))) (fun _=>read_pure _)
 attribute [local irreducible] fullLeaf
 theorem sibling_off_private (p : Position) (l : Layer) (k : Key) (m : Layer) (t lf : Nat) :
   Reads (fun x => ¬ Private p l x) (sibling k m t lf).run :=
@@ -534,17 +531,14 @@ theorem privateChain_off_private (p : Position) (l : Layer) (k : Key) (pos j a :
    Reads (fun x => ¬ Private p l x) (privateChain k pos j a).run:=by
  unfold privateChain
  exact read_bind (read_call _ (not_private_of_tag (by rw [terminalPRF_tag]; decide)))
-   fun _=>read_walk _ 5 0 _ fun i x=>read_hash _ _ _ _ _ _ _ _
+   fun _=>read_walk _ 15 0 _ fun i x=>read_hash _ _ _ _ _ _ _ _
      (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide))
 attribute [local irreducible] privateChain
 theorem bottom_off_private (p : Position) (l : Layer) (k : Key) (pos j : Nat) :
   Reads (fun x => ¬ Private p l x) (bottom k pos j).run:=by
  unfold bottom
  exact read_bind (privateChain_off_private p l k pos j 1) fun _ =>
-  read_bind (privateChain_off_private p l k pos j 2) fun _ =>
-  read_bind (read_hash _ _ _ _ _ _ _ _
-   (not_private_circuit_other p l _ _ _ _ _ _ _ (by decide) (by decide) (by decide)))
-  (fun _=>read_pure _)
+  read_pure _
 attribute [local irreducible] bottom
 theorem ringLevel_off_private (p : Position) (l : Layer) (pos i : Nat) (xs : Nodes) :
   Reads (fun x => ¬ Private p l x) (ringLevel pos i xs).run:=by

@@ -627,7 +627,7 @@ structure DirectClipInputsAtFullN (β : Books) (Y : Nat) (H_high : Rat) : Prop w
   sumFinQ E.length (fun i =>
    MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
     ellDirectCapMean 28 A156.Frozen.margin (a150Weight E[i]) (law β y E[i]) (c i)) /
-    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 1749268001 / 2 ^ 34
+    (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 21625 / 100000
  high_le : ∀ (y : Target) (E : List Position),E.Nodup→ Y ≤ Tail.retained E→
   sumFinQ E.length (fun i =>
    a150Weight E[i] *
@@ -702,7 +702,7 @@ theorem directClipInputs_of_weight_envelope {β : Books} {Y : Nat} {H_high : Rat
       sumFinQ E.length (fun i =>
         MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
           ellDirectCapMean 28 A156.Frozen.margin (α E i) (law β y E[i]) (c i)) /
-          (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 1749268001 / 2 ^ 34)
+          (Tail.retained E : Rat) ^ A156.G2.Thinning.B1.N) ≤ 21625 / 100000)
     (hHigh : ∀ (y : Target) (E : List Position),E.Nodup→ Y ≤ Tail.retained E→
       sumFinQ E.length (fun i =>
         α E i * (MultiExpQ (slotW E) A156.G2.Thinning.B1.N (fun c =>
@@ -891,7 +891,7 @@ theorem agrees (cs : List Nat) (s : Nat) : Frozen.words cs s=book cs s:=by
 theorem root_book (b : Nat) : Frozen.roots b=roots b:=by
  rw [Frozen.roots,agrees]
  rfl
-theorem roots_unique (b : Fin 2) {i j : Fin 8112}
+theorem roots_unique (b : Fin 2) {i j : Fin 9306}
     (h : ∀ k < 6,frozenBooks.roots b i k ≤ frozenBooks.roots b j k) : i=j:=by
   have nd : (roots b.val).Nodup:=List.Pairwise.filter _ (distinct _ _)
   have cert (w : List Nat) (hw : w ∈ roots b.val) : w.length=6∧w.sum=17 :=
@@ -914,23 +914,23 @@ theorem triples_unique {i j : Fin 52}
   simp only [frozenBooks,Frozen.triples,agrees] at cmp
   exact cmp
 def coords (t : Tail.Quad):=[t.1,t.2.1,t.2.2.1,t.2.2.2]
-theorem table_eq : Tail.table.map coords=book [8,8,5,5] 9:=by
+theorem table_eq : Tail.table.map coords=book [8,8,14,0] 14:=by
  decide +kernel
-theorem terminal_at (i : Fin 178) (k : Fin 4) :
-   ((book [8,8,5,5] 9).getD i.val []).getD k.val 0=Tail.readWord i k:=by
+theorem terminal_at (i : Fin 78) (k : Fin 4) :
+   ((book [8,8,14,0] 14).getD i.val []).getD k.val 0=Tail.readWord i k:=by
  have hi : i.val < Tail.table.length:=Tail.table_card.symm ▸ i.isLt
  rw [← table_eq,List.getD_eq_getElem?_getD (l:=Tail.table.map coords),
    List.getElem?_eq_getElem (by rw [List.length_map]; exact hi),List.getElem_map]
  change (coords (Tail.row i)).getD k.val 0=Tail.readWord i k
  rcases (show k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 by omega) with a | a | a | a <;>
    rw [Tail.readWord,a] <;> rfl
-theorem terminal_unique {i j : Fin 178}
+theorem terminal_unique {i j : Fin 78}
     (h : ∀ k,Tail.readWord i k ≤ Tail.readWord j k) : i=j:=by
-  have len : (book [8,8,5,5] 9).length=178:=by
+  have len : (book [8,8,14,0] 14).length=78:=by
     rw [← table_eq,List.length_map,Tail.table_card]
-  have cert (w : List Nat) (hw : w ∈ book [8,8,5,5] 9) : w.length=4∧w.sum=9:=fixed hw
+  have cert (w : List Nat) (hw : w ∈ book [8,8,14,0] 14) : w.length=4∧w.sum=14:=fixed hw
   apply Fin.ext
-  apply index (distinct [8,8,5,5] 9) (by omega) (by omega) cert
+  apply index (distinct [8,8,14,0] 14) (by omega) (by omega) cert
   intro k hk
   have cmp:=h ⟨k,hk⟩
   rw [← terminal_at,← terminal_at] at cmp
@@ -1574,8 +1574,8 @@ theorem margin_exact (y : Target) (E : List Position) (hs : B1.Y1 ≤ retained E
   (fun _ h ↦ ellDirectCapMean_plateau 28 _ _ a h) (fun q _ h ↦ margin_split E[i] q h)
 theorem margin_iff :
    (∀ (y : Target) (E : List Position),E.Nodup→ B1.Y1 ≤ retained E→
-     marginCharge y E ≤ 1749268001 / 2 ^ 34) ↔
-   (∀ E : List Position,E.Nodup→ B1.Y1 ≤ retained E→ marginTable E ≤ 1749268001 / 2 ^ 34):=by
+     marginCharge y E ≤ 21625 / 100000) ↔
+   (∀ E : List Position,E.Nodup→ B1.Y1 ≤ retained E→ marginTable E ≤ 21625 / 100000):=by
  constructor
  · intro h E nd hs
    rw [← margin_exact baseTarget E hs]
@@ -1722,7 +1722,7 @@ def excessPrice (b : Profile) : Cost:=fun y g ↦
  let w:=mass y g
  factor g * (spanSum (fun q ↦ w q * b.excess g q) 29 (b.cutoff g) +
   (1 - total w (b.cutoff g)) * (1 - b.floor g))
-def marginLimit : Rat:=1749268001 / 2 ^ 34
+def marginLimit : Rat:=21625 / 100000
 def Prices (test : Cost→ Rat→ Prop) (b : Profile) :=
  test (meanPrice b) Frozen.capMean∧test (marginPrice b) marginLimit ∧
   test (excessPrice b) Frozen.loss
@@ -1734,10 +1734,10 @@ noncomputable section
 namespace A156.OneVisit
 open A156.Partition A156.Sampling A156.Tail A156.C4Gates A156.G2.Lift
 open scoped Classical
-def card (p : Position):=owners p * (2^44 * (8112 * (52^12 * 178)))
+def card (p : Position):=owners p * (2^44 * (9306 * (52^12 * 78)))
 def listing (p : Position) : Enumeration (Local p) (card p) :=
  together (Sampling.base (owners p)) (together (Sampling.base (2^44))
-  (together (Sampling.base 8112) (together (Sampling.base (52^12)) (Sampling.base 178))))
+  (together (Sampling.base 9306) (together (Sampling.base (52^12)) (Sampling.base 78))))
 theorem nonzero (p : Position) : 0 < card p∧0 < count p:=by
  have h : 0 < card p * count p:=positive p
  exact ⟨Nat.pos_of_mul_pos_right h,Nat.pos_of_mul_pos_left h⟩

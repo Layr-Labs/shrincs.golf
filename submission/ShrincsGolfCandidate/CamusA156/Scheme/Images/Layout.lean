@@ -1,5 +1,55 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Scheme.Security.OraclePlan
+import ShrincsGolfCandidate.CamusA156.Scheme.Security.Sizes
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 d60c3e41e92a19663ad6634d39eca0a5e4e2d8c237562ad26802fdddba7092fc
-camus_math 2088 "RI.9Djs.N^q>0T0O8VAy(188v(SLgo?6^|$:My1z1ZRmdgPh5xip3N]LNtp#dt#!aT?)BXK5&1|&uMPeqRHfZWUUuAV=p)x)u>L.qSr1Hba95ph6G)Gi>;yeG0EWK0SJ8#LW=kVQc&z;CH@&*KvCA0X)@=MPTT<O.vurv)%&Wqt0UjPfLZGT#]t+?v(|Q%!L)7lGu>9ms1hBxXRa)[t=3X7N@?[:GzmwkqWFb|pLBXqa&Nm6PH?eUYd]Mb=zv4*E*oac]ER1_7)&A]Zg!?R#Rpi1!X9O*TbRa<ftRh_iOO?8QBu^E1w25S7cs>$4]hb>PaoP!@A>jXDzTN[r[5;r^Gxh2<rVFy,LRZX@k_.m<3CG>s8n#&j=.?j<Vs5abH)Lgje@aCB];_37?=kcOYsuJ;+a4;$hQ6AIJDO.;Awm2JihYo1B7(RgD*J4@4x=V1nl?sS,L#|8.T!:4ulh!coITs%c(n3.?HbQ=<KRIYAZSdd0$tT=4,9K3i|NwqKXC%eg2AyVTG5J214)=ObqZdfK&p|&^=^SQyD_)H=cgSpeLm+AVh5J<V1xbX,>)=uKK;IVCA17%:?;7.FW#LZvl2:$=9jN,[XHfer,?rdshsXo1!Gh20YDe!u6qP_znVEka!<@+BQ?Pob7mnn|UV3+_*hLs*GQNt,fIunpN$kPQxh,JLpu;3_3gP0ce+hZPO4_m)57PSWisWOXILs&bYYF*@K?74Ki:s<lvvjoJq7(__#e)2QiQw*d2GL&t,eU@L:HztuZ5LN,CI2J|wE0ESbvTe$Vi>^(Tk&1)fA*=d5JKlQ:gv[uLp*>Rp7!=9Q5C[p4oo]n*]e6Mnx:@@FhVmuPA)rn.zcW1^PjZtX$zHXe<5f]g.VuZ>o1Eo8uI)1<#YnuyPR9W%WA(D<;)u1XB|+X0E7UVmzG)Ew*G_FJ,v+Ft+fpc$A^w77I$uhJabCFNy#aFvb[sX),!Be!p<qzcVn4.Fq@Ws%BQFayI=63O9i7>mKB4;5kSc#<H]xZjR;9@n.=E.F#zP]Bzx8H?Mu4<Cqmlv#zBvzyZ0CU&rf^@X,|*|J3ch?+v_&CS6!MiqI4vcGOx"
+set_option autoImplicit false
+section
+namespace A156.Images
+open ShrincsGolf A156.Yukon
+def layout : Layout :=
+  { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
+def impl (key sign verify : Riscv.Image) : Implementation :=
+  ⟨layout, fun
+    | .keygen => key
+    | .sign => sign
+    | .verify => verify⟩
+structure Chunk where
+  count : Nat
+  value : Nat
+def fields (width : Nat) (parts : List Chunk) : List (BitVec width) :=
+  parts.flatMap (fun part =>
+    (List.range part.count).map fun j => BitVec.ofNat width (part.value >>> (width*j)))
+def unpack (code data : List Chunk) : Riscv.Image :=
+  ⟨fields 32 code, fields 8 data⟩
+theorem fields_length (width : Nat) (parts : List Chunk) :
+    (fields width parts).length = (parts.map Chunk.count).sum := by
+  simp [fields, List.length_flatMap]
+theorem unpack_size (code data : List Chunk) :
+    (unpack code data).byteSize =
+      4 * (code.map Chunk.count).sum + (data.map Chunk.count).sum := by
+  simp [Riscv.Image.byteSize, unpack, fields_length]
+theorem valid_of_size (im : Riscv.Image) (size : im.byteSize < MAX_PROGRAM_BYTES) :
+    im.Valid exactSizes layout := by
+  refine ⟨size, ?_, by decide⟩
+  have low : 2828 ≤ Riscv.dataBase im := by
+    unfold Riscv.dataBase MEMORY_BYTES
+    unfold Riscv.Image.byteSize MAX_PROGRAM_BYTES at size
+    omega
+  intro b inside
+  simp only [Riscv.layoutBuffers, List.mem_cons, List.not_mem_nil, or_false] at inside
+  rcases inside with rfl|rfl|rfl|rfl <;>
+    exact ⟨by decide, Nat.le_trans (by decide) low⟩
+theorem admission {key sign verify : Riscv.Image}
+    (k : key.byteSize < MAX_PROGRAM_BYTES) (s : sign.byteSize < MAX_PROGRAM_BYTES)
+    (v : verify.byteSize < MAX_PROGRAM_BYTES) :
+    (submitted (impl key sign verify)).Admission := by
+  refine ⟨show exactSizes.Valid from by decide, ?_⟩
+  intro p
+  cases p
+  · exact valid_of_size key k
+  · exact valid_of_size sign s
+  · exact valid_of_size verify v
+theorem bytes_bound {key sign verify : Riscv.Image} :
+    (submitted (impl key sign verify)).sizes.signature = 2741 := rfl
+end A156.Images
+end
+

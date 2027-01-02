@@ -117,9 +117,9 @@ open Orchard (header headPrice)
 variable {task : Code} {fee : Nat}
 
 theorem machine (a : book.length ≤ 22998)
-    (b : 4*(64000+task.length)+8*(2466+book.length) ≤ 2^20)
+    (b : 4*(64000+task.length)+8*(822+book.length) ≤ 2^20)
     (valid : Emit.valid task=true) (checks : gates task.length=true)
-    (cost : fee ≤ 840000000) (run : Attempts (baseOf book.length) book task fee) :
+    (cost : fee ≤ 950000000) (run : Attempts (baseOf book.length) book task fee) :
     A156.Bounded.Machine (image task book) := by
   obtain ⟨lo,fit,short,n,sz⟩:=sizes a b
   rw [← addr_of book task] at run
@@ -252,7 +252,7 @@ theorem finish_ok : Checked finish 47535:=Crown.checked.append Slice.program_ok
 theorem produced (env : Env h key draw witness addr s) (r : HasSalt s salt)
     (a : Bundle h key draw pick₀ pick₁ pick₂ pick₃ s) (v : HT.topGood h key witness) :
     ∃ t, Covers h finish s t finalFee (play h (upper key draw.pos.f3.val).run).1 ∧
-      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2741=
+      Safe s t ∧ t.getReg .x10=0 ∧ readBuffer t 80 2739=
         A156.Codec.encode (Wire.value salt draw (HT.outgoing h key draw witness pick₀ pick₁ pick₂ pick₃)):=by
   obtain ⟨u,m,e,b⟩:=Crown.run env a v
   have q:=r.copy (safe e)
@@ -334,7 +334,7 @@ theorem resolve_run (key : Key) (p : Policy addr h key witness s) (r : HasSalt s
     exact ⟨u,k.yes (yes j) (by decide),(safe e).trans i,z,v⟩
 
 def attemptCode:=rounds ++ resolve
-def attemptFee:=745758870+(4+finalFee)
+def attemptFee:=920252896+(4+finalFee)
 
 theorem attempt_run (a : Env h key draw witness addr s) (b : s.getReg .x11=w 0)
     (r : HasSalt s salt) (ok : HT.topGood h key witness) :
@@ -376,21 +376,72 @@ variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pic
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
   HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
-def initializeCode := Unpack.code ++ (li .x11 0).reserve 3
+private theorem takeBits_safe (s : MachineState) : Unpack.takeBits.ok s := (by repeat' first | apply And.intro | trivial)
+private theorem flags_safe (s : MachineState) : Unpack.flags.ok s := ⟨trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
+private theorem setPos_safe (s : MachineState) : Unpack.setPos.ok s := (by repeat' first | apply And.intro | trivial)
+private theorem joinPos_safe (s : MachineState) : Unpack.joinPos.ok s := ⟨trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
+private theorem limbs_safe (s : MachineState) : Unpack.limbs.ok s := ⟨trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial,trivial⟩
+private theorem sections_safe (s : MachineState) : Unpack.sections.ok s := (by repeat' first | apply And.intro | trivial)
+
+def prefixPack := Pack.seq (Pack.seq (Pack.seq Unpack.takeBits Unpack.flags)
+  (Pack.seq Unpack.setPos Unpack.joinPos)) (Pack.seq Unpack.limbs Unpack.sections)
+def initPack := Pack.seq prefixPack (Pack.seq Unpack.publish (li .x11 0))
+def initializeCode := initPack.reserve 239
+
+private theorem prefix_safe (s : MachineState) : prefixPack.ok s :=
+  And.intro (And.intro (And.intro (takeBits_safe s) (flags_safe _))
+    (And.intro (setPos_safe _) (joinPos_safe _))) (And.intro (limbs_safe _) (sections_safe _))
+
+private theorem prefix_state (s : MachineState) : prefixPack.next s = Unpack.state s := rfl
+
+private theorem launch_init (h : Hash) (s : MachineState)
+    (ok : (Pack.seq Unpack.publish (li .x11 0)).ok (Unpack.state s)) :
+    Exec h initializeCode s ((li .x11 0).next (Unpack.publish.next (Unpack.state s)))
+      (Unpack.charge+3) 0 0 := by
+  rw [← prefix_state] at ok ⊢
+  have valid : initPack.ok s := And.intro (prefix_safe s) ok
+  exact Pack.exec h valid (by decide) (by decide +kernel)
+
 def task := initializeCode ++ attemptCode
 def cost := Unpack.charge+3+attemptFee
+
+/-- One reservation covers parsing, publishing and the initial layer index. -/
+theorem initialize_run (h : Hash) (a : Unpack.Begin s z) :
+    ∃ u, Exec h initializeCode s ((li .x11 0).next u) (Unpack.charge+3) 0 0 ∧
+      Unpack.LoadedAt u (readDraw z) ∧ u.getReg .x2=s.getReg .x2 ∧
+      Local s u params paramsEnd:=by
+  obtain ⟨r,x,k,q⟩:=Unpack.parse_run h a
+  have ok : Unpack.publish.ok (Unpack.state s):=by
+    change True ∧
+      accessValid (w params + w 0) 8=true ∧
+      accessValid (w params + w 16) 8=true ∧
+      accessValid (w params + w 24) 8=true ∧
+      accessValid (w params + w 40) 8=true ∧
+      accessValid (w params + w 48) 8=true ∧
+      accessValid (w params + w 56) 8=true ∧
+      accessValid (w params + w 64) 8=true ∧
+      accessValid (w params + w 72) 8=true ∧
+      accessValid (w params + w 80) 8=true ∧
+      accessValid (w params + w 88) 8=true ∧
+      accessValid (w params + w 96) 8=true ∧
+      accessValid (w params + w 104) 8=true ∧
+      accessValid (w params + w 112) 8=true ∧ True
+    decide +kernel
+  have both : (Pack.seq Unpack.publish (li .x11 0)).ok (Unpack.state s):=And.intro ok trivial
+  have e := launch_init h s both
+  refine ⟨Unpack.publish.next (Unpack.state s),e,Unpack.pub_loaded x,
+    (Unpack.pub_reg (Unpack.state s)).trans k,?_⟩
+  exact fun j l g=>((Unpack.pub_frame (Unpack.state s)) j l g).trans (q j)
 
 theorem setup (p : Policy addr h key witness s) (a : Scan.Ready s tar dead msg n salt j z) :
     ∃ t, Exec h initializeCode s t (Unpack.charge+3) 0 0 ∧ Stable s t ∧
       Env h key (readDraw z) witness addr t ∧ t.getReg .x11=w 0 ∧ HasSalt t salt:=by
-  obtain ⟨u,r,b,e,m⟩:=Unpack.run h ⟨a.toDigestWords,a.yy,a.idx⟩
+  obtain ⟨u,r,b,e,m⟩:=initialize_run h ⟨a.toDigestWords,a.yy,a.idx⟩
   have f:=Stable.write e m (by decide) (by decide)
   let t:=(li .x11 0).next u
-  have g : Exec h ((li .x11 0).reserve 3) u t 3 0 0:=
-    Pack.exec h trivial (by decide) (by decide)
   have k : Stable s t:=f.trans (.of_mem rfl (fun _=>rfl))
   have q : HasSalt s salt:=⟨a.salt₀,a.salt₁⟩
-  refine ⟨t,r.pre g,k,⟨?_,b.copy (fun _ _ _ _ _=>rfl)⟩,rfl,q.copy (safe k)⟩
+  refine ⟨t,r,k,⟨?_,b.copy (fun _ _ _ _ _=>rfl)⟩,rfl,q.copy (safe k)⟩
   rw [HT.bank]
   exact k.frame p
 
@@ -407,8 +458,8 @@ theorem task_run (p : Policy addr h (seedOf sk) witness s)
   obtain ⟨t,k,q,v⟩:=run
   exact ⟨t,Covers.pre r k,saved_by q (f.scan a.toSaved),v⟩
 
-theorem price : cost ≤ 840000000:=by
-  have g (x : Nat) (b : x ≤ 350) : x+3+751062181≤840000000:=by omega
+theorem price : cost ≤ 950000000:=by
+  have g (x : Nat) (b : x ≤ 350) : x+3+925556207≤950000000:=by omega
   exact g _ Unpack.decode.2.2
 end
 
@@ -524,31 +575,26 @@ theorem descend_length {f : Nat → Code} (e : ∀ i : Fin n, (f i.val).length=k
     exact congrArg (fun a=>a+k*n) (e ⟨n,by omega⟩)
 
 theorem lengths :
-    Feed.chains.length=20436 ∧ Feed.tops.length=7074 ∧ Feed.matchesCode.length=1944 ∧
-    Spool.stream.length=6804:=by
-  have c : ∀ i : Fin 131, (Feed.chainCode i.val).length=156:=by intro i;rfl
-  have t : ∀ i : Fin 131, (Feed.chainHigh i.val).length=54:=by intro i;rfl
-  have p : ∀ i : Fin 36, (Feed.pathHigh i.val).length=54:=by intro i;rfl
-  have g : ∀ i : Fin 36, (Spool.portion i.val).length=189:=by intro i;rfl
-  exact ⟨descend_length c,descend_length t,descend_length p,descend_length g⟩
+    Feed.chains.length=58 ∧ Feed.tops.length=35 ∧ Feed.matchesCode.length=35 ∧
+    Spool.stream.length=161:=by decide +kernel
 
-theorem encoder_length : Slice.program.length=38948:=by
-  have e : Slice.lowParts.length=1671 ∧ Slice.highParts.length=562 ∧ Slice.nonces.length=265 ∧
-      Feed.saltCode.length=156 ∧ Mill.zero.length=30 ∧ Mill.stop.length=6:=by decide +kernel
+theorem encoder_length : Slice.program.length=1436:=by
+  have e : Slice.lowParts.length=653 ∧ Slice.highParts.length=314 ∧ Slice.nonces.length=110 ∧
+      Feed.saltCode.length=49 ∧ Mill.zero.length=18 ∧ Mill.stop.length=3:=by decide +kernel
   obtain ⟨x,y,z,w⟩:=lengths
   obtain ⟨l,h,k,j,u,t⟩:=e
   simp only [Slice.program,Mill.compute,Slice.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
 
-theorem finish_length : finish.length=40924:=by
-  have q : Crown.code.length=1976:=by decide +kernel
+theorem finish_length : finish.length=2225:=by
+  have q : Crown.code.length=789:=by decide +kernel
   rw [finish,List.length_append,q,encoder_length]
 
 theorem resolve_ok : Checked resolve 47543:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=129941:=by
-  have k : initializeCode.length=182:=by decide +kernel
+theorem task_length : task.length=10822:=by
+  have k : initializeCode.length=121:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
 
@@ -671,7 +717,7 @@ theorem attempts (addr : Nat) : Boot.Attempts addr library task cost:=by
 
 def image := Boot.image task library
 
-theorem data_length : image.data.length=202344:=by
+theorem data_length : image.data.length=43496:=by
   rw [image,Boot.size,Passage.total]
 
 theorem machine : A156.Bounded.Machine image:=by
@@ -782,32 +828,32 @@ variable {P : MachineState → Prop} {r₀ : Interim} {w₀ w₁ w₂ w₃ : Pic
 attribute [local irreducible] play eval upper HT.bank HT.atRow HT.record HT.outgoing
   HT.tableTop Frozen.signer Wire.value Frozen.finish Slice.program Crown.code Dispatch.rounds
 
-theorem search_length : Root.searchCode.length=57973:=by
+theorem search_length : Root.searchCode.length=1989:=by
   simp only [Root.searchCode,Root.start,Root.handle,List.length_append,Batch.split_length,
     Root.fallback_length,Pull.valid.2,Root.lengths.1]
   decide +kernel
 
-theorem header_length : Orchard.header.length=59464:=by
+theorem header_length : Orchard.header.length=3019:=by
   simp only [Orchard.header,Orchard.makeTop,Upper.prepare,Setup.firstSearch,List.length_append,
     search_length]
   decide +kernel
 
-theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=59773+w₀.length:=by
-  have u : enter.length=2 ∧ leave.length=2 ∧ Scan.kickoff.length=37 ∧
-      (Scan.iteration []).length=253:=by decide +kernel
+theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=3270+w₀.length:=by
+  have u : enter.length=2 ∧ leave.length=2 ∧ Scan.kickoff.length=34 ∧
+      (Scan.iteration []).length=204:=by decide +kernel
   rw [Boot.allCode,program,Scan.whole,List.length_append,List.length_append,List.length_append,
     Scan.finish,Batch.split_length,Boot.begin_len,List.length_nil,Boot.startLen,Boot.iterationLen,
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=189714:=
-  (code_length task).trans (congrArg (59773+·) task_length)
+theorem program_length : (Boot.allCode task).length=14092:=
+  (code_length task).trans (congrArg (3270+·) task_length)
 
-theorem signer_bytes : image.byteSize=961200:=by
+theorem signer_bytes : image.byteSize=99864:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 
-theorem budget : cost=751062420:=by decide +kernel
+theorem budget : cost=925556446:=by decide +kernel
 
 end Close
 

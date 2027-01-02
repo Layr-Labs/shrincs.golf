@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.CamusA156.Aggregate.Fast.PointBase
+import ShrincsGolfCandidate.CamusA156.Aggregate.Fast.PointCasesLate
 set_option maxHeartbeats 0
 set_option maxRecDepth 29900
 set_option Elab.async false

@@ -15,7 +15,7 @@ section
 namespace A156.Assembly
 open ShrincsGolf OracleComp A156.Images A156.Yukon A156.DirectMeter
 attribute [local irreducible] keygenImage verifyImage A156.Trace.play A156.Port.reference
-theorem signature_size (s : Riscv.Image) : (candidate s).sizes.signature=2741:=rfl
+theorem signature_size (s : Riscv.Image) : (candidate s).sizes.signature=2739:=rfl
 def VerifySimulation := ∀ m pk sig,Agrees verifyImage (.verify m pk sig)
 def SignSimulation (s : Riscv.Image) := ∀ sk m,Agrees s (.sign sk m)
 def SignTime (s : Riscv.Image) := ∀ sk m,Fast s (.sign sk m)

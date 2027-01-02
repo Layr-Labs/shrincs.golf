@@ -263,7 +263,7 @@ def coeffs (seed : Key) (l : Layer) (t g : Nat) : CoreJob Nat:=do
 theorem complete_groups : ∀ l : Layer,(N l.val/4)*4=N l.val:=by decide +kernel
 /-- Lower layers expose four intermediate tips to three final chains.
 The top layer preserves all seven original folds. -/
-def midCount (l : Layer) : Nat := if l = 3 then 7 else 4
+def midCount (_ : Layer) : Nat := 4
 def endCount (l : Layer) : Nat := 7 - midCount l
 def endPair (l : Layer) (es ms : List Node) (i : Nat) : Pair :=
  let k:=alphabet l - 1 - 1 - i
@@ -285,7 +285,7 @@ def fullLeaf (l : Layer) (t lf v : Nat) : CoreJob Row:=do
    let z:=endPair l es ms i
    hash 121 1 l.val t lf j i [x,z.1,z.2]) w 0 (start v lf j)) (endCount l) (a+midCount l)
  let nd ← hash 120 (A156.Bills.leafKind l) l.val t lf 0 0
-   (if l=3 then ms else ends.map History.finish)
+   (ends.map History.finish)
  pure ⟨nd,ordinary++(folds++ends)⟩
 def sibling (seed : Key) (l : Layer) (t lf : Nat) : CoreJob Pre:=do
  let coeff ← coeffs seed l t (lf/4)
@@ -1425,7 +1425,7 @@ theorem honest_fts_forest (h : World) (seed : Key) (d : Draw) (v : CodecValue)
      exact hchains ⟨i,hi⟩)
 inductive ValidOwnerVT (h : World) (p : Position) (tops : List Pair) :
    Nat→ Nat→ VT→ Prop where
- | low {i n : Nat} (hn : n < 22) :
+ | low {i n : Nat} (hn : n < 25) :
      ValidOwnerVT h p tops 0 i
        (.low (project 120 (h (topOwnerQ (positionWord p) i n
          (tops.getD i (0,0)).1 (tops.getD i (0,0)).2))) n)
@@ -1544,7 +1544,7 @@ private theorem vt_path_climb (h : World) (d : Draw) (v : CodecValue) (tops : Li
      let fullIdx:=idx * 2 ^ k + o
      let res:=t.path (A156.Frozen.route k o)
      res.1.length=k ∧
-     res.2 < 22 ∧
+     res.2 < 25 ∧
      (∀ j < k,(res.1.getD j 0).toNat < 176 * 2 ^ 120) ∧
      ((hku : k ≤ uLog d.pos - 1)→
        (∀ j (hj : j < k),

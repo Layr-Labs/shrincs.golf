@@ -553,7 +553,7 @@ theorem Certificate.last (ok : Certificate h k p o 3 a b) :
  exact small _ (by omega)
 theorem Certificate.filled (ok : Certificate h k d.pos o l a b) (r : Salt)
    (paths : Wire.PathShape d.pos o) :
-   loaded d.pos l (Wire.value r d o) b ((Wire.last o).toNat/2^19):=by
+   loaded d.pos l (Wire.value r d o) b ((Wire.last o).toNat/2^16):=by
  obtain ⟨_,nonceBound,small⟩:=ok.right.bounds
  refine ⟨?_,?_,?_⟩
  · rw [Wire.layer_nonce _ _ _ l (by rw [ok.field]; exact nonceBound),ok.field]
@@ -594,7 +594,7 @@ theorem Certificate.granted (ok : Certificate h k d.pos o l a b) (r : Salt) :
  exact read (first_small h k d.pos l) ok.judged
 theorem Certificate.step (ok : Certificate h k d.pos o l a b) (r : Salt)
   (ch : Wire.ChainShape o) (pa : Wire.PathShape d.pos o) (next : Pair→ Job Bool) :
-  (play h (layer verifier (Wire.value r d o) d.pos ((Wire.last o).toNat/2^19) l (nodes a) next)).2 =
+  (play h (layer verifier (Wire.value r d o) d.pos ((Wire.last o).toNat/2^16) l (nodes a) next)).2 =
    (play h (next (nodes b))).2:=by
  obtain ⟨yes,first⟩:=ok.granted r
  have active:=ok.chain r ch
@@ -693,7 +693,7 @@ theorem Legal.owner (good : Legal h k d w a b c e) (r : Salt) :
 theorem Legal.root (good : Legal h k d w a b c e) (r : Salt) :
   let out:=outgoing h k d w a b c e
   let pk:=pkOf (h (rootKey (nodes w)))
-  (play h (Flow.paths verifier pk (Wire.value r d out) d ((Wire.last out).toNat/2^19))).2=true:=by
+  (play h (Flow.paths verifier pk (Wire.value r d out) d ((Wire.last out).toNat/2^16))).2=true:=by
  obtain ⟨h0,h1,h2,h3⟩:=good.certs
  dsimp only
  rw [Flow.paths,link_result,good.owner r,
@@ -714,10 +714,10 @@ theorem Legal.header {z : Answer} (good : Legal h k (readDraw z) w a b c e) (r :
     let d:=readDraw z
     let out:=outgoing h k d w a b c e
     let v:=Wire.value r d out
-    validTop v z∧joinAt v .top (carry z).val=(Wire.last out).toNat / 2^19:=by
+    validTop v z∧joinAt v .top (carry z).val=(Wire.last out).toNat / 2^16:=by
   have bounds:=good.last
   have same : (carry z).val=(Wire.last (outgoing h k (readDraw z) w a b c e)).toNat /
-      2^19 % Codec.carryRad .top:=by
+      2^16 % Codec.carryRad .top:=by
     rw [hit.2,bounds.1]
     rfl
   have read:=Wire.joined_top r (readDraw z) _ z hit.1 bounds.2 same
@@ -981,7 +981,7 @@ theorem bill_exact (h : World) (sk : Secret) (m : Message) :
   let s:=play h (signFull Wire.pack sk m)
   let b:=bill M h sk m
   b.success=s.2.isSome∧b.genBlocks=blocks g.1∧b.signBlocks=blocks s.1 ∧
-  b.checkBlocks=if s.2.isSome then 2248 else 0:=by
+  b.checkBlocks=if s.2.isSome then 2246 else 0:=by
  dsimp only
  cases hit : (play h (signFull Wire.pack sk m)).2 with
  | none =>

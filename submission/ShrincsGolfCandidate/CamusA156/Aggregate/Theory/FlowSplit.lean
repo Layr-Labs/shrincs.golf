@@ -8,6 +8,7 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Late
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Overflow
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.StepNodes
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.Coins
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

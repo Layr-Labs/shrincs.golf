@@ -50,17 +50,17 @@ def inv : Tag→ MachineState→ Nat→ Prop
  | .l1,_,_=>True
  | .l2,s,_=>s.getReg .x10=word 0x1000
  | .l3,s,_=>s.getReg .x10=word 0x11a8∧s.pc=word 0x270c
- | .l4,s,_=>s.getReg .x19=word 0xfbd3f8
- | .l5,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30
- | .l6,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30
- | .l7,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30∧s.getReg .x31=1
- | .loop,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30 ∧
+ | .l4,s,_=>s.getReg .x19=word 0xfee658
+ | .l5,s,_=>s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30
+ | .l6,s,_=>s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30
+ | .l7,s,_=>s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30∧s.getReg .x31=1
+ | .loop,s,_=>s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18∧s.getReg .x31=1
- | .t6tmp,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30 ∧
+ | .t6tmp,s,_=>s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18
- | .t6set,s,_=>s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30 ∧
+ | .t6set,s,_=>s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30 ∧
           s.getReg .x27=word 0x18
-theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2739)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer) :
    inv (mark s.pc) s layer:=by
@@ -91,7 +91,7 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
          · repeat (split at hmt <;> try cases hmt)
  case l3 =>
    rw [act.1]; dsimp only [inv]
-   have hsp : u.getReg .x2=word 0xfbc250:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
+   have hsp : u.getReg .x2=word 0xfed4b0:=sp_main key sign m pk sig h hru (by rw [hu.2]; decide)
    rw [act.2 .x19,if_pos rfl,Src.eval,Src.eval,hsp,hu.1]; decide
  case l4 =>
    rw [act.1]; dsimp only [inv]
@@ -138,11 +138,11 @@ theorem holds (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig
    · rw [act.2 .x27,if_neg (by decide)]; exact hu.2.2
    · rw [act.2 .x31,if_pos rfl,Src.eval,Src.eval,show u.getReg .x0=0 from rfl]; decide
 end LayerConst
-theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2741)
+theorem layer_regs (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey) (sig : Bytes 2739)
    (h : Hash) {s : MachineState} {layer : Nat}
    (hr : Reach h verifyImage (Data.start key sign m pk sig) s layer)
    (hl : 0x2730 ≤ s.pc.toNat∧s.pc.toNat ≤ 0x3364) :
-   s.getReg .x19=word 0xfbd3f8∧s.getReg .x20=word 0x30∧s.getReg .x27=word 0x18:=by
+   s.getReg .x19=word 0xfee658∧s.getReg .x20=word 0x30∧s.getReg .x27=word 0x18:=by
  have hi:=LayerConst.holds key sign m pk sig h hr
  unfold LayerConst.mark at hi
  have h1 : s.pc.toNat ≠ 0x2704:=by omega
@@ -694,9 +694,10 @@ def tag (k : Nat) : Tag :=
  if k=0x04 then .dec
  else if k=0x08 then .start
  else if k=0x0c then .zeroD
- else if k < 0x4c then .walk
- else if k=0x4c then .inc
- else if k=0x50 then .probe
+ else if k < 0x50 then .walk
+ else if k=0x50 then .inc
+ else if k=0x64 then .walk
+ else if k=0x68 then .walk
  else if k=0x54 then .cmp
  else if k=0x58 then .pass
  else if k=0x5c then .inner
@@ -719,7 +720,7 @@ def rule (side : Bool) : Tag→ Rule Tag
 | .start => .pass [remReg side,widthReg side] [.zeroD,.tail]
 | .zeroD => .alu (digitReg side) .add (.reg .x0) (.imm 0) .walk
 | .walk => .pass [remReg side,widthReg side,digitReg side] [.walk,.inc,.tail]
-| .inc => .alu (digitReg side) .add (.reg (digitReg side)) (.imm 1) .probe
+| .inc => .alu (digitReg side) .add (.reg (digitReg side)) (.imm 1) .cmp
 | .probe => .pass [remReg side,widthReg side,digitReg side] [.cmp]
 | .cmp => .branch .geu (digitReg side) (widthReg side) .tail .pass
 | .pass => .pass [remReg side,widthReg side,digitReg side] [.inner]

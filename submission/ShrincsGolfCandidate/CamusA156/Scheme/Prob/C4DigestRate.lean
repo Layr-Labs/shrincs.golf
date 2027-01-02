@@ -889,8 +889,8 @@ abbrev B₃ : Nat:=570306048
 abbrev Q₁ : Nat:=26106754
 abbrev Q₂ : Nat:=29157459
 abbrev Q₃ : Nat:=2021583864
-abbrev T : Nat:=133219
-abbrev K : Nat:=396167158046
+abbrev T : Nat:=132579
+abbrev K : Nat:=398079579932
 abbrev J : Nat:=9719153
 structure Cell where
  r₁ : Fin B₁
@@ -915,9 +915,9 @@ def fill (c : Cell) (i : Index) : Limbs :=
  ⟨B₁ * (g / Q₃) + c.r₁.val,B₂ * (3 * i.2.val + c.trit.val) + c.r₂.val,
   B₃ * (g % Q₃) + c.r₃.val⟩
 theorem fill_accepted (c : Cell) (i : Index) : Accepted c (fill c i):=by
- have ik : i.1.val < 396167158046:=i.1.isLt
+ have ik : i.1.val < 398079579932:=i.1.isLt
  have ij : i.2.val < 9719153:=i.2.isLt
- have ic : c.carry.val < 133219:=c.carry.isLt
+ have ic : c.carry.val < 132579:=c.carry.isLt
  have ia : c.r₁.val < 44161809120:=c.r₁.isLt
  have ib : c.r₂.val < 19770609664:=c.r₂.isLt
  have id : c.r₃.val < 570306048:=c.r₃.isLt
@@ -931,7 +931,7 @@ def toIndex (c : Cell) (x : Fiber c) : Index:=by
  refine (⟨gate x.val / T,?_⟩,⟨x.val.f₂ / B₂ / 3,?_⟩)
  all_goals dsimp [T,Q₂,J,K,B₂] at *; omega
 theorem index_fill (c : Cell) (i : Index) : toIndex c (toFiber c i)=i:=by
- have ic : c.carry.val < 133219:=c.carry.isLt
+ have ic : c.carry.val < 132579:=c.carry.isLt
  have ia : c.r₁.val < 44161809120:=c.r₁.isLt
  have ib : c.r₂.val < 19770609664:=c.r₂.isLt
  have id : c.r₃.val < 570306048:=c.r₃.isLt
@@ -1199,7 +1199,7 @@ def z : Rat:=0x12feb25a0b32f38b84f6d515ef42a0e4f7 / 4194304
 def Y0 : Rat:=2826625351680
 def Y1 : Rat:=2826571050756
 def Y2 : Rat:=2787157849860
-def ratio : Rat:=307227631064673 / 370709541172568
+def ratio : Rat:=154355357118633 / 185354770586284
 def strike : Rat:=128 / 176 + 1 / 2^52
 def price : Rat:=21625 / 100000
 def gs : Rat:=10166 / 100000
@@ -1222,7 +1222,7 @@ def feeBase : Rat :=
     0x313b4f26d266499f4f05b9a71c8b255c0000000000000]) : Nat)
 def ms : Rat:=586 / 1000
 def mw : Rat:=112 / 100
-def loss : Rat:=3 / 1000
+def loss : Rat:=226 / 100000
 def foreignHalf : Rat :=
  ((big
    [7140497177341,0x579209df9877188a2c0f4ab9e2c23ca1f4eb29e8213b3,
@@ -1369,14 +1369,14 @@ def raw (mu gap y : Rat) : Rat :=
  let a:=Y0*(mu+gap)/(y*z)
  a*(a+36/y)
 def small (g beta : Rat) : Rat :=
- 1/2^12 + 1/(s*2^240) + (2^173*beta/(s*n)) * raw ms g Y1
+ 1/2^20 + 1/(s*2^240) + (2^181*beta/(s*n)) * raw ms g Y1
 def large (g : Rat) : Rat :=
  (1+2^31)/2^70 + 1/2^336 + 2^132 * raw ms g Y1
 def rate (g beta : Rat) : Rat :=
  add + factor * (strike + ratio*(price+g+loss) + hit + max (small g beta) (large g))
 theorem paid :
   0 < hit∧hit < 6930000000000000/10^18 ∧
-  2^173 * (2:Rat)^21 / (s*n)=2^174/(s*1050625) ∧
+  2^181 * (2:Rat)^21 / (s*n)=2^182/(s*1050625) ∧
   raw mw gw Y2 < 5 * raw ms gs Y1∧ratio*(mw+gw) < 2*strike ∧
   small gs (2^21) > large gs:=by
  decide +kernel

@@ -17,14 +17,14 @@ open A156.Fts
 variable {s : MachineState} {z : BitVec 256} {i : Nat}
 structure Running (s : MachineState) (z : BitVec 256) (i : Nat) : Prop where
  pc : s.pc=if i=38 then 0x1680 else 0x163c
- sp : s.getReg .x2=word 0xfbc250
+ sp : s.getReg .x2=word 0xfed4b0
  cap : s.getReg .x5=2052
  sub : s.getReg .x6=63483
  count : s.getReg .x7=word i
  f : (s.getReg .x10).toNat=(splitOf z).v.f₁
  w2 : s.getReg .x11 = z.extractLsb' 128 64
  j : (s.getReg .x12).toNat=(splitOf z).v.f₃
- workspace : s.getReg .x13=word 0xfbd360
+ workspace : s.getReg .x13=word 0xfee5c0
  route : s.getReg .x14=word (readDraw z).route.val
  powers : s.getReg .x15=powAddr i
  guarded : s.getReg .x16=word (guard (readDraw z))
@@ -32,7 +32,7 @@ structure Running (s : MachineState) (z : BitVec 256) (i : Nat) : Prop where
  countEnd : s.getReg .x28=38
  g : (s.getReg .x29).toNat=(splitOf z).v.f₂
  site : (s.getReg .x30).toNat%65536=ringSite (readDraw z) i
- chain : s.getReg .x31=word 0xfbc880
+ chain : s.getReg .x31=word 0xfedae0
  stored : SiteRows s z i
  powersRead : Weights s
 theorem Running.init (p : RingRegs s z) (w : s.getReg .x11 = z.extractLsb' 128 64)
@@ -67,7 +67,7 @@ theorem Running.next (p : Running s z i) (hi : i < 38) :
  · rw [t.site,v]
 theorem Running.advance (p : Running s z i) (hi : i < 38) :
   Steps verifyImage s 17 17 (tick s)∧Running (tick s) z (i+1) ∧
-  Entry.Outside 0xfbc398 0xfbc3e8 s (tick s):=by
+  Entry.Outside 0xfed5f8 0xfed648 s (tick s):=by
  have pc : s.pc=0x163c:=p.pc.trans (if_neg (by omega))
  exact ⟨tick_run hi pc p.powers p.sites,p.next hi,tick_mem hi p.sites⟩
 end A156.VerifyWalk.Paths
@@ -82,7 +82,7 @@ open A156.Fts
 variable {s : MachineState} {z : BitVec 256}
 theorem run_to (base : Running s z 0) (n : Nat) (hn : n ≤ 38) :
   ∃ t,Steps verifyImage s (17*n) (17*n) t∧Running t z n ∧
-   Entry.Outside 0xfbc398 0xfbc3e8 s t:=by
+   Entry.Outside 0xfed5f8 0xfed648 s t:=by
  induction n with
  | zero=>exact ⟨s,.refl s,base,fun _ _=>rfl⟩
  | succ n ih =>
@@ -91,7 +91,7 @@ theorem run_to (base : Running s z 0) (n : Nat) (hn : n ≤ 38) :
   exact ⟨tick t,walk.trans step,post,fun a h=>(keep a h).trans (out a h)⟩
 theorem finish_ring (base : Running s z 0) :
   ∃ t,Steps verifyImage s 646 646 t∧Running t z 38 ∧
-   Entry.Outside 0xfbc398 0xfbc3e8 s t:=run_to base 38 (by decide)
+   Entry.Outside 0xfed5f8 0xfed648 s t:=run_to base 38 (by decide)
 theorem ready_pc (p : Running s z 38) : s.pc=0x1680:=p.pc
 end A156.VerifyWalk.Paths
 end

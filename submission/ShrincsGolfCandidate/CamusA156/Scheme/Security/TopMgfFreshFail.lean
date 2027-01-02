@@ -37,73 +37,73 @@ theorem zKeyHi_mul_S_le : (zKeyHi : ℝ) * S ≤ (0x10001d6be98a2b0ac : ℕ):=by
  simpa only [Rat.cast_mul,Rat.cast_natCast] using hreal
 theorem mo_top_sign :
   Mo (project 120) residue (zSignHi : ℝ) (shape (Frozen.htShape 3)) 1 ≤
-   (0x109f6bc0dae7280da : ℝ) / S :=
+   (0x1035210b0d58e14c4 : ℝ) / S :=
  mo_top_sign_of_rate zSignHi_ge_one_real zSignHi_mul_S_le
 theorem mo_top_key :
   Mo (project 120) residue (zKeyHi : ℝ) (shape (Frozen.htShape 3)) 1 ≤
-   (0x16feb1fc3805dd3b2 : ℝ) / S :=
+   (0x121460ae5536c6a35 : ℝ) / S :=
  mo_top_key_of_rate zKeyHi_ge_one_real zKeyHi_mul_S_le
-theorem zSignHi_pow_hard_le_rat : zSignHi ^ 265300 ≤ (65536 : Rat):=by
- have h:=pow_le_of_dyadicUp (b:=zSignHi) (base:=zSignHiNum) (n:=265300)
+theorem zSignHi_pow_hard_le_rat : zSignHi ^ 120000 ≤ (65536 : Rat):=by
+ have h:=pow_le_of_dyadicUp (b:=zSignHi) (base:=zSignHiNum) (n:=120000)
   (tn:=65536) (td:=1) zSignHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  have h1 : ((65536 : Nat) : Rat) / ((1 : Nat) : Rat)=(65536 : Rat):=by decide +kernel
  rwa [h1] at h
-theorem zKeyHi_pow_hard_le_rat : zKeyHi ^ 265300 ≤ (65536 : Rat):=by
- have h:=pow_le_of_dyadicUp (b:=zKeyHi) (base:=zKeyHiNum) (n:=265300)
+theorem zKeyHi_pow_hard_le_rat : zKeyHi ^ 120000 ≤ (65536 : Rat):=by
+ have h:=pow_le_of_dyadicUp (b:=zKeyHi) (base:=zKeyHiNum) (n:=120000)
   (tn:=65536) (td:=1) zKeyHi_nonneg Rat.le_refl (by decide) (by decide +kernel)
  have h1 : ((65536 : Nat) : Rat) / ((1 : Nat) : Rat)=(65536 : Rat):=by decide +kernel
  rwa [h1] at h
 theorem sign_target_le_pow_rat :
-  (0x109f6bc0dae7280db : Rat) / (S : Rat) ≤ zSignHi ^ (a156RowBlocks 0 - 382027):=by
- have hexp : a156RowBlocks 0 - 382027=12894:=by decide
+  (0x1035210b0d58e14c5 : Rat) / (S : Rat) ≤ zSignHi ^ (a156RowBlocks 0 - 390679):=by
+ have hexp : a156RowBlocks 0 - 390679=4353:=by decide
  rw [hexp]
- exact le_pow_of_dyadicLo (b:=zSignHi) (base:=zSignHiNum) (n:=12894)
-  (tn:=0x109f6bc0dae7280db) (td:=S) Rat.le_refl (by decide) (by decide +kernel)
+ exact le_pow_of_dyadicLo (b:=zSignHi) (base:=zSignHiNum) (n:=4353)
+  (tn:=0x1035210b0d58e14c5) (td:=S) Rat.le_refl (by decide) (by decide +kernel)
 theorem key_target_le_pow_rat :
-  (0x16feb1fc3805dd3b3 : Rat) / (S : Rat) ≤ zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027):=by
- have hexp : KEYGEN_TOP_BLOCKS - 382027=12927:=by decide
+  (0x121460ae5536c6a36 : Rat) / (S : Rat) ≤ zKeyHi ^ (KEYGEN_TOP_BLOCKS - 390679):=by
+ have hexp : KEYGEN_TOP_BLOCKS - 390679=4356:=by decide
  rw [hexp]
- exact le_pow_of_dyadicLo (b:=zKeyHi) (base:=zKeyHiNum) (n:=12927)
-  (tn:=0x16feb1fc3805dd3b3) (td:=S) Rat.le_refl (by decide) (by decide +kernel)
+ exact le_pow_of_dyadicLo (b:=zKeyHi) (base:=zKeyHiNum) (n:=4356)
+  (tn:=0x121460ae5536c6a36) (td:=S) Rat.le_refl (by decide) (by decide +kernel)
 theorem fallback_tail_le_inv_S :
-  ((0x384e9750066000000000000067 : ℝ) / 2 ^ 200) * 65536 ≤ (1 : ℝ) / S:=by
+  ((0x7c3cc70066000000000000067 : ℝ) / 2 ^ 200) * 65536 ≤ (1 : ℝ) / S:=by
  unfold S
  norm_num
 theorem top_sign_numeric :
   Mo (project 120) residue (zSignHi : ℝ) (shape (Frozen.htShape 3)) 1 +
-   ((0x384e9750066000000000000067 : ℝ) / 2 ^ 200) * (zSignHi : ℝ) ^ 265300 ≤
-   ((zSignHi ^ (a156RowBlocks 0 - 382027) : Rat) : ℝ):=by
- have hpow : (zSignHi : ℝ) ^ 265300 ≤ 65536:=by
+   ((0x7c3cc70066000000000000067 : ℝ) / 2 ^ 200) * (zSignHi : ℝ) ^ 120000 ≤
+   ((zSignHi ^ (a156RowBlocks 0 - 390679) : Rat) : ℝ):=by
+ have hpow : (zSignHi : ℝ) ^ 120000 ≤ 65536:=by
   have h:=Rat.cast_le (K := ℝ).mpr zSignHi_pow_hard_le_rat
   simpa only [Rat.cast_pow,Rat.cast_ofNat] using h
- have htgt : (0x109f6bc0dae7280db : ℝ) / S ≤
-   ((zSignHi ^ (a156RowBlocks 0 - 382027) : Rat) : ℝ):=by
+ have htgt : (0x1035210b0d58e14c5 : ℝ) / S ≤
+   ((zSignHi ^ (a156RowBlocks 0 - 390679) : Rat) : ℝ):=by
   have h:=Rat.cast_le (K := ℝ).mpr sign_target_le_pow_rat
   simpa only [Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat] using h
- have htail : ((0x384e9750066000000000000067 : ℝ) / 2 ^ 200) * (zSignHi : ℝ) ^ 265300 ≤
+ have htail : ((0x7c3cc70066000000000000067 : ℝ) / 2 ^ 200) * (zSignHi : ℝ) ^ 120000 ≤
    (1 : ℝ) / S :=
   (mul_le_mul_of_nonneg_left hpow (by positivity)).trans fallback_tail_le_inv_S
- have hsum : (0x109f6bc0dae7280da : ℝ) / S + (1 : ℝ) / S =
-   (0x109f6bc0dae7280db : ℝ) / S:=by
+ have hsum : (0x1035210b0d58e14c4 : ℝ) / S + (1 : ℝ) / S =
+   (0x1035210b0d58e14c5 : ℝ) / S:=by
   rw [← add_div]
   norm_num
  exact (add_le_add mo_top_sign htail).trans (hsum.le.trans htgt)
 theorem top_key_numeric :
   Mo (project 120) residue (zKeyHi : ℝ) (shape (Frozen.htShape 3)) 1 +
-   ((0x384e9750066000000000000067 : ℝ) / 2 ^ 200) * (zKeyHi : ℝ) ^ 265300 ≤
-   ((zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027) : Rat) : ℝ):=by
- have hpow : (zKeyHi : ℝ) ^ 265300 ≤ 65536:=by
+   ((0x7c3cc70066000000000000067 : ℝ) / 2 ^ 200) * (zKeyHi : ℝ) ^ 120000 ≤
+   ((zKeyHi ^ (KEYGEN_TOP_BLOCKS - 390679) : Rat) : ℝ):=by
+ have hpow : (zKeyHi : ℝ) ^ 120000 ≤ 65536:=by
   have h:=Rat.cast_le (K := ℝ).mpr zKeyHi_pow_hard_le_rat
   simpa only [Rat.cast_pow,Rat.cast_ofNat] using h
- have htgt : (0x16feb1fc3805dd3b3 : ℝ) / S ≤
-   ((zKeyHi ^ (KEYGEN_TOP_BLOCKS - 382027) : Rat) : ℝ):=by
+ have htgt : (0x121460ae5536c6a36 : ℝ) / S ≤
+   ((zKeyHi ^ (KEYGEN_TOP_BLOCKS - 390679) : Rat) : ℝ):=by
   have h:=Rat.cast_le (K := ℝ).mpr key_target_le_pow_rat
   simpa only [Rat.cast_div,Rat.cast_natCast,Rat.cast_ofNat] using h
- have htail : ((0x384e9750066000000000000067 : ℝ) / 2 ^ 200) * (zKeyHi : ℝ) ^ 265300 ≤
+ have htail : ((0x7c3cc70066000000000000067 : ℝ) / 2 ^ 200) * (zKeyHi : ℝ) ^ 120000 ≤
    (1 : ℝ) / S :=
   (mul_le_mul_of_nonneg_left hpow (by positivity)).trans fallback_tail_le_inv_S
- have hsum : (0x16feb1fc3805dd3b2 : ℝ) / S + (1 : ℝ) / S =
-   (0x16feb1fc3805dd3b3 : ℝ) / S:=by
+ have hsum : (0x121460ae5536c6a35 : ℝ) / S + (1 : ℝ) / S =
+   (0x121460ae5536c6a36 : ℝ) / S:=by
   rw [← add_div]
   norm_num
  exact (add_le_add mo_top_key htail).trans (hsum.le.trans htgt)

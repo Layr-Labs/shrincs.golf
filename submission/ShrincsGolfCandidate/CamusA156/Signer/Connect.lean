@@ -31,7 +31,7 @@ theorem first_pc (im : Image) (sk : SecretKey) (m : Message) :
     MachineState.pc_writeBytesAsWords]
   rfl
 
-def result (s : MachineState) := if done s = .success then some (readBuffer s 80 2741) else none
+def result (s : MachineState) := if done s = .success then some (readBuffer s 80 2739) else none
 
 def Actual (im : Image) (sk : SecretKey) (m : Message) (h : Hash) :=
   view im h (first im sk m) CYCLE_LIMIT
@@ -40,7 +40,7 @@ theorem observed (im : Image) (sk : SecretKey) (m : Message) (h : Hash) :
     let v := Actual im sk m h
     let r := evalWithAnswerFn h ((candidate im).run .sign (sk,m))
     r.cycles = v.cycles ∧ r.compressions = v.blocks ∧
-    r.output = (if v.exit = .success then some (readBuffer v.state 80 2741) else none) ∧
+    r.output = (if v.exit = .success then some (readBuffer v.state 80 2739) else none) ∧
     calls h (machinePrograms (candidate im) .sign (sk,m)) = v.calls := by
   dsimp only [Actual,first,view,machinePrograms]
   rw [calls_eq_log_length, log_map]
@@ -59,7 +59,7 @@ def Implements (im : Image) (body : Code) : Prop :=
     result t = (play h (signFull A156.Frozen.Wire.pack sk m)).2
 
 theorem read_eq {s t : MachineState} (hm : s.mem = t.mem) :
-    readBuffer s 80 2741 = readBuffer t 80 2741 := by
+    readBuffer s 80 2739 = readBuffer t 80 2739 := by
   simp only [readBuffer,MachineState.getByte,MachineState.getMem,hm]
 
 end A156.Sign

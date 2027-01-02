@@ -18,7 +18,7 @@ def row12 (s : MachineState) (q : Payload) :=
 def chk12 (s : MachineState) (q : Payload) :=
  Check (before12 s q) .hu .x11 (q 12)
 theorem span12_steps (s : MachineState) (hp : s.pc=0x1b2c)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 15 18 (span12 s) :=
+  (sp : s.getReg .x2=word 0xfed4b0) : Steps verifyImage s 15 18 (span12 s) :=
  stack_path move12 hp sp (by change Oblig.all s [];trivial)
 theorem preserved12 (s : MachineState) : Marked s (span12 s):=by
  intro a avoid outside
@@ -44,7 +44,7 @@ def row13 (s : MachineState) (q : Payload) :=
 def chk13 (s : MachineState) (q : Payload) :=
  Check (before13 s q) .hu .x10 (q 13)
 theorem span13_steps (s : MachineState) (hp : s.pc=0x1b6c)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 12 12 (span13 s) :=
+  (sp : s.getReg .x2=word 0xfed4b0) : Steps verifyImage s 12 12 (span13 s) :=
  stack_path move13 hp sp (by change Oblig.all s [];trivial)
 theorem preserved13 (s : MachineState) : Marked s (span13 s):=by
  intro a avoid outside
@@ -65,7 +65,7 @@ shrincs_block move14:=pathRun {} verifyImage 0x1bd4 14 0x1ba0 digestInit
 def span14 (s : MachineState):=move14.res.toState s
 def before14 (s : MachineState) (q : Payload):=span14 (row13 s q)
 theorem span14_steps (s : MachineState) (hp : s.pc=0x1ba0)
-  (sp : s.getReg .x2=word 0xfbc250) : Steps verifyImage s 13 13 (span14 s) :=
+  (sp : s.getReg .x2=word 0xfed4b0) : Steps verifyImage s 13 13 (span14 s) :=
  stack_path move14 hp sp (by change Oblig.all s [];trivial)
 theorem preserved14 (s : MachineState) : Marked s (span14 s):=by
  intro a avoid outside
@@ -102,7 +102,7 @@ structure Contract (s : MachineState) (q : Payload) : Prop where
  addr12 : chk12 s q
  addr13 : chk13 s q
 theorem march (s : MachineState) (q : Payload) (c : Contract s q)
-  (pc : s.pc=0x1680) (sp : s.getReg .x2=word 0xfbc250) :
+  (pc : s.pc=0x1680) (sp : s.getReg .x2=word 0xfed4b0) :
   Steps verifyImage s 332 449 (before14 s q):=by
  have p0:=(span0_steps s pc sp).trans (row0_steps s q c.addr0)
  have p1:=(p0.trans (span1_steps (row0 s q) rfl rfl)).trans (row1_steps s q c.addr1)

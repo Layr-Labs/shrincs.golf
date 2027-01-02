@@ -411,22 +411,29 @@ theorem whole_value {h : World} {step : Nat→ Node→ CoreJob Node} {mk : Nat�
   rw [(walk_whole co n i x).2]; rfl
 theorem top_low (h : World) (c lf j : Nat) :
   (play h (ordinary c lf j)).2 =
-   (eval h (walk (fun i x=>hash 121 0 3 0 lf j i [x]) 42 0 (start c lf j))).finish:=by
+   (eval h (walk (fun i x=>hash 121 0 3 0 lf j i [x]) 43 0 (start c lf j))).finish:=by
  let s:=fun i x=>hash 121 0 3 0 lf j i [x]
  let mk:=fun i x=>circuit 0 3 0 lf j i [x]
  have co : Correspond h s mk:=fun _ _=>rfl
- exact whole_value co 42 0 (start c lf j)
+ exact whole_value co 43 0 (start c lf j)
 theorem top_high (h : World) (c lf : Nat) (es : Nodes) (j : Nat) :
   (play h (absorb c lf es j)).2 =
-   (eval h (walk (fun i x=>let k:=2*((41-i)%8); hash 121 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]) 42 0 (start c lf j))).finish:=by
- let s:=fun i x=>let k:=2*((41-i)%8); hash 121 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
- let mk:=fun i x=>let k:=2*((41-i)%8); circuit 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
+   (eval h (walk (fun i x=>let k:=2*((42-i)%8); hash 121 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]) 43 0 (start c lf j))).finish:=by
+ let s:=fun i x=>let k:=2*((42-i)%8); hash 121 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
+ let mk:=fun i x=>let k:=2*((42-i)%8); circuit 1 3 0 lf j i [x,es.getD k 0,es.getD (k+1) 0]
  have co : Correspond h s mk:=fun _ _=>rfl
- exact whole_value co 42 0 (start c lf j)
-attribute [local irreducible] ordinary absorb walk
+ exact whole_value co 43 0 (start c lf j)
+theorem top_finish (h : World) (c lf : Nat) (es ms : Nodes) (j : Nat) :
+  (play h (topEnd c lf es ms j)).2 =
+   (eval h (walk (fun i x=>let z:=topPair es ms i; hash 121 1 3 0 lf j i [x,z.1,z.2]) 43 0 (start c lf j))).finish:=by
+ let s:=fun i x=>let z:=topPair es ms i; hash 121 1 3 0 lf j i [x,z.1,z.2]
+ let mk:=fun i x=>let z:=topPair es ms i; circuit 1 3 0 lf j i [x,z.1,z.2]
+ have co : Correspond h s mk:=fun _ _=>rfl
+ exact whole_value co 43 0 (start c lf j)
+attribute [local irreducible] ordinary absorb topEnd walk
 theorem top_leaf (h : World) (c lf : Nat) :
   (play h (topLeaf c lf)).2=(eval h (fullLeaf 3 0 lf c)).node:=by
- simp only [topLeaf,link_result,series_values,ask_result,done_result,top_low,top_high,
+ simp only [topLeaf,link_result,series_values,ask_result,done_result,top_low,top_high,top_finish,
   fullLeaf,eval_bind,eval_many,eval_pure,List.map_map,Function.comp_def]
  rfl
 theorem top_group (h : World) (seed : Key) (g : Nat) :
@@ -1245,10 +1252,10 @@ namespace A156.Numbers
 open A156.Leaves A156.Sampling A156.Rounds
 def nx (l : Fin 4) : Nat :=
  match l with
- | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xa0746084304fbb4d0189825df491
+ | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xd38183f831c43c5c57ce6076ccf8
 def ns (l : Fin 4) : Nat :=
  match l with
- | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa01a87f459565043b71ff2c095d4
+ | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xd31fb0cf44a7b80c1fffa5223f16
 def bits (l : Fin 4) : Nat :=
  match l with
  | 0=>19
@@ -1260,7 +1267,7 @@ def num (l : Fin 4):=nx l ^ 14 + 2^bits l * (nx l - ns l)^14
 def z : Nat:=2826625351680
 def c : Nat:=6199818
 theorem leaf : ∀ l : Fin 4,0 < den l∧z * num l ≤ price l * den l:=by decide +kernel
-theorem unit_price : unitMass=0x30fccce235511bcdf5e5e6d4606f07a8000000000000000000:=by decide +kernel
+theorem unit_price : unitMass=0x313956b2ad47fd67f5db88b1dfb60dd0000000000000000000:=by decide +kernel
 theorem conservative_slots : 2296633098240 * unitMass ≤ 2^256:=by decide +kernel
 theorem conservative_fuel :
   2^585*bound (2^1024) (2^256) (2^256-2296633098240*unitMass) 26 ≤ 2^1024:=by decide +kernel
@@ -1944,9 +1951,9 @@ def H:=95325
 def reject (l : Layer):=nx l - ns l
 def deficit (l : Layer):=M - H * ns l
 def floor (l : Layer) : Nat :=
- match l with | 0=>775069 | 1=>1011686 | 2=>1114532 | _=>1697908
+ match l with | 0=>775069 | 1=>1011686 | 2=>1114532 | _=>1287692
 def least (l : Layer) : Nat :=
- match l with | 0=>775000 | 1=>993742 | 2=>1114464 | _=>1697826
+ match l with | 0=>775000 | 1=>993742 | 2=>1114464 | _=>1287527
 theorem values : ∀ l : Layer,
   0 < nx l∧0 < ns l∧ns l < nx l∧H*nx l ≤ M ∧
   Usable.weight144 l .miss=M-H*nx l ∧

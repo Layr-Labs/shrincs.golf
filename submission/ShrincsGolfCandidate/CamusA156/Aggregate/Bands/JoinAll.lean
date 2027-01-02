@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.CamusA156.Base.Bounds
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.AssemblyCaps
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.RingStrong
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

@@ -49,7 +49,7 @@ theorem admission {key sign verify : Riscv.Image}
   · exact valid_of_size sign s
   · exact valid_of_size verify v
 theorem bytes_bound {key sign verify : Riscv.Image} :
-    (submitted (impl key sign verify)).sizes.signature = 2741 := rfl
+    (submitted (impl key sign verify)).sizes.signature = 2739 := rfl
 end A156.Images
 end
 

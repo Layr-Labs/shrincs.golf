@@ -23,6 +23,7 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.FlowDays
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.GateTables
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.GuardBlend
 import ShrincsGolfCandidate.CamusText.Tables
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

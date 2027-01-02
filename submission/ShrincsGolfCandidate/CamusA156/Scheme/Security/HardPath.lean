@@ -875,7 +875,7 @@ def laySlot (p : Position) : Layer→ Nat
  | 2=>Fts.uLog p + width p 0 + width p 1
  | _=>Fts.uLog p + width p 0 + width p 1 + width p 2
 def topJoin (top : Nat) (cur : Node) : Node :=
- BitVec.ofNat 129 (top * 2^19 + cur.toNat % 2^19)
+ BitVec.ofNat 129 (top * 2^16 + cur.toNat % 2^16)
 def branch (p : Position) (l : Layer) (i k n : Nat) (pr : Pair) : Query :=
  circuit 3 l.val (treeAt p l) i k n [pr.1,pr.2]
 def basic (p : Position) (l : Layer) (j i : Nat) (x : Node) : Query :=
@@ -901,7 +901,7 @@ def leaf (p : Position) (v : CodecValue) (l : Layer) (ds : List Nat) : Job Node 
  link (suffixes v l (basic p l) (ds.take a) 0) fun es =>
  link (suffixes v l (folded p l es) ((ds.drop a).take (midCount l)) a) fun ms =>
  link (suffixes v l (phased p l es ms) ((ds.drop a).drop (midCount l)) (a+midCount l)) fun zs =>
- Fts.step120 (compress p l (if l=3 then ms else zs))
+ Fts.step120 (compress p l (zs))
 def climb (p : Position) (v : CodecValue) (l : Layer) :
   Nat→ Nat→ Nat→ Nat→ Node→ Job Node
  | 0,_,_,_,x => .done x
@@ -980,7 +980,7 @@ def leafTape (p : Position) (l : Layer) (ds : List Nat) :=
  let m:=(ds.drop a).take (midCount l)
  let z:=(ds.drop a).drop (midCount l)
  chains l 0 i 1 (ds.take a) 0 ++ chains l 1 i 3 m a ++ chains l 1 i 3 z (a+midCount l) ++
-  [⟨Bills.leafKind l,i,0,0,(if l=3 then m.length else z.length)⟩]
+  [⟨Bills.leafKind l,i,0,0,(z.length)⟩]
 def pathTape (p : Position) (v : CodecValue) (l : Layer) : List Addr :=
  let k:=startHeight p l
  let i:=index p l
@@ -1121,9 +1121,9 @@ theorem leaf_order (ds : List Nat) :
  let ms:=(play h (suffixes v l (folded p l es) m a)).2
  have e:=suffix_order p l h v 1 3 _ (phased_form p l es ms) z (a+midCount l)
  let zs:=(play h (suffixes v l (phased p l es ms) z (a+midCount l))).2
- let ts:=if l=3 then ms else zs
- have len : ts.length=(if l=3 then m.length else z.length):=by
-   unfold ts; split; exact d.2; exact e.2
+ let ts:=zs
+ have len : ts.length=(z.length):=by
+   exact e.2
  simp only [leaf,play_link,leafTape,List.append_assoc]
  refine c.1.append (Ordered.append d.1 (Ordered.append e.1 ?_))
  exact .cons ⟨Bills.leafKind l,leafAt p l,0,0,_⟩ ts (h (compress p l ts)) len .nil
@@ -1211,10 +1211,10 @@ theorem slot_spec (p : Position) (l : Layer) (j : Nat) (hj : j < width p l) :
  obtain ⟨h,b,f⟩:=(slot_geometry (f1 p) (f3 p)).2.2.2.2.2 l
  exact ⟨by omega,f ⟨j,by omega⟩ hj⟩
 theorem pair_splice (x y : Node)
-  (small : y.toNat < 176 * 2^120) (same : y.toNat % 2^19=x.toNat % 2^19) :
-  topJoin (y.toNat/2^19) x=y :=
+  (small : y.toNat < 176 * 2^120) (same : y.toNat % 2^16=x.toNat % 2^16) :
+  topJoin (y.toNat/2^16) x=y :=
  BitVec.eq_of_toNat_eq (Route156.top_roundtrip y.toNat x.toNat small same).2
-theorem key_bits : mBit 3 1=19:=rfl
+theorem key_bits : mBit 3 1=16:=rfl
 end A156.Frozen.HT
 end
 section
@@ -1240,9 +1240,9 @@ def width (p : Position):=sent (f1 p) (f3 p)
 def middle (p : Position) (o : Openings) (j : Nat) :=
  (pathNode o j).toNat % 2^120 / 2^(b p j)
 def stream (p : Position) (o : Openings) :=
- BitVec.ofNat 4171 (chunks (width p) (middle p o) 36)
+ BitVec.ofNat 4160 (chunks (width p) (middle p o) 36)
 def source (o : Openings) : Slot→ Nat
- | .top=>(last o).toNat / 2^19
+ | .top=>(last o).toNat / 2^16
  | .layer0=>(first o 0).toNat
  | .layer1=>(first o 1).toNat
  | .layer2=>(first o 2).toNat
@@ -1285,7 +1285,7 @@ theorem stream_nat :
   (stream p o).toNat=chunks (width p) (middle p o) 36:=by
  unfold stream
  rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt]
- have size : offset (width p) 36=4171:=(Route156.shape (f1 p) (f3 p)).2.1
+ have size : offset (width p) 36=4160:=(Route156.shape (f1 p) (f3 p)).2.1
  rw [← size]
  exact chunks_lt _ (middle_lt o p)
 theorem extract {j : Nat} (hj : j < 36) :
@@ -1361,13 +1361,13 @@ theorem joined_layer (l : Layer) (z : Answer)
  · rw [h,BitVec.ofNat_toNat,BitVec.setWidth_eq]
 theorem joined_top (z : Answer) (cut : cutOK z)
   (highBound : (last o).toNat < 176*2^120)
-  (same : (carry z).val=(last o).toNat / 2^19 % Codec.carryRad .top) :
+  (same : (carry z).val=(last o).toNat / 2^16 % Codec.carryRad .top) :
   validTop (value r d o) z ∧
-  joinAt (value r d o) .top (carry z).val=(last o).toNat / 2^19 ∧
-  ∀ cur,agree 19 cur (last o)=true→
+  joinAt (value r d o) .top (carry z).val=(last o).toNat / 2^16 ∧
+  ∀ cur,agree 16 cur (last o)=true→
    HT.topJoin (joinAt (value r d o) .top (carry z).val) cur=last o:=by
  have bound : source o .top < Codec.cap .top:=by
-  change (last o).toNat / 2^19 < 176*2^101
+  change (last o).toNat / 2^16 < 176*2^104
   omega
  have eq:=joinAt_source r d o .top bound
  change (carry z).val=source o .top % Codec.carryRad .top at same
@@ -1576,7 +1576,7 @@ theorem issued (sig : Signature)
     real_chains _ _ _ _ _,bytes,congrArg Codec.emit bytes⟩
 theorem emitted (sig : Signature)
    (win : (play h (signFull pack sk m)).2=some sig) :
-   (Codec.emit sig).length=2741 ∧
+   (Codec.emit sig).length=2739 ∧
    ∃ v,Codec.decodeBytes (Codec.emit sig)=some v∧Codec.encode v=sig ∧
      Codec.encodeBytes v=Codec.emit sig:=by
  obtain ⟨rs,pick,r,z,xs,_,_,_,_,_,_,eq,bytes⟩:=issued h sk m sig win
@@ -1584,11 +1584,11 @@ theorem emitted (sig : Signature)
    _,Codec.accepted_bytes.mpr bytes,eq,bytes⟩
 theorem inspect_eq (u : Verifier) (pk : Key) (sig : Signature) :
   inspectBytes u pk m (Codec.emit sig)=verify u pk m sig:=by
- have len : (Codec.emit sig).length=2741:=Codec.octets_length _ _
+ have len : (Codec.emit sig).length=2739:=Codec.octets_length _ _
  rw [inspectBytes,Codec.decodeBytes,if_pos len,Codec.load_emit,verify]
 theorem canonical (u : Verifier) (pk : Key) (bs : List UInt8)
    (accept : (play h (inspectBytes u pk m bs)).2=true) :
-   bs.length=2741 ∧ ∃ v,Codec.decodeBytes bs=some v∧Codec.encodeBytes v=bs ∧
+   bs.length=2739 ∧ ∃ v,Codec.decodeBytes bs=some v∧Codec.encodeBytes v=bs ∧
      ∀ ys,Codec.decodeBytes ys=some v→ ys=bs:=by
  cases e : Codec.decodeBytes bs with
  | none =>
@@ -1606,7 +1606,7 @@ open A156.Flow A156.Sampling A156.Window A156.Paid A156.Trace
 open A156.Codec (CodecValue)
 theorem accepted_bytes (h : World) (pk : Key) (m : Message) (bs : List UInt8)
   (ok : (play h (inspectBytes verifier pk m bs)).2=true) :
-  bs.length=2741 ∧ ∃ v a b c d final,
+  bs.length=2739 ∧ ∃ v a b c d final,
    Codec.decodeBytes bs=some v∧Codec.encodeBytes v=bs ∧
    Flow.joined h m v a b c d∧pkOf (h (rootKey final))=pk ∧
    ∀ ys,Codec.decodeBytes ys=some v→ ys=bs:=by
@@ -1671,12 +1671,12 @@ theorem verifier_contract : Bills.Contract .exact verifier:=by
    exact prices
 theorem verify_cost (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (verify verifier pk m sig)).1
-  log.length ≤ 2247∧blocks log ≤ 2248 :=
+  log.length ≤ 2246∧blocks log ≤ 2246 :=
  Bills.all_inputs verifier_contract h pk m sig
 theorem accepted_cost (h : World) (pk : Key) (m : Message) (sig : Signature)
   (ok : (play h (verify verifier pk m sig)).2=true) :
   let log:=(play h (verify verifier pk m sig)).1
-  log.length=2247∧blocks log=2248 :=
+  log.length=2246∧blocks log=2246 :=
  Bills.accepted_exact verifier_contract h pk m sig ok
 theorem layer_safe (v : CodecValue) (p : Position) (top : Nat) (l : Layer)
    (pair : Pair) (next : Pair→ Job Bool) (safe : ∀ x,Reads NoPrf (next x)) :
@@ -1834,8 +1834,7 @@ def ends :=
 def highs := mids h p l c ++ ends h p l c
 def row:=eval h (fullLeaf l (treeAt p l) (leafAt p l) c)
 theorem row_eq : row h p l c =
-  ⟨project 120 (h (compress p l (if l=3 then (mids h p l c).map History.finish
-      else (ends h p l c).map History.finish))), lows h p l c ++ highs h p l c⟩:=by
+  ⟨project 120 (h (compress p l ((ends h p l c).map History.finish))), lows h p l c ++ highs h p l c⟩:=by
  simp only [row,fullLeaf,eval_bind,eval_many,eval_pure]
  rfl
 theorem range_entry {A : Type} (f : Nat→ A) (n i j : Nat) (hj : j < n) (z : A) :
@@ -1945,13 +1944,13 @@ theorem verdict_iff (b : Bool) : verdict b=some () ↔ b=true:=by
  cases b <;> simp [verdict]
 theorem verify_ceiling (h : World) (pk : Key) (m : Message) (sig : Signature) :
   let log:=(play h (reference (.verify m pk sig))).1
-  log.length ≤ 2247∧blocks log ≤ 2248:=by
+  log.length ≤ 2246∧blocks log ≤ 2246:=by
  rw [verify_run]
  exact verify_cost h pk m sig
 theorem verify_exact (h : World) (pk : Key) (m : Message) (sig : Signature)
   (ok : (play h (reference (.verify m pk sig))).2=some ()) :
   let log:=(play h (reference (.verify m pk sig))).1
-  log.length=2247∧blocks log=2248:=by
+  log.length=2246∧blocks log=2246:=by
  rw [verify_run] at ok ⊢
  exact accepted_cost h pk m sig ((verdict_iff _).mp ok)
 end A156.Port
@@ -2013,7 +2012,7 @@ theorem mid_values (ds : List Nat) (ok : Poly.OK (alphabet l) (lengthAt l) (sumA
  let a:=lengthAt l - 7
  have enough:=(chain_layout.2.2.2.2.2 l).1
  let es:=(lows h p l c).map History.finish
- have m : midCount l ≤ 7:=by unfold midCount; split <;> decide
+ have m : midCount l ≤ 7:=by unfold midCount; decide
  have take : ((ds.drop a).take (midCount l)).length=midCount l:=by
    rw [List.length_take,List.length_drop,ok.length,Nat.min_eq_left]; unfold a; omega
  have ins : ∀ k < ((ds.drop a).take (midCount l)).length,Fts.chainAt v (base l + (a+k)) =
@@ -2139,7 +2138,7 @@ def loaded (p : Position) (l : Layer) (v : CodecValue) (a : Pick) (top : Nat) :=
  nonce v l=op.2 ∧
  (∀ j < width p l,∀ cur,agree (bits p l j) cur (op.1.getD j 0)=true→
   Fts.sibAt p v (laySlot p l+j) cur=op.1.getD j 0) ∧
- (l=3→ top=(op.1.getLastD 0).toNat / 2^19)
+ (l=3→ top=(op.1.getLastD 0).toNat / 2^16)
 theorem drop_tail {xs : List Node} {n : Nat} (len : xs.length=n) (x : Node)
     {j : Nat} (hj : j < n) : (xs ++ [x]).getD j 0=xs.getD j 0:=by
   rw [List.getD_eq_getElem?_getD,List.getD_eq_getElem?_getD,List.getElem?_append_left (by omega)]
@@ -2289,11 +2288,11 @@ theorem last_orient (p : Position) (l : Layer) (v : CodecValue)
  have eq : (if l=3 then topJoin top y else Fts.sibAt p v (laySlot p l+n) y)=sib:=by
    split
    · rename_i hi
-     have above : top=sib.toNat / 2^19:=by
+     have above : top=sib.toNat / 2^16:=by
        have b:=data.2.2 hi
        rw [opening_eq] at b
        simpa [List.getLast?_append,sib,q,n] using b
-     have bits19 : bits p l n=19:=by
+     have bits19 : bits p l n=16:=by
        unfold n
        rw [depth_bits,hi]
        exact key_bits

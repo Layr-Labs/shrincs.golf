@@ -430,8 +430,8 @@ theorem complete {im : Image} (code : im.code=verifyImage.code)
 theorem verification16 (sub : Submission)
   (code : (sub.image .verify).code=verifyImage.code)
   (caps : ∀ h x,Bounded remaining (visits sub h x))
-  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2248) :
-  sub.VerificationCycles 548200:=by
+  (blocks : ∀ h x,(evalWithAnswerFn h (sub.run .verify x)).compressions ≤ 2246) :
+  sub.VerificationCycles 547800:=by
  refine verification sub code ?_ (fun h x => Nat.le_trans (blocks h x) (by decide))
  intro h x
  exact complete code h CYCLE_LIMIT _ (entry_pc sub x) (caps h x)

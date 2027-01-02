@@ -17,9 +17,9 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-def index (f g h : Nat):=whichOrdinary (f%27263012400) (g%19770609664) (h%570306048)
+def index (f g h : Nat):=whichOrdinary (f%15489377280) (g%19770609664) (h%570306048)
 def indexed (f g h j : Nat) :=
- if j<2 then (f%27263012400)/(5265*1915*52^j)%52
+ if j<2 then (f%15489377280)/(5265*1088*52^j)%52
  else if j<8 then (g%19770609664)/52^(j-2)%52
  else ((h%570306048)%7311616)/52^(j-8)%52
 theorem inner {v x n i : Nat} (h : v%52^n=x) (hi : i<n) :
@@ -30,7 +30,7 @@ theorem inner {v x n i : Nat} (h : v%52^n=x) (hi : i<n) :
   rw [← h,← Nat.mod_mul_right_div_self,← Nat.mod_mul_right_div_self,Nat.mod_mod_of_dvd _ dv]
 theorem index_match (f g h j : Nat) :
    index f g h / 52^j % 52=indexed f g h j:=by
- let A:=(f%27263012400)/5265/1915
+ let A:=(f%15489377280)/5265/1088
  let B:=g%19770609664
  let C:=(h%570306048)%7311616
  have ha : A<52^2:=by unfold A;omega
@@ -155,7 +155,7 @@ attribute [local irreducible] verifyImage
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 theorem select_rows {s : MachineState} {f g h w a : Nat} (p : Feed s f g h w a)
     (d : Draw) (gEq : guard d=a)
-    (rEq : d.root.val=whichRoot (f%27263012400) (g/19770609664%3))
+    (rEq : d.root.val=whichRoot (f%15489377280) (g/19770609664%3))
     (oEq : d.ordinary.val=index f g h)
     (tEq : d.terminal.val=(h%570306048)/7311616) :
     Contract s (payload d):=by

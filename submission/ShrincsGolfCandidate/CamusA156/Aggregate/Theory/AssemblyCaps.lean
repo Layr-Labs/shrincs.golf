@@ -500,9 +500,9 @@ noncomputable def amountDue : Nat :=
   (Nat.add (Nat.add (AggregateCoins.ceil (Nat.mul (bandNumerator band6) cap26) 1000) (Nat.add (AggregateCoins.ceil (Nat.mul (bandNumerator band6) cap24) 1000) (Nat.add (AggregateCoins.ceil (Nat.mul (bandNumerator band6) cap25) 1000) 0))) 0)))))))
 
 theorem single_total :
-    amountDue = 637246589569981708289993279820449573758993154348698749154 ∧
-    amount Q192 amountDue + AggregateDual.tailBill .strong ≤ (10169 / 100000 : Rat) ∧
-    (10169 / 100000 : Rat) * AggregateChange.factor + AggregateChange.slack ≤ 34708 / 100000 :=
+    amountDue = 591314092659971239560109900395384971167039005951651494288 ∧
+    amount Q192 amountDue + AggregateDual.tailBill .strong ≤ (9437 / 100000 : Rat) ∧
+    (9437 / 100000 : Rat) * AggregateChange.factor + AggregateChange.slack ≤ 32485 / 100000 :=
   by decide +kernel
 
 theorem budget_ok : AggregateGuard.budget amountDue := by

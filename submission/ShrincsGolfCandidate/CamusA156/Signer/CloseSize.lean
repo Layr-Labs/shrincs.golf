@@ -557,14 +557,14 @@ theorem lengths :
     Feed.chains.length=58 ∧ Feed.tops.length=35 ∧ Feed.matchesCode.length=35 ∧
     Spool.stream.length=161:=by decide +kernel
 
-theorem encoder_length : Slice.program.length=1460:=by
-  have e : Slice.lowParts.length=669 ∧ Slice.highParts.length=322 ∧ Slice.nonces.length=110 ∧
+theorem encoder_length : Slice.program.length=1384:=by
+  have e : Slice.lowParts.length=669 ∧ Slice.highParts.length=322 ∧ Slice.nonces.length=34 ∧
       Feed.saltCode.length=49 ∧ Mill.zero.length=18 ∧ Mill.stop.length=3:=by decide +kernel
   obtain ⟨x,y,z,w⟩:=lengths
   obtain ⟨l,h,k,j,u,t⟩:=e
   simp only [Slice.program,Mill.compute,Slice.allFields,List.length_append,l,h,k,j,u,t,x,y,z,w]
 
-theorem finish_length : finish.length=2257:=by
+theorem finish_length : finish.length=2181:=by
   have q : Crown.code.length=797:=by decide +kernel
   rw [finish,List.length_append,q,encoder_length]
 
@@ -572,7 +572,7 @@ theorem resolve_ok : Checked resolve 47543:=by
   have n : Checked [] 0:=⟨rfl,le_rfl⟩
   exact finish_ok.split n (by rw [finish_length];decide +kernel)
 
-theorem task_length : task.length=13115:=by
+theorem task_length : task.length=13039:=by
   have k : initializeCode.length=133:=by decide +kernel
   simp only [task,attemptCode,List.length_append,k,resolve,Batch.split_length,
     finish_length,Dispatch.rounds,Batch.repeat_length,Dispatch.length,List.length_nil]
@@ -825,10 +825,10 @@ theorem code_length (w₀ : Code) : (Boot.allCode w₀).length=3274+w₀.length:
     header_length,u.1,u.2.1,u.2.2.1,u.2.2.2]
   omega
 
-theorem program_length : (Boot.allCode task).length=16389:=
+theorem program_length : (Boot.allCode task).length=16313:=
   (code_length task).trans (congrArg (3274+·) task_length)
 
-theorem signer_bytes : image.byteSize=109052:=by
+theorem signer_bytes : image.byteSize=108748:=by
   have e : image.code.length=(Boot.allCode task).length := List.length_map Emit.instruction
   rw [Image.byteSize,e,program_length,data_length]
 

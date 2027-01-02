@@ -1,5 +1,1501 @@
 -- SPDX-License-Identifier: Apache-2.0
 import ShrincsGolfCandidate.CamusA156.Scheme.ClipBridge.Weights
 import ShrincsGolfCandidate.CamusText.MathBlocks
--- Reversible math block. Expanded source SHA256 be5e698abfa670fa3162f828fa459059fff6e9f84715328206386412272017eb
-camus_math 103398 "sA!9z0li69WY]*;ErTX_jD)_&RoISq_L!).6(gVsp%E?Q0lw;6Vf1h#@S$.l501OJP7LJSfJEV%dmgW3#grfksY<rMcHo4<16_T[^<;j*5>0(BRXB;iEroT9;+#ZDChKpaiCDb4i$4jsEff?yxI&X4hNo2HU]0p!sLk:Lsfz:Ak|VNAapdk4oKUEzH@P:LKxK,U7E9Zen_&a|HOewgIpy=z7MUNbXCqkLVKM9rlmu.0ec3A0@M%gdnRZ__s&b$H8X,GpoU)1bi(]iDuC9nKFF|(+.9fdLHVRQjclOE+nwa^Fk+f0>&FSNa]+,.ky2!dH4Cfg.II8dF@KQ(d(sud(VI_U6vy7oquF|]qBZ.29i6,MZ!Iyw=Cfa>Ug)EI,fTv0#bsF9r^DkkyoX)uIUJqn=6ATXQGc6R:G>;pV]XoeA(%y;>M(EOHBi|CmqOwX;*QICsv%BQe#Bz[8suMyOcH!4Sgh)Dx)wQN5FArIDZN@nN^Pdtopntu]b&._Zn3:o]*ZECvJ|U&5EjD#0IFZP,_ZWj$:.5*itKH.EjE4J94Sv1PX2J$Kv^d6+ApYo4JXd9_BExi,d[S<uE5vvxtKXcaHz2IK?xLl1CoUN__j(AR3uW%MBrP;RWA58GfJypa_kn7h3ey?jGSL|.!|ItxTxDOS3,<Jj@vVD8Br2z;d!i6,9Fzr09!1oSQkl)&aK3OsmPfH7epkvM6$Ep%q!3pqGoinQijtXAaA;u4F!y<__jv.mX|eOi;9yemBMg@m2T=FFsO6ong163FVz*K+x3iducW;72l)0S.el3hk8;hn:om^Kynx7YK[;GWGEyHvY,3NRdu6#&lqLpQAwx_R5*(MY?i11)(aU4wP8xk0+u*AUKdfNvEsMF<yJ|CskEYe<:sS1CBJf:gya!5GqND3dXe;l7+y;YxOKzC<&M;AhpjWuc]F^F21QyWCe6noGhF$u|G_LZ|===XENN.O2_2@l2[rxsv5veqoLt(&7ExJC.baAL^B](o4p:$]7uL<RjUsX7PCAekI,83L^?ezrCBFUxalpsM*NVu;#93gRaEUFg![8bkl^]*9CDGP0mQZhk)0AdSo)L[MNxqrz8*ZX6NzO32Gw%0;6Ik!v#mW%w)mD@hW!R7m*LV5&oACQI2;XO>JRO_5=r,ZNFTN@77GG>oz^#[.hcu3@w9fK52DvZYc<qV5^A^S68_owqz6pslZNrMfL._g;]L]OAU1m^CCtD3sfnUn|?BDg_7H!(]!h7(1)D<nCBl+kr0G$(#7Ii^#(MBHLJQY^GdK&,VVjPQPh[g_n>;@|+[r@SUoM8ft0l7#&)?FOvo33AJzDGpY|x6mO**lCStJ(<Pp:s7.YJ8t@7qN5_aHiG|$L(S$OrmswpYkJeV.6gBFziGiz.TRUbJt6NfOWRNo4CXkwMh+FsqQkJmU%nGC(>!Os>m>]=YuJ.^euNIBRFjc;^*!p,mnW%I:^?b3kI7j40]5VBkWu,4G]T@rWnY=Y0]T;rvCY(^LYlol]xx:Rpi1Bl(Gat;(lBV#EhM7,n0(JS@H>aF)MK__aHsO%GrJ|g]cP,*#_dMFEX%=MY]_(MtkOO,Nc#o48ajI>2DK=Zg7x!AvTRhNz)3oPkk.x2]y$Hrt!?B8Dlg:)gF]gvF!tk.ccVonp!rBKuE^*nhWfFh=Kv8m;1[cPudk0t9.pPAPBfjuwUPS>J*^hOgeC?en9kp1$3am5H!a:]HgrR=HD>tUuu*aKmL,7Ld<T=zK%.O=aU^y8@%]ZlK#ktl]?8l+xZq1qzg1:i2!7@(IlLvw;^Y.Szq!WftAMOs&xa*os!cZnR;scvIijuYQTt&zcr+&tFr3y?!s?0Ra?v!gi0Oy)|lammr[Jba@>aKHDu]9mW$pb[9bkq<&Ea^To3UVFt5ot|=pYE$*bUpRA%lMr=%Tvw1J92k4orTUqH&mp;GV2:=Db1?i.)E2o^]GW]4IiMNpo#mk]zISKJ*m>Ib%4YqvcZj=sFq?_s5tSotksw<@_i7[^]cpkZB,Q?$KNCR7312zdFPWaB)kv:IY2x+6@l1rhC?@XC:wR,==c]:qMoq:(#N%IvYIt@jzM$GGxwPbw:G+NJbQnSExkrQZk]l+&k+&no>_C?#LJ$jhiF&Xi9*XMp&7xYLuVeY>ybmiMy]?mH2ix)r_Xd#t6@jg_y.xiTQ)95nYfLU(&$Q!pjj?51$QMFcVv,5c+y4j,@S4M(Zq0QRXQIIvvJ;;BVtoOld]Ze6mEf4F6sKi0NQ(<KdtD+h[olBhXj?,?+Ov0aDqP]%Olihwy_ODu;S2EhQMNEVgNzwNgynYMm^*2Uw2<]=lv>:>5<u?c+sF*B1N6]9_QK%DsHll&@Fqpjwk4V]W#$P*l5lR*9a)+9yqakO=jp.xRr(!;CsI*glz2g,M,tm*Hg9Bb%O3J_TFj9[C,C39wWqIHEnaO=2wVv,X<2+pX[s_nS.oJ&G4qzRQ%70C6@Qn@|4N;v4e$AZpKRBmCK32ErWnPJySy[_7T@,+IJ0.,f%5i3RUQrrGCq<g7&Ym$B8It@[3M*!4=SEcOfo:Sr<?q2YPo_YG!BD3nV8bI?^94*69uv9+2ZNkiZ[V3x*7H>F_onb@&v::#.fNtfxbPWle4_R!AKtLP=g!bo_c(%8*1F[otRQ)bNQksYl5:1by@<1&Vc(xlJDHAIk87QH]R_a8k%2BgXxssd$^&Yo|mpgd|P14rD_c.D@!982_)7&]V*@UucH=:b:_B(*zO8B+#c%dopL^hbd|6^5)2h&evCW;BJgz9MvG;*wyBJMl.R$m(c_ERmtvIxdL71=t|4(&[RSp?B:JC$qfT)VW:Z]jgUx]rCZC&TI+oGK&9B.guch2nUK=615|d+o9#dndfdpeu?9K7o4WTDPp[21[S0o+40BO04m34OiPjg#rj=uz1v?9%C.|h7o003aK@;L>^oG@0Sy,^x%;b&Bpv<Yg:&)#]jgW0AjZ>PdG9[&HMeRw8sHMwlNIoZdpa#(N47ANxYHsI6,pXkqaIaMTgvoMR#jGb!Hbx:Qwm!:gEnUvRTT5[^O)ydcXcMTm0Gcl@oF>&?be0.y1;)3|0JLa=wB#]6n@Q06QTy0;HBngT#Qf;*!:JS|H2f$1j>4]GElO>Q^v49opoV>TmKoS[eu2UgLNNb9Npkp2RNfH!S;YN;d:#UfECpti&JV>.toW9*jj,7WQL5y&,h&]QZc?4+m?=&IKgeJ>UBt?fr.Q51G99nEjiJjJ<RJ<(e^*&hN88E,6qQA4$6@351!LK.LHOOX.rcrysLs]e:wqx&%PdG))SMz>e_zNnPS*ncIzK1z=*WO54U+=gjTa.q(1Ig7<o10)?0qk;CG_a>+o;8bt7Ovc4VBZnjIXG#P9<VkBnP9]7(HWl.$p|Y4gDNK<[OE7prWdYp^Y%sZ9OgstD;L2,[9c9kU#cc?,dvb&yN|$gqm_WH8%E5Q?DLeE#+Elm4vOsE+5>6af&6N>Y^lA^i2fRP@YbX:YBHw#q4^dMWN:QxY=(tTkH*?i=H3gqGNOsX&vWH;,9,FaCUyE0RUCr,ON:,;GcA3ZY_G;XrUrp264=^_0!e[HK:x:^Mph&0Y!eRw!3|)]6Ovmi0vhg]D%t;j.q@lb;Azmlf)!Hk*<q.#9*_$l:$O%fg2gCLQ7]up;TcAk^Y<Z:8fBI#b4Me!#L>ET!+6xl0&TR,TciQ!UO$6g)bK^]:Pq7&FWBF3<]:2m>!bB^t?MFh*[pnh0U8DNu@r)bA&AB0Ta!VS)Hy,EUTAq9cmli4@xx4AM]3AL#]1=UjxJ>Ixn57o?&lYh]yN@Ua(NpoZ,!7=TtR%D,|1$]jTNZvc,[MSIhqC^ECp]JaTHa=e9G4FrmnaCIxrAw%QVo%aGDL$x%rnOl32tYc+L>H:R?8v$Y#x@w_[%mv<4d]%^jgM2L*Iqu=OcAr*NIeYU@TmoWa,])*=$%b2w5,%f;qrs(N$h8Ic_xYr@Igxxvh.=*^L!ESEs#7q_UW:mXpw%bVrLd(Ul3sev3[7,*NP23yiKokYQjb:=*4[Sf8kgD7JJ2|]4!lOhl$>Gzz&>mvd+$|S#MdfMsCFoZGx@.qB7F_KGaXs+$lm<oYSm(!309V3Pj=iYLMYb,#U,n#*K=X@ks3^]+F[TA;e+n.5<<<byCJB3wX9n6H]IOZc&a+.FnR_64<C!e+:[9:rp+y*aZZ(=yvUN7$>j1j7HC5MIQoo9+<aO@;#ncT2V=m82c.i%Zfq(W44A>*t[M5o$o[vAGEemm<2w(esgYK#RaWr,?FDJ|)[n!m@LzH8RInyO]^U>4JKlfyy,bH#D86#mSuqPbiLLlWK,HReDtprhhXior=qHH2*rk*igR(1IH?4lbgOV&EJ_p!F:]>[8GVn8tXmImtl):|;o2I&>LFpkK.2$2#HeEP>bfI;gF2]NpZ[108&5TTchlyV;|m4mx)2=DmPKjdre<m?4RPv<IU6]h#fXfYLjOYTO_aW,$pjU0$rrCxXPthkQo8CpM),v7Yg=KktyBmF8Z?K.apoh%G1AGRjI50wtooC3jr$NAU2J9tpNn|H!]X(g*v!FOi(.HVsLDi0l>Yvw|6fk#!|g,j=I>ffw5MoR2,Zu>xJwGqv%(%K_Ut1a9BlK(7vQaUngi8hlO3N*+Z3+aJ+)hN[v;i|]vE.emmBQ$!.]Q1wukd*Po&6b]1tt.i]i_*^DEY4ZNGz?zA@d4iq^M9Vx$A2rf6ReJ*7fDmyG)z$AF]j]gp<H)vgFV3L[,Mm#K.:IklH3**t)M)7!sR4t49+WcllR7=_nhWid;;?sX]z)1rwBDNW__s8qH=#E6ydVmvy+LAUQQ;JGoA:4kyo99v3DCV9O7QKS!kO>2MUc(.lz<cm!k5a@voL6&:IDS7_VWLIoW$%J[OCz>Qf1%c[LrDVrUMxK3](zE&4gcQ&.:n[Epn<a$(V=QyakDrr0mod64?7Kh<=3OnC1+K*%cH4O<M.j[vIf@nd@[S)b#$qha.ngdW[eJjkWk5qdutc]=7BI,ZY0Mj7?ODCS6Y!ON02wBfZ^:]b)Hn4BF6uY|)<H^QlsAED0h#0B4df;0e8q[thZ@F&b#32!rd#:M.N<nePFxN@O2dD?I^]e9+YC518jfW#E*0CfA*)@f3bGzUf]G$S3?QG[A8#xA+AaO!;TFohgNw^sOPB(IwA20w7@IPQMnwJoU!TMYmxgqmkri2:OQTCqY7(_u1|h<B+m,llTELq5x*_xz3ff[ESkRBr0LO^K@M5+rO7s63(&)mo&Hu.Y@|kJFA&LXAM8!xf0b6ty92xij8UN&<hfagTh;m6DexC:PV@w|0zm:._V5H|Oq66<HLE@0Ln8M&&xIp7b=GE,HPTE]pIq!YTm=c8jCc+kGnKO2*c_b3%v2u0KDPV;o[sb^j7@ct4^!O,sLRKi2av[:qUv&R$Fo(&s3M3lUr>G4P@8;n5[CNh!?=^O+9CNsbVf+yKL!rgHBBmEn)P.8iwU]m,Dp+qV&g4#(ueajwi8Gq>U[gP;=v#9s@t48*4AED*FDU;:&nAg$5eWWhZO@Fc1!RTFXJ(=A*V_^*3^]>,x5MXK?V,NM]MAp0:;aVN9n&nu_[pp8Z=*suLF@8OVs6y>7.xn.Muu]>7^g19,5.kaY@AXT(O_Z>HetO2qe?|FkPJp9BWQ|Ly45(+;H^#Se)LF+D]Sk1[EgZSPU@kNyQP%JqGkOSJ@F8=owwK=yRmf])]:SKV.d3o3Di&x]<#9av@b]XDL1i7R77yYVdcrR>AP%q5,FJ;eZm,l(_hKq?]F#pkws.>11q6LTsVHW?%x_k>qa#=Y[VD3_VjghX_JeIG<nhVsmZ]](<UgC!#om7M13XnD[TzIh>k1RRW<_:MR[cf5]K!;iABF|;J6r+t9qOsqZy)A7|i)_uxDLYfQ6Tc!MMrY0UFZY4(gNn_a_MZ+xR=![|n7AG>adAar;$zE5Y&QXZD;6yE#q9j@)8eNjDFo8&5J#ci:0g+hE[sIf$Axi?:DRykBiUys6G;=QSg%g)>=tA[9D%|1M2J1:mrM#0n4p=!7z$+LR|W*cg_N9kcV[=[N=YxU$!oY4B1Oc*%W6rof@fsgR^O$1T7[_M#B]c=DIXUkXPIbwAZk7xU_nOQLggR>5WmD&dbR03;h|t#ui%AwsLprSKRu:QTSfB)ZwT[n7WW.]?#c(;@BK9GEF:p6af1?gC&J>8Jgwj8^7r*]juPIA:<^KC8+x|x!PN_V2YImuG|U4yuH$R_p_G(u3M!L=6q3Pjp0(0el<GUMlvIL|6b))LSHA(yP(Mb@@)1oB_kx>]R|kW(t@*Z(WxX(y,[4.I)4RnHi*PR^o1MvwF[I(70xbSFqbcdCR5.^3IE?@kS]f6z5SCbv);^gfvLt4OH*awK#b^sHg8?oC[c(6xX?>E|d03ql87Yg;UQOut;bfO7Mm$AWs!.hq4yBIR_ZSX_&o><xrE&DbD5!tnhvUH%]c^Emt*Y=GJi^?SjT!rkhMFZ;RS3ae&4dV_P);K5aVBAMIek2TuP23Lpt=2o5$aF7Puy8h+4luOe3:tteh3NN)eM0flF,RYM]j3YDGiVq[_HN^PmNOtK$=Lm76wTS<<#zhw@$YXpO>,uAkY=suftCMie9bxoes;R4)%W&N)#Z8h<J5UN[AT!P?^VKAkmpa^BKdG$!0Cnk[C!LUSlc_+IxHAMVm9%:U@2cE>uN8Y|5ZdDZ@HBn0G|hshzxH8aY,&bs=ao_SDKz]izvk0(:6(YSOz2;6gu51>hhIXt:NnUQ)X_aXYqDh3Mt6K8o|>))71M!<8QbfDmGPBcIP%,X7Bnt9ptRnXnK,+<UOod5nv[X(=dxtQhT5G6wR|au$rQJiMDq=2jUyJsp2BKM9=5s4c4Kkf[G;GxqV@1L.B0&].)!<lMCybMU*>4iJcji53gAx!,qfe#aq>O;9]cq<x1!QB^ce9WmxoKnt($JIxXX]9^GX<sR1uD6^$^k;B!PhGe8_v.qGDT0QwD4Ep^[08<cEA@567<YG7n9zN<uYR5]c_:,[?YCJ^Cw]y7%G5[2)iJDOIA8v^_GQYXWHVEV%whD?z5Hz][T!I1quqdbHXiysC_0zUjVb=_I%NR*Gac]!hVtI*tn6E@MptC6g8W6]BGGeC*s*o7XCL9YR$<t(uaNUbv)C3W<#5T<Dnnb)g@;ywc^gAa0&:8aa^w<)O;YfzqDG?lssLOx<_yl_8EY!>qeyTE;6:!;S_QI(77C]k.Zr|ArS&Ya,VgsT:FHEu^Zxut+lFUNza)&EVXYpj;OJRLw]mNF+8:uX>_<;!fbeH?ot>+W>SUR(jq>la$:J^V?7BpFn%TXMq%ICak11!Y]%ftFyIFm3lgd<dlqH,#1$jq5Sv[|c+lv5^[:_|HlrE|rr8U^ZU(J*Q62K09Y9PSF$kY&fy0&hqJxw#)z>ueq7Xk54or4fD4mnah4?Aujy>#<5nTrk;]WpaZ2ukmQ5QBSppZ7NXI;J$|nB8pQMcwDwJlJWm%8SK2R+LolV&o(&%OXWBORHO__6<yFa3R(v>0dnu*BkyxQcnDtNr_>==6#k4sPz+zr)ryl(La;Ah#Fl<5DBepQ7[sZ5_CY1SWtCs]Z|Phv1Ad=o=D%w%Z<IYOJFvfZ?YZic??LCDW&XWn&?X$qpoeHy=Q,l%dLKBG#9w4^=Z^$jBjQwj&bmDK#_p&lM>|[@5IXuw6.9vxg+Kl=id7|6p5ld[bt42NB?^>e7K&vH1gzZao##1aI4F(>EmAFiazJj+YUNQ?G#:Auc^Yyjm5OSM6Yo:3KrP*0jya]Kk4W1:kKNX9*DFv.(zGY|5V9!oqdDwe!F@0*DX<9bHTQ^n#^V@_o.qhJeHz12ghBhGa$9lQ3V]1[7a?)9,guv]jwoa#Ijh3dH08coX=@.E;KVHu@TBDQA$9I0EP<](<x0x$WA9:)$$UTNV&P6>.UH!YOvqfgOl0Lqje079:[RCmQI2?vw>?N%20?+?ed?;2vY)P])7oM5me(T|eDH%>70M?d4M6oN?s!fV,2+8.foCz=!8EMm,6QKxF2Q?;J_gEfT3aD&M=@KESi7]qk7aYQ&%^&@vnOY0.Rz:[)!8mLCG;c<&@!YWHvA^oK6ZJ*l!iQ.+g?:J(^|L9vOT@:)qD:;pX6cqxva0FXv+!%bbW4!N*9Ys2nz*:^tew!?(D$Ns1p5N2xE1DLW6i+jk(sWS[5>IQ=+=9=RE>GMq32>)v8PkFe0@H,3$kpv7gPBavRxLMaInH$wz7ytF8DX[bmLi=A]Y0nJ>jxUI@z2#9[aI;y_Iq]ufXBKIRaMU0GBzUX$2Ts(NG^=h7;um!1NWnNvItTB|c#0bm;hI6(:4nUCa381S9oqYQR22zhYD&,rFVx5+N&_$>MYD5)mb%DGSsGvxceIHFBDC=B#jt:xgjf|CH#f.wbE9)BemlyK;ymamHkvxp$h(rcYZ1ZgOpsu&ZaMQcTyWt,tEVZSg:hdDqi#*n0UjPn?OJxpk.>7VQtC!zCZq>GnWK=_1%N#3pdi%QqM$<._(P^Vt,3FyNfBKx7Cc|U*R@F1bx2cnA%uz>x4_?D]6Hs|T[9L,O%uPg(Zfn!MMq$449#r6Q,bEyk3H;<1NLEFuoud29!CPbdXrF,nbtB[bH+3e,CHYk#ie&sPm6ym9Kn@@q|KW6_>_0coP.ddQu]KL0QBAJ1z[^$dzMX+6R3)v1]@8+Gc(q#gxGz>B|U=6;u]rA>c1BGCVJlR5$:+@hu0S$tMYv2LWaCkQ0UU0jkGgSJDV,a(!;W@|aR#d>N*ROx&t!t)|;#SsVr6irLMcF3?Xz#(,P,5HJK(Tu&p8vFHPOR|CIT$lv(@(Dr_ZNx3DYj_BuJpGs?$BP$pSTY0OJtx37H$FsFY_fI#!@nRnb&5b7(t$D5(mYiw]Po*[$z3c2&6o)x$RYj]93nHFg6rvP[p!PJc]Trw.DGQ2RI$8u3#dw6!jCoj?Fe:poi6,S7G=|]j6gQDdLtM[I+k+GCF8]_!KW|MV.47+Ry%o?4>4w%!MuS+ut!,GRG[d^;8W(k=DBit#fhr.6H>:$?!R1sTf&Mv0$dqG|h3(<=,|P(:on+$^v.r=eG+za9(PUN(kt%.Nr^=KFK_Z_1E7OP.hLPgt0Mwj(?w9GnP*jbccxyZWr!&C)&LLrd975<Rg(Q?fhEKtD:+;DxotG^?a2UIoGH.,?9(xI]4Ik9DO!DXxMvtCxCpj?M,AbG$Qk@Z)yxHlETNr_h^z:<_Rx9@b%idGO,&g?pXU_eC>RL5PCUmfB;Z!M1(:D^qb&V6(@,F$1be?Jr;S%;3IIIeb=amYm%sWwBvAs4[G9!R,Tq4X+J:<k(<!YYpBAa_a!5i#8crMEdbq5WDM_[DIcCi3y*Z6>A=7^;^#.J<.aV1M2l#i<Ve#Z4^W$R?X0wT7mER2@NWXnCqs$waRaBXajZ+mF11K?gY(Iq3|[YM.*oIRj&oGY2n8l01JDV1.qesn:q01SRdTK9q&Y2H>wWW7!l:x%K&O+(D_8Zo:,ddrm>wIJ0MThQ(F5wy*FZu[hg4!D[OQVb_^Y7y;(HacJ:m+[lMA6*]klp;4sA$jpcjtG5veqn>;jmekww0H7wJr#Blz4,d;f9LwZ2jaMNU$p&oOIG0@7N3SFNf4&;QuB^*^zUPNuNSZ*W3=8SLpy82M6QpdvIefef6ZV?f.F4pmXK>o.hFWh?UDK[s8GW5#+GKp8M]y)qCKXT*5y5g]Z6BH=Hk2Kf*<ZxGsJVzv;sLD?[Y^m!xhW(MTswCV>VtE&bml(!MHhKtK684[9mGf#>?O%BX^8x[k5ju9sL;gy^u*hjaK9CZ:qQgUWBpLICHDuyBr,vU%SX!:%]4S1?#7:|[7^HrqeaV)a^;sb=(<7^P0lioQQ!,WxNZ)X2b(zxioRG2C#)rJ6Mb0k_c@WmcM!4kZWWe$fO<cX6,Pk5D(5NS$,>@aoYIAd)7qLvP@;@vrH#Imc#]Q*C:nhq$T=,6wQBIzV4m5Np7%%4>IFrVEz[X]EYuWZgRo&EVe<^Noj)bQoeV,XPN,)5Rer+w;Y%h7Bb9tXWJZK2t@<tAio;*L#,wA]h74h*pG?),s7(:R$8MxD**0Lvm,G8m6Asq!2l^gNG%nHrih%+@RZoDM:%Qi=FM98gjBGV.fNnW7|EN0bZbRhSaPOtuD+si*^)a]6#l!(%OW,|,lJVLu[U.amJ&bb>IAgP2Q.t<6fRY4Q8+Y#>Uhxp*fd@jJp(P1RI^MajHw[$;X2L!9rjs?2(:[uJw4q$Xb.ZO[UJWp2dx!H|?mE#P=(42wJC0UIdf9aS;|RNEP4@@$7bM8b<oB[5r^?=s+$)Bu0]eWaiW0CdP?f6=5yk|FclK^jbdv910mDIxJ39UYR|,&fJKCJs@os;Cl1IY.)SDcW_KLX1r7&ka9Mj]AAnKneu[lq.ERo:%C0][?sG2)c(mlJAte6,vig2vWIYsGC9S=.64CeOh$=]meqQ?<,k($GI_(5|iE:_%^yE=7N^Lelc:^RDb>uqcDWR(WXCng]zA+*A7=hjL:Xkf1DWJ#w!91DD6$gop+Y|p4Zkj2EaT)EuiC[NH:z(nHl[qkc#cf=D21.$xMiNv(5.l;FrB0Sv8>W9cF6txvV31i_]5RHVKE@_],N0d[Wmdxg*jm&0e+y6Uo)PqpneBKB@*Fav0)*hh=+C+.&q:j!ZmMLz)B|^4r|>7zctRin]eERSjD1$?*(UX;vM;TgoduZArH6CR]*4m8pweGEya=iT>)WkWlRNKJU5USGoMVF@eH,xrfw3HetV5PAjcWM>)%PoNPA#XHH29ltm=vC(?;cvVdmSS4fkHc@_CM83%vwpsnJD=lh8*$;HIw4@f>nEvQE+hR7UTW]wCUM?0Y[n+iD0O^V)2iQpdB))NcmZ80!;(?E]2uzvW?Q^gF7H7@XAIq4cw@,#fv+m9=$Iv>%,)vS#(G%R!AGxlbTAfO,Qk4MW8QFryR#;hlzw=1=?@S(8Mv56B?WDIQ>;*z>eA1Xc4+uL(YieLeY#][+F^ubvT5t@x%ZSs9,5H3w3Ym(P[?2ZS)*Re6x7%DXM_#S=oS%Zao4yIp$]#jaToIK=Nt0iR+>Y*>+bc_fm(xezotrzA*RV@)?DB:2d3JD:oH9F>]Zqw#qJl,DX[V.v476stSF1I>@RrJ@m.izPjBWcrB6k*;(G;jL.^5!4;):n|NY$6!Rp6pHlARBC.,?+V41@QLU,aU27#9.OX*W6<GICE]fooK4Llir@oWE!CIU73IDX$fpoq<>^VJ1qAb3qEXA]c+l9]CRRii#9pvlC?ugo41KV6V<8fro4Tk2tyC#gub>NTy5y<$*p*RG91tO]IA;1LJ)%|!C;]x2H6EngMgKc5H>a7YkOxKw9@UlZZRZXbsB,MfjPEY(%qEj=%+b]x;wxhgLdo%DOi+[Mm1v8@*xyB5@5qK%a+.WVr[[lRuZNDiPfD_@!aFF]I+ny7[(Oa,LH#.=$$N_8nOR#g$G[jrECxQwB^@IJh_)Ys4u;<P)9cyPe#X#7pg2Gs6Bp.4X@d5+AY!pIl[sU:LO0Zu27S^c!I^gt#![gZ2[kR_zK:*>0>5__IG%M4p*<RUCgF.1R#Yj=P7f*>T*EG+auki*zVPg>Qk*RVtV5>;u@7u$IkI%]Tpn=X;Jm5#OUp1f+bwv>;Kb=[V()U([qrn=h!w]dnpYKt1+I<9Zj5II,9:)u)ZMLY9f83SZ7d*st0cQI1;JbuE:PmRs:(!>t5N0=g&HE@>7KI=Q8OF3d+YFGPywv5nt^caK(tm>H0*[nOn=@35A+YA)Q^RY)ex:2QpT>mFuxqC^)4Vh3giJoWPtVll|v+22jtP&l$1AR7YSN)fX#5Q_5M$).IQ@a|i*eL&l3mOj(_35M]y+HZhFFeoqGS:>_xEwRuqm]SHnQV(OZS&%YzY$W,r[pcSMNl7Gg:u+VxKVG1+E^5pZ9e9QV0bbjx;hq9%8Gz5L2&%k;sHxcSX;Py0BK)I!XU*(5iwq8OL*9#jOc)ZA61>+J?=J+e7870#Sq+&clfaEoy>XR;=?v9yPkcN$yI^oM0vZMhfTS[dpEWhS5E|<l.#O;yJL4?k@]qQBTjT:b]Jq]wqrX+D>gg|J@A*X(U)eFISPA#W+Kp%SfYm,t46n42GR($pL,#uFAEyRXK>a^dOQUu;=g,7Ct#JrCo=<)qQiY|[!!wAZctG#1,pl!SLJTVt9hB%cbARLWH6d?$>wlv]AjF,yHU%[TrbkT9zOC2$x=wg]4g5#duhvSf.?!0t0Vr7Go*@Rwxq@wb>KuAD?4+:Ksw6@7XtD?iuEe!ge[xGG1!6h<Aby|1yFoEqMbwB(rOu_24t3qy<Y[;rZw6d,c4@Wx[=2zw8?ZvfaP*t$beWt9Al9>9QCR:B3k,D,DpW,u=mmWYLHjI8xaH4w*Mf9Y5]$WH|$3F<%:5d9Rect>JdNI:TxVHiMmU[p:x><e;A#;+P6*,0siIQPBvV8_1l36Hb,]rqweD!WO>_FXK$e^t|qb^uQ,6tB0H(.209qJ*2m]]oe^I_<*V9:]tnW#)$MNHiZAg+TlVmHh3x(%fLPnGFjf,c>|AP3+mbD1f@M@Ge^Agqozu?S8)6|R3)o(f2lk!?<<G!vx:Dapm8HjIF7fu?CD2<NiK=f>qU5STaDuNY%DP1Q<16n.e>CGW[u9T)8@F?|&8nAtyV+v#_2:M_1JATm,Afj2$*48t%9inMN4$.C_@XDiSUk&ysGQ1S+CewpT|JZ[XcCat*4$YaYTaWowD391g3wP0TX4nf=%JnQnY;)^Yw3*VO_kmI.Bn6zPl:%FJEbe<XT>v_to%.!>mnH&PVCSrz7_M[+UcxZ#*>1ozl1m2Z&4nw1))Rq08jX<GeP^3FjfLn[0:m?dTd>Cl|i#eAL4wx[E*bG#V0l7&OH)XO=0y:(@6$;r9_I;oG[g+4Jn|]DBl6_[xQlIJaF2Q#W^)jy1(vD9#_Kcuj3V^9(ZDB=X(:]kH>|0tk&UR;_w9G1#lla>?mUSJ^v?>Vzu$dQ$:XXw)do,RScxWs9CXt!Vy:jQZwXB&4r5zN(i!peo%R%!FM5.)$aFqU;6saQ:59I2!a^PICUpRKv421x&sJ)r9xY(*qNWzuTV?[qfn(EILG_9>S.3&(eY=c*wI;GaE6r],(v;Uw&Q6=LEBb&3^!RngAZ#aP.wY#DpFXxT7;&r7pFy_GmnH6>JUA9XMWRqisOz6+Lm:Rs$B(0))crF7%:Rw:*l05i*($S3m%bRnM(*Y5j>=?rgVCoLRtAY[au_rTtZ2;$>y$hTnc>MB[WW@Qe$rxH.5Dv:VP1UoOqvH_p1No!^w1H0f^)k?Oc:v*5Xm^pOC^Uh<wfSq4osc5a*$mYkW%[1vW^$n(Vyux>V[kS&93%W=Mf*0f!%B1:8_Yncvf*>vRW|b5iSf@A:6UGFn*er.l3(_xM=&vyj)Udsln9hs^7r1hUU!rCoc%7AYL|*G+Di7=cj,?p5iUFdww_^Ti0c@0xcf*$igepgoQ_R>x[I6VbYf9n9>K24VuK4D?QDK$mDi8A9ra;vo||zuvC@+tr8rfgmYx8yOcGuyJScam=Hr;f4(i=)ho*rG*yzUs8sxv&EdV=+?|z1Se3]6%d<LIMU#(.=7^w*c(s7PX#nLIh@Yv(,3+ru%>la%3cwHxdRE7]pHnK!dA5mupoo#vt>x#z?9TQ#iChD0T2&cwI$ur3y^Lje8?$2EkCdl@)vHNsc?Bg$$D@=x=g6f,*GO@,*cp33]&E<r.mXBe8VPWfvXw%h34oX3ocxu%U:F_,3of8z0[ve4<XfR<&X)TwMc>f?G?Wtngt$I93oC>3%S?GCn<)DCkt|3NYPsFvxdQB<yj#)+HaE^#tK198CaEns#05+uN%2^6UP5BxB9$s]HZryhg6BrEqun5zv8OG!q=SCkkDUkz3E]jsf=nZy4fVE0M?4kjUD4qy8@uG2|)@s>vN<SGq[fw&A&LyK$(QNp6YFxN3^WetGd^$[D5Fq_:9X0WA;5Makn_6*A>c0Yrm*DF1CEwdP5@[cbSwo$MraWY7C|_WoWlR,]Q|yb)vhe6tB[P*=j<gMVD#]O#8FFUdHP:+6iwjdjR$iW,s2&RIfnUyg<*ypX6d4w5#IY$wr#[s<q^g.5Kwjp5eHN7l.Ex9?HDwe12P|WDAxua<t5jwe<c#*(k1PRf6w79Bdx1l4u|ECf,dZE[9l*dziC,r|+xI?,am+99.?5?[vSffRQbT[Iri<nx3(BN[e1Gv:q>qQoNayZZNDVnuLV5jyXH7b5s4Pvxf2|B4UYpE3,fE2[W(m.aqWw=1?PXU1^A6meBJ1z(#v,^0Huj5><>Ot$3A..DhH^s6[@vB0SwC^8uJZ@SR<|vN&P]X%QGN4el$VxweV:3GS;=C5jsRwvpDFKNw]Ne?]_5#vhNV1!kzrhPo8SOZDAlbY)(v9)PasT53PW*^s&dK]AC_Jbgft4B%7?$ikSFrl]%ps6:J;k%a+%Jy(_u0kFf9HyFV>xRCI<8vK8zf(QTCz!Sp(c>gA*Q0dr*jzc2^|lf=rQ.(l<XCb@z0R$2T^f[*Sn(dv*#1?AW(!lPn7LHimyn=3H$DhPr;q5]ezcU>+YNRB2,w1?@J=s3%yj3W.80V(e5P$tjz.<8#x]C.Kwj_&c%NYG&|R+5#G_9fN1j#yEw<%FB_VE@gB@BhOn%Q75d#ZT6DXl(ym;+b2t<ZX_9s<X=vd<zggNXNjdO7R6Yj9c0|v9phRttzz5.9R^rRG9wBu+VvPd]<|QIo>tdiVzO5v8KOG!+RUezusQ!^tVTtt^&rad5)s&?d:*r]PW5J7Ny2_+8iQLlA0TE5;u)v_ZIlGk7pK<[N2cjPTliCRA=.c|di<Uz%:(KBjmkP6*Da0MB$zhcYGc<vZOx^24!U4YFBhRuVd9tp0EB:n;_@_]k$49vdmoE^G*?uE##[&o?D*0|i%,)zuPLj3!U6MGXx:iokHX1S&L*PqQ8_feiNYI!kqUr*N#:N#:!T391&[Us^Pp1H&,)j?[M?jx[X&IMJh?x*)rU4R%Uusmmw(KgrW:GxUye%W8])MC!0QJ;oBnnk&(BW7S[sNu)0Qt,=W!zT)qCNh:qa>@;DtJnP|jCx6K$s&5*s9^pBbvz:.QWEN^W2wCto]<q^b<qmooEvvthha_;s|BQ[N+tAOPKncP]WNjKxJ_ioGQ,b5(X[ST>W3NW3D1kp3)X&;(h1Q8_<7^ekvZKxy<;JdZumsOLJ#me;a2mE,IAh*<,*<MQ[NLa+)KX_N$Fuu3)G8[Lm7)tq05V(]MutXBK!PGFd^FZ+gr(ydQ$@+*lF3Att|PlD_W2@[pr50Qu9R?n!c?txhp)Mys^Up3ygU5<c;CQaU>FPH=t4>4wa2;ZLl=&%nEQfYpf*QFp)#Y|Vz(rou@7VKxv5[.mdl0n9@X!J_F75FS>WlQ:AO8g2(N;hVZ>FY:(k8z[r0V1Lz5I&V!Q%bv]+(TQQ(s2imeHQtT^s2;ZJ?A,|D1<lX=g!8[W^mZllHLOgr_:RwJa|W&F>+7p2kD0Qo?dAL>8hQ|LO3,Gr4=#c>lywZ_;#0GbZZK>V>+GUDF*d>fx)6Jb[hRvjU^]H3:>@&6v?ff*zq.n%zLvv1qpl?2;E?)2)tI2oeHy*%4O9Mpv!|vb5q*>b^Js9b%(GiELD6Q,_Pk)AkiPaaJigtxf!?*SFQ.#08,:kp;QFk.ks>jSUyzLWbAy|(p26o0noAzDLcTTW3(pMqS^)?gIJYso+E*7dtfbD>Phew=!4q]bz*(0b5=>ZgI1N<>XxbAT]1h;9ytPGK<T!;#fGRjOgt$#hme3YllDB8_CFDGAW<Wu(zuU$#bs,!;2NR1#br?Y5omyg]c7EATQ<2$%UJx5Oyp$>2+t<>F#eY(E,uty<wb;+*EF+g89z7@rCa(zYH6PW!TqFp3ol$r*n!!2_S_rTQ=cambUvh5bwcH)mHlr;]BRAA)Cu9cS!nObm(W;Y32Z@.LS?UM9$0>FTel|j8eq;d<J1+C<QnwVosik;7&2d#CF>W#71kkzcMqUxY=RxdPuxp,e5]_f?%de;%P&ur&LCm|&)Grm.6vg08c77]NR*Q?epn6..Bw+vk<,sDnPyo2dk$R1o#B^EduI??o[j.:OFj+1gUj^2,mI[Jp<ss1I>Z#Mhmsnz6t&P2:rythlgmUIblO2UOxTK!uF#;*,:EBHvd=NLR[P.x(tOM50mryT[uxCdrR?[|,Oh2_&R*fcQ=d_N1Sx$)Q%(X288Rn.,0s_)!P^ws)?,:Z8J@y4Bf)xhN_XfB<qr)+v4+z=@_mjdsyJn6?&xy&g:|JTmuEuKd4^a6HU+7oa?(c6YhvLZ<2j1[R9why2h*]MRGGH3[C|Q4Rt6gnY2ECLJBh]<3U1>Kpz<^[j;cWyAcgD<h&jb7*]QI.;AS=Kx305B]zYxAUdnAU(tOp^kc.BVVDpewbX>[N6b|8yx@fXZs?Mu9ol)1XG,Q<kog$)h1Yrb%:)cS$x2d6>Mas|a9FqRCXYONinNeY<m.e^<RrOSCnvCkgh$Q%OM(qFM@pg]P0tYe:bsdOgp78|4c=*[qMop_;s[O3TME=r,qi+_IQjq3#Zx:a!fT0_J](ZT0W,7(cLrJWD*q*pq)xe<x02HO0>vfJZv|?*SGJB(r>2I4]6HzrCL3+gGS<,7QBtj!;JX6OtHnhTJvy:e(^XWO=TTIdXQjzo=t0y6Q+]td+MhhnxYLi+VOpK#LLN:::mLwuA6Jx_JJMA4Xx9OuB!Y1#$<FT^qd0kC,pGNs6Z@,$33$kM>Q,SPxKGmfKx[_c^R^flppgET+Mm#3M<o,:ji@n^YF[A*TIaqOh0$4o|1l^.4co=RrTqPmGK:E9Ob^=vMOHUX&64#SGsv3LNao*vM>X6dR(^i]lQJ,.XCx@G?kuXL,1bWiTR2ihO@O|!FW?>*qkq^0g0;J|BRo*+[FZPiLDCivjI+Zj3&4T.Z=KxWs]ohH.u=Fun[0!iCb)7=:D.Ie*vudb+MY6Ku$Wbzmp0jEXm%1>?C?jBkQmI,I%0JlRSm+q[O:ibAU(LqJx8>kn(Pe&$M|wM9;vP:;<+0Zn[!Y!iw]:LdMy[B=Heb[!5CB+no6R%THE?WKe(9B9Rq.a_S;,N5DPUzn,R2B(:z|xahADet3]3tztW<PrJC|tVFWUp<Tpnog#9ZK,6WwV!C?0fQy.&Aa[!C6a]CozPv::Od.g$pPmN$[3V2vq@bNGA(8@Ug991=AcKJea&GNgBr?h5=+:mzjcQ8#)oPUAiAsf<<Xf3hajK=,GG@Q8;hV(fHODjkNRZ%?UK_#8:I#=9[b!5N*:5wQYFtK+)2SfrxZ5:>FHnH]L#WaKTIUvncarl,_7Sw$<_x)8JuZhuUpXujbT1)J8*gG,&W&_Q^g0,>uaFLL^%Q:v_waz<W!aIGYW2[ly_j|h#J)AnMYnI=85!g8^X+|yte[2iAF3(@z;Ng3==WnaKxhjE?&r^|jS9j@n;L:n8z4@ic$g>^OXlNW767;o.PR@q@$Us&O_guZvQB$F+mlFbA:9VILr!OPfKUEA_h*p2@F?fs_J(<Zdz7Er*i%EMLA4fAr>m@wX!o7EuPk.cY.Sj;D$K4MF>Yfn+fhr+yDc95JuGBtHK@Kk>bN?S]<20yjHOB*Y;FYA*7dj)jI;?=oF&3hSoQ%<%^B!2=IJn=aR:0AjlLnqgn#T1!+*<KjUZ8]],MDKG<7REp#b?8v|7b>l^0:P8A#a!R5!,$d=*CF6Cn%<D#_mgCnZMGS!(Eu,5SQpal62u@sT_c][qo#zMs%^0z42#@,*xK:eSF#UQTYwawsj_n:?8)u;7#QvhFY$mEhGktzjKhS.!C@+6Yr:q+NJ2W=<BPRw;ottji!Fg4X<3eeT)hMNbpSjb@zqP=k10l$A;YaS8kV5X2LUiDExZ9P(|yY6ISVc)CY_L$p?aRR>P:dHnegDjh+.eG2i6_9Qy3.JIUkq8n+yGN$>gb[&6:MC6%31xON4(5HbCyVto,%LA5[Fa#@3b<oFJu?c^:tU*]b!y%.T1VW!i0HQh:;Zen[Y?NW1G7$v5janOBPn^&ckiVe%+Y)ewM4NP]]>RFrGgoOP|tr$?WRw$qzrPW4ALH@AfNe8z!)eF^E|SV;RUK<iB3_>:!aTfVt$<Fe^,LbQcW,%n]Dh%&X0>M2.vrfzb&hpDv.c[B&tom_NrHQA>[Iz(P6U)v9b]>+Ac%OOn#Yi@*Obf:9LU_[[N,wX4n,]HlkS0vA6bA><!Kr5ouer,A+65IK.T#ta>vI$tHj6XF|PS|w_9dqM9DaQ+ET#8^H8:*)1*Lkc1EfM_Gv1G:b;w,TSk3d|JI.dW6M_;w>:=$Y;L&m;5$4&[k?,R<?W.P,s;FAOgr!=pme_MG?]xy5.0vBOOpIZigIqDw[<)ul?veF4pU5Tj;*Xs6[^aTFn!OA^%XB$mvfSdB?_EGttxN(3V;?gD:eY2Urt4._p8?YewHnpNC>uL2@d?zVF$w+xMP>xH^WuuaH$pee0:Q2@m#OP6[NUWqBdfMb0o@8A<!qbD:.xb(uRXi6ie^y3vSDG[z+AGpVclrdZAb*ZSI(zXHWYttN$6D0urkFSz*)JSHS7ni4qfJr=[(OPe8>s[;&(C;z6sH;Eb(3Ao>uNcQPOsOs$uw#n&kvI#5e.sSgfB]bLUddrOxXuXo>V,|ttCf3#@xs]%TrXw6.!svuwO$@v,*7RsevI6?SqT1=c6?U9]g[rXJvny]?Eu%RHUVh*[Xo*vjAK+f9JRba.M4mjM|j)MPA(k8*;Q[&*JF3)@ai+Zl[tXVTVUEV_+pIhGR(wsWig%+gpCL]TNj0H7NTnmY6MZo5=Gjid+y5nOAzFS9d|g1<s.aL2_5W)uAOP2CE;z*n!mvDw;35EjRA!XITpl_lgsKN#F,+X&f+PVhVwC5HRp3t6,9U04Y]la&>?CFc8]r94nMsZ9;IbN5U1#A<jyq3@$=yM2lkTeQe1=WAe_gJE&6uno&AVhEutK1E(thMJl^AtW_w<QV7!8L4zpdU|U|KpvOJ!Mmf<Lw$2Q>1C>zJpK]qcExrWyZCZL1s]>,5tuq6&RR*7J](A1maOJu&qEkl!mB)mTGIzO5fTJroqXX<q7tvk2gwpaUD5zcI.:W$[vsUcO+;u_T.aBRS77O8:Imztv0e^@OX;8<s,IOg3jKy)BvG!akZE$>1wJT|.V9]s+tPo=y[x<koP*zOi[jR6<,&5A>IZ?$M<s:q<Tja$(]UHO;)EZj:e:85aUl<Objif4KL9gF0_6^5B;8i+N;)BEeT?1jH;*]fpT%l_Wf1JGqrcaa=K&z#Emz2^,K,rgVHvnbTc,|1Awmgug<W.^z$c#mo).*tB&=!DBJFI*Z4l_EhZI>BxR;wczM<cw^31*l%]q?XxIbN+X]Dv5c9m8d4!E=IIt.V8]vyU>%(Jb5@Pq#$kwH^&pobEMft!XnX7(kO^lUc)Wsp*nHR51>ZW<v+R0r&h4&<!F^$vZ]%FRWaQuqrU)8.[P@&W6gr]nIj5Suf|w:q.V.+8Xr&enbmQoq_zYPTj3W55KRr(n,!^0,I4Z<StK^g]bZIYpt6*S>D$@[%Ms0f2Pj^)=f11Wz2+4TA|dV8@a?97_f(K%tLRSr27jZK:jVzl#MoL9.F(MG]5P*uxvEx.6?9wh+CT*8&.#2qwQgY9A!NB536bTS)g+6qI8&]pC5%(g3o9laW+=c=HV=q57KC6F|P=?a,SwhO@n0qSZ;3=mjj]Q]Er..0Db[Bh^i:i%;IYo9>xKn+H]P.YBOCZ^u?jn[c]so7q,ulSrp!tx?mA$tDZN5:It+BK=,RT[507Phy_^N5fq)gsi!AZD!3U,nX.W2Mf#[R4&8QyYs5a8xjSxIrz;TTtQ<,=stv!;$9z+u1NKG]#c3a,u8qi%NIifvsoK=Rlu;qwRAU6<!VqSa2aAWNo]kFJ!74k?GiZPObqZifT)gLWaMP9naR6kj@5M[p8=bTNFierd9@ED3Fl2)jn=oovjl5Dv%@COa)tq7l_[w)_XIgS9K5dK?R4kU!IO93kV2Wm.Q)oGSg1L*XB4f&>m|Hl+:LGi0.%WRA.T)vRSS(>=Zp:b8C(lOKoHv$8#g!hkACpH?l=W.7VztoRXt@<Q.W!jry5ui4pf;Qv<;NlV^#KhbF=|<c9SHsfM(RdU*N+[qE&o6klNF9Sf1ijPne3Q]M]OX$r&|&xWJD8O,(qp^UIy%x7U]N.8Y#;.TI<nbDi+Js_pQHg]hbf8*vlKsh!T>Zt<p@|3td!nA=x.a=I2xR8!s!C^nc+7@$td*4e:RZ,$EK<,C.oP3@1!G>DiX:WjP]g9]hr=OtfM&.m6+.RI02QK*0*jr1,TCP^jY*idkPnIsM@Iq[FVeHn7iWHX_b4H,+8@0(S7]i08DI<m[zKARu3W^qzbkK,jTR!hPkp(+7PhE|mhEt*0JH9?h&dKLMJYQ+h*LMpDzc)=onU3+?LN8$rd?P>Vd,Bz$!YPR988v?<y[im|f,16eP2>F4lO5).Or%3ZgBA|xdVM&:GhiLZ;NK>Dj6&37(PY:vkjG;GhAoRS;&GGxvYV0>Z_k&|,dpt@X[mdhK1i<BxOrreC0)LdqRi)FG]3Ma7bO5&4?WI:YuP|cf>OBKvDiMMWwva[QO03:(i7$aR<@.xcd%2@?2wm)ni)B<A%]Jw>tSZq|.W=KjjuZ=cj56&aNq$_|>G;_m3iK[,J,j10.gjIem<Hfl[1p4O7Y?R%,>J=uqC1nXb?FOu4WSx5l.|*1c7mB6Je0ymnpeTTriRO7vtS[3iF_T&7cvi=,Li@Y[jKPx|]h$WO9F!nWm::(2wQ$:%@;v|Kj%9v#@=[g0]d_RG9Avwh*[>$Cv0K*%,GRk]cJ;]di]<|f$Q<hYgFVas.l_D@5f+1ri;0#RTH0rw6sHo_d?5@<7Aj39HoK=cqkkCTbW28N>3|;KsWzIOFc^4RO7>+wX,_&&b(S5oNt:#X6I6YuDvL8=>A2FCgRrl*TpcEKsSbq8ZEfqiWMAU6azG(i3:!Q4Rz:B4.Mv96+(.>ywvsTZ01[3Z1jmN,(_FX(#DEky!xPhGOhR.(%524|PnU0^5ty@Hh?Kx6PKZBqh%9(@=bv$p4K!5L,KZn65Wwu3P8kq.JUnO%e&sc.[3)x*o2V.cm9G<|E9,gQQ9,A_;&8I$HOW$f(MZWPvT@ZV72]Khdfk6^PxU0g0Cf;HI#A:9^|*.8(&z3;;3$T).so$]b)2xJ.q:q388lHkK5eeND@P>vCL|I,v^w@..W9edCM]s)!OJ%*D*mk5jOqU0Ln$6G#.V:oS^3wX+H5^ZDG34^U&.Laj&XtYPOjM!Xw=HVeM+3a?SA&H3Tr*>D@wg;ovval7w[G7wRek>[9tNWvwE1BqcTj,oX8h^H+ui8&.;rnAA$ik950KB?5ZJDWZk|#Jew]9%bv=QdRkgxFPGzkjB!OyeqIz4?^Sh7U%x?rDMU7uZ|JYPW^lG]lE^7ALfRy%ata^(Aj|HSb#_U_@BzYnTMN1Mnc|$;<SuxU$^!^0SDWOvNcH2NjXdnyc,+NB2>?aARM3]jBD%F4jc^rY;<#]ld*+6%+,<<PY$,A8f6Nx7*wvJmQf|Bnr2(5RvQ*tk.:Yl>v.lc7aDT;*3q<$4Z.NBI0BK#wGU?9L@qL#=sKWy+ljt[S^&|C_)^Nx3L&I!e[:]V^pmgS.,BPi@gE>sc^yeWn)7*?#EZS,g=WJ8*YwNnwfmK?gFUj1wGjsLwW(l&!Rf7$?Y[U*FpER)UOi*[G+;E&QcwOzU[A9q_)v_bBgk)n1o$Biw;=+LSe%q_VsWZI9%3JzEn_jI%L*=92Kqowa7C0F8A9u=5D9<1eH.xk1AhtUVP5Puysys!VU<nOaudp.q8wjAZOC7lfGa@Wns4Qe5nC7,2cSweOW=eN8D&=Ay@rjWlppt0933[86@Rg|%q=*aoPH]zgnIQA3U[v9w^D.dj<2g(.i&mv*vPxmEf51O,srIqS27N+];GJrQGRi>Q?TB<JDn<OoxLi3KO80JQok%h<#stetR0ubyMFti$q?[l2Wa52BL0(B^*bv5clN|$q$n4n(rlGwQj:(2#0S;9,lFeU?t3THig636=q_P^X&;*vY,z2Fi]o|wM9k2L9lPwe_mH02_AGA)XG@A^l.!eQ5#W%9ah*3UL^c5J+&Ium;Ov^@l%wGif(pr5ruEU^:w:WWnVkPU.hue18v;v(D6Qxi,G12Y0e)og0OtG!aUen89ukN2I%wxdsFB>eGhXo@|B)Gdz9BHSi3J2fU)W_k70nDhRQ8._(On>AC;YLGTp@T9!U0@V@<8!<8AK!u7$G2$Ge|LRxDkx8@_%Fq+hJhq9@H]Wae|K@_:7!r$8hR|;v#*tu>LFvSU(+IxRV8S|@[TBxBcRZpoHNW4VJHDlvM=))4(Nk<clorUYr&Jm)m,mSF]VfvnZRhz&gAkx2dp=7#3M9EBhcoet@E%]iURmKT[H%?7hue(,URxYiDA^@eXimV@[f%>3a>u$UM=z*Dv8TwGet56?PYF_UdBXFhjdm$fbQGL;F46&af<:V<gVa8aB[oA2bg8=Typ%cLA6lcREKLUt_f0&1T0,05$0:2.ds0>vI#r>eeNbOmw0RIJzk8:a,T8Z<+YwvuT2,O)55kKlvQ?]:y|gvVw^xWH[Hee]fApZ6R;vwi=AngP!no<6JNcrP^:Hp%xW.HW2,[*OZ#xdjmZp)XcbIH2;f^uhCY:J:aH0d<2e^y>S,iuoFCaQFY&ASgB5tH):uPAXp7fI<Fj7%#Fj<;@:+>uNg,S)u@Pr0>Ijo^qS2dkf13ZM8Dkzwo(x1t8sJ+:UJ@;;s=[RVv3?Vp=z2L+UQ8zywk8Kbdzdl1?9xR$g&<8C:+0=m%Q>Ev^NI(gOGM;VZQV3oHw_e5EGCUeU(;=cwI|:B<%?VF[sDO[,D=dzUKVQHCF0J?9]qz:JN,jX2<6qCM@GRa1F7Zzg6I|QR9Siw59&h2T&af0EsOfl?c%VB]L:0R:&y06^wIpF6W1u30$B(eSP9TUDALcNLln_)NJN#d9qz06XG9xJ@C?]6hI0WbnzwgsYj6D?R9%lqn&;]PrfZ<7Wh_iHK3^O2Kf)mhXMhBnhL>xwnK_Sap]k^R8ImAP9Gp[cvowWQo)B$+x0s)sXhDyhhJE>sv*Uoy.o:MvCdOwniQ+K9s8u[S!:uv9$@p(jbe]Bu),sFzQ%$zmmgDd)YJ5QVPH]%CVRCEA$]r,Rk:!Ab7!QN#2arP^D?cK@qyM.[HCHRvo|uI>T&WAhC7o>uBs4ykOLU1Lr&R!0j[KaOAc<h=&l&3n6UhOk7HJVzrbKV,L(xcM+Tz2cNmAmj6yjGqQFqg]?TyRMev6q$jjyoA(qVgTWfR<g#|g(K?giLBP!rX2J?BrXbHmv15VkYM3vDcqILV%BtZSXF[#O[=<F#.,j&AR3%MvdD6#SoAj@RXLJX&]g>EatUmb09<3)sx_e72S|a_y8>b29GOgzDW+%*P%Z3XT7G]U,ffh,ID8oywlTBoQg=KKVYje*cE%I,;a0fox^likt(SHjgDYGZXQ=gTYst[NNEP3Jrr|&VRJi>p*o?Uo!k*!]I<(Pd8|(dVFzuNX)[s;oh)rblHHGrMPZ<(&L(?)E3[]s26%PFdBybY>a@6>#LjD+TO|AFNQc:vLdP[YL#oT&6S?l5zbVF^a)F.d;C:a4wQf<Tcs:]JE,_ekA4yO.iX$8$U0sNBnS*ymF!29[1^zuBjQ7T,:EBHvd=NLR[P1LtEd740mryT[k^xduf:?GCZPBfUF%I(S_XE$G8ujrNFxs.*lPcu!]knhad[k%R<pOq58?4b9=els<89fJ^d..BR*Nan!O%?LH07*OBtHy>4.V3LOBpI6&@gH5_7!HA;e?eZm0BN=nlGSGrHeIHx;54eJrI;9JmCi4]8yGOg(,Bk)Dw)Ctup!o7K*^O4WAUV0?oSsZwaCanAb]84@k0DGIF#j^,)?nAO@&1H[!GCV(Uh)+H$ci[dnDE(sYO068ij^vY_K4Xiap]r3|UF!Qy2msVIB?t;]k!wn_1g^qfe8PtzDMCAH2vwYCf,Up<|%.[(gusWin:>A>,|UuDVO30&4MtKfPn"
+set_option autoImplicit false
+set_option exponentiation.threshold 12000
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 7200
+section
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+structure Step where
+ time : Nat
+ site : Option Nat
+ bit : Fin 2
+variable {p : Position} {i j : Nat} {P Q : Path p→ Prop} {r s : Rat} {b : Fin 2}
+structure Record (j : Nat) (P : Path p→ Prop) (r : Rat) : Prop where
+ known : Seen (38-j) P
+ limit : (traces p).prob P ≤ r
+theorem Record.relax (h : Record j P r) (u : j ≤ i) : Record i P r :=
+ ⟨h.known.more (by omega),h.limit⟩
+theorem Record.transfer (h : Record j P r) (e : ∀ x,P x ↔ Q x) : Record j Q r:=by
+ have f : P=Q:=funext fun x=>propext (e x)
+ exact f ▸ h
+theorem Record.location (h : Record j P r) (a : j ≤ i) (v : i < 38) (y : Nat) :
+   Record i (fun x=>P x∧atSite i y x) (r * hitFee (i-j)):=by
+ exact ⟨(h.relax a).known.and (seen_site p (by omega) y),
+   Rat.le_trans (next_site (by omega) a h.known y)
+     (Rat.mul_le_mul_of_nonneg_right h.limit (Rat.le_of_lt (hitFee_pos _)))⟩
+theorem Record.branch (h : Record i P r) (v : i < 38) (b : Fin 2) :
+  Record (i+1) (fun x=>P x∧atBit i b x) (r * unit 2):=by
+ refine ⟨?_,Rat.le_trans (next_bit v h.known b)
+  (Rat.mul_le_mul_of_nonneg_right h.limit (Rat.le_of_lt (unit_pos (by decide))))⟩
+ rw [show 38-(i+1)=37-i by omega]
+ exact (h.known.more (by omega)).and (seen_bit p v b)
+def Step.satisfied (s : Step) (h : Mark) : Prop :=
+ (∀ y,s.site=some y→ h.site s.time=y)∧h.path s.time=s.bit
+def Step.price (s : Step) (j : Nat) : Rat :=
+ match s.site with
+ | none=>unit 2
+ | some _=>hitFee (s.time-j) * unit 2
+theorem Record.next (h : Record j P r) {u : Step} (a : j ≤ u.time) (v : u.time < 38) :
+    Record (u.time+1) (fun x=>P x∧u.satisfied (cursor x)) (r*u.price j):=by
+  rcases u with ⟨t,_|y,z⟩
+  · apply ((h.relax a).branch v z).transfer
+    intro x
+    simp only [Step.satisfied,atBit,reduceCtorEq,false_implies,implies_true,true_and]
+  · simp only [Step.price,← Rat.mul_assoc]
+    apply ((h.location a v y).branch v z).transfer
+    intro x
+    simp [Step.satisfied,atBit,atSite,and_assoc]
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+variable {p : Position} {j : Nat} {P : Path p→ Prop} {r : Rat} {l : List Step}
+def legal (j : Nat) : List Step→ Prop
+ | []=>True
+ | a::t=>j ≤ a.time∧a.time < 38∧legal (a.time+1) t
+def fee (j : Nat) : List Step→ Rat
+ | []=>1
+ | a::t=>a.price j * fee (a.time+1) t
+def holds (l : List Step) (h : Mark) := ∀ a ∈ l,Step.satisfied a h
+theorem holds_cons (a : Step) (t : List Step) (h : Mark) :
+  holds (a::t) h ↔ a.satisfied h∧holds t h:=by
+ simp [holds]
+theorem fee_pos (l : List Step) (j : Nat) : 0 < fee j l:=by
+ induction l generalizing j with
+ | nil=>rw [fee]; decide
+ | cons a t ih =>
+   apply Rat.mul_pos _ (ih (a.time+1))
+   unfold Step.price
+   split
+   · exact unit_pos (by decide)
+   · exact Rat.mul_pos (hitFee_pos _) (unit_pos (by decide))
+theorem Record.extend (h : Record j P r) (a : legal j l) :
+  (traces p).prob (fun x=>P x∧holds l (cursor x)) ≤ r * fee j l:=by
+ induction l generalizing j P r with
+ | nil =>
+  have z : (fun x=>P x∧holds [] (cursor x))=P:=by
+   funext x
+   simp [holds]
+  rw [z,fee,Rat.mul_one]
+  exact h.limit
+ | cons u t ih =>
+  obtain ⟨k,v,s⟩:=a
+  have y:=ih (h.next (u:=u) k v) s
+  simp only [fee,holds_cons,← and_assoc,← Rat.mul_assoc]
+  exact y
+def raw (a : Nat) (x : Path p):=start (cursor x)=a
+theorem raw_record (p : Position) (a : Nat) :
+   Record 0 (p:=p) (raw a) (unit (owners p*64)):=by
+ have e (x : Path p) : raw a x ↔ (ordinal x).val / 2^38=a:=by
+   rw [raw,start_raw]
+ exact ⟨⟨_,known_check 38 (· = a),e⟩,
+   prefix_mass (Nat.mul_pos (ownPos p) (by decide : 0 < 64))
+     (prefix_cap p (d:=6) (by decide)) a e⟩
+theorem raw_sequence (p : Position) (a : Nat) (b : legal 0 l) :
+  (traces p).prob (fun x=>raw a x∧holds l (cursor x)) ≤
+   unit (owners p*64) * fee 0 l :=
+ (raw_record p a).extend b
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+variable {p : Position} {i d y : Nat} {b : Fin 2} {t : Mark} {l : List Step}
+def contact (i y : Nat) (b : Fin 2) : Step:=⟨i,some y,b⟩
+def sideFee (i : Nat) (l : List Step):=unit 2048 * unit 2 * fee (i+1) l
+theorem contact_iff (x : Path p) :
+  holds (contact i y b::l) (cursor x) ↔
+   (atSite i y x∧atBit i b x)∧holds l (cursor x):=by
+ simp [holds_cons,Step.satisfied,contact,atSite,atBit]
+theorem side_sequence (p : Position) (h : t.owner < owners p) (v : i < 38)
+  (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+  (traces p).prob (fun x=>holds (contact i y b::l) (cursor x)) ≤ sideFee i l:=by
+ have z : Record i (p:=p) (atSite i y) (unit 2048) :=
+  ⟨seen_site p (by omega) y,outer p h (by omega) r⟩
+ simp only [contact_iff]
+ exact (z.branch v b).extend a
+theorem prefix_sequence (p : Position) (hd : d ≤ 6) (v : i < 38)
+   (r : Opposite y (t.site i)) (b : Fin 2) (a : legal (i+1) l) :
+   (traces p).prob (fun x=>rootEvent t d x ∧
+     holds (contact i y b::l) (cursor x)) ≤
+       unit (owners p * 2^d) * sideFee i l:=by
+ have z : Record i (p:=p) (fun x=>rootEvent t d x∧atSite i y x)
+     (unit (owners p * 2^d) * unit 2048) :=
+   ⟨((known_root p t hd).more (by omega)).and (seen_site p (by omega) y),
+     coupon p hd (by omega) r⟩
+ simp only [contact_iff,← and_assoc,sideFee,← Rat.mul_assoc]
+ exact (z.branch v b).extend a
+theorem no_first (v : i ≤ 4+d) (a : d ≤ 6) (r : Opposite y (t.site i))
+  {h : Mark} (f : shared d h t) (s : holds (contact i y b::l) h) : False:=by
+ have b0:=((holds_cons _ _ _).mp s).1.1 y rfl
+ change h.site i=y at b0
+ exact early f.1 a f.2 v (by rwa [b0])
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+inductive Opening
+ | free
+ | startAt (address : Nat)
+ | first (i y : Nat) (bit : Fin 2) (depth : Option Nat)
+structure Bill where
+ first : Opening
+ rest : List Step
+def condition (h t : Mark) : Option Nat→ Prop
+ | none=>True
+ | some d=>shared d h t
+def fits (h t : Mark) (a : Bill) : Prop :=
+ match a.first with
+ | .free=>True
+ | .startAt s=>start h=s∧holds a.rest h
+ | .first i y b d=>condition h t d∧holds (contact i y b::a.rest) h
+def feeRoot (p : Position) : Option Nat→ Rat
+ | none=>1
+ | some d=>unit (owners p * 2^d)
+def cost (p : Position) (a : Bill) : Rat :=
+ match a.first with
+ | .free=>1
+ | .startAt _=>unit (owners p*64) * fee 0 a.rest
+ | .first i _ _ d=>feeRoot p d * sideFee i a.rest
+def valid (t : Mark) (a : Bill) : Prop :=
+ match a.first with
+ | .free=>a.rest=[]
+ | .startAt _=>legal 0 a.rest
+ | .first i y _ d=>i < 38∧Opposite y (t.site i) ∧
+   (∀ r,d=some r→ r ≤ 6)∧legal (i+1) a.rest
+variable {p : Position} {t : Mark} {a : Bill}
+theorem fits_cursor (x : Path p) (w : Ink) (t : Mark) (a : Bill) :
+  fits (write p x w) t a ↔ fits (cursor x) t a:=by
+ obtain ⟨o,l,s,b⟩:=same_route x w
+ rcases a with ⟨_|j|⟨_,_,_,_|d⟩,r⟩ <;>
+  simp only [fits,condition,start,shared,holds,Step.satisfied,o,l,s,b]
+theorem bill (h : t.owner < owners p) (v : valid t a) :
+   (traces p).prob (fun x=>fits (cursor x) t a) ≤ cost p a:=by
+ rcases a with ⟨_|s|⟨i,y,b,_|d⟩,r⟩
+ · simp [Mean.prob,fits,ind,Mean.const,cost]
+ · exact raw_sequence p s v
+ · obtain ⟨w,g,_,u⟩:=v
+   simp only [fits,condition,true_and,cost,feeRoot,Rat.one_mul]
+   exact side_sequence p h w g b u
+ · obtain ⟨w,g,m,u⟩:=v
+   exact prefix_sequence p (m d rfl) w g b u
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+variable {p : Position} {n q : Nat} {A : Type} {t : Mark}
+def product : (n : Nat)→ (Fin n→ Rat)→ Rat
+ | 0,_=>1
+ | n+1,f=>f 0 * product n (fun j=>f j.succ)
+def total (p : Position) (m : Fin q→ Bill):=product q (fun j=>cost p (m j))
+theorem product_nonneg (n : Nat) (f : Fin n→ Rat) (h : ∀ j,0 ≤ f j) :
+  0 ≤ product n f:=by
+ induction n with
+ | zero=>rw [product]; decide
+ | succ n ih=>exact Rat.mul_nonneg (h 0) (ih _ (fun j=>h j.succ))
+theorem each (μ : Mean A) (q : Nat) (P : Fin q→ A→ Prop) :
+  (μ.iid q).prob (fun x => ∀ i,P i (x i))=product q (fun i => μ.prob (P i)):=by
+ induction q with
+ | zero =>
+  rw [product]
+  have e : (fun x : Fin 0→ A => ∀ i,P i (x i))=fun _=>True:=by
+   funext x
+   exact propext ⟨fun _=>trivial,fun _ i=>Fin.elim0 i⟩
+  rw [e,Mean.prob]
+  simp [ind,Mean.const]
+ | succ q ih =>
+  rw [product,← ih (fun i=>P i.succ)]
+  simp only [Mean.iid,Mean.bind,Mean.point,Mean.prob,Fin.forall_fin_succ,
+   Fin.cases_zero,Fin.cases_succ,ind_and,Mean.scale,Mean.right]
+theorem product_le (n : Nat) (f g : Fin n→ Rat) (h : ∀ i,0 ≤ f i)
+  (u : ∀ i,f i ≤ g i) : product n f ≤ product n g:=by
+ induction n with
+ | zero=>exact Rat.le_refl
+ | succ n ih =>
+  rw [product,product]
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_right (u 0)
+   (product_nonneg _ _ fun j=>h j.succ))
+   (Rat.mul_le_mul_of_nonneg_left (ih _ _ (fun j=>h j.succ) (fun j=>u j.succ))
+    (Rat.le_trans (h 0) (u 0)))
+def routed (x : Fin q→ Path p) (t : Mark) (m : Fin q→ Bill) :=
+ ∀ j,fits (cursor (x j)) t (m j)
+theorem population (h : t.owner < owners p) (m : Fin q→ Bill) (v : ∀ i,valid t (m i)) :
+  ((traces p).iid q).prob (fun x=>routed x t m) ≤ total p m:=by
+ unfold routed
+ rw [each (traces p) q (fun i x=>fits (cursor x) t (m i))]
+ exact product_le q _ _ (fun _=>(traces p).nonneg _) (fun i=>bill h (v i))
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+variable {p : Position} {n q : Nat} {A B : Type} {t : Mark} {r : Rat}
+theorem charge_on (a : Mean A) (P : A→ Prop) (f : A→ Rat)
+   (u : ∀ i,P i→ f i ≤ r) (v : ∀ i,¬P i→ f i=0) :
+   a.run f ≤ a.prob P*r:=by
+ rw [Mean.prob,← Mean.right]
+ apply a.mono
+ intro i
+ by_cases h : P i
+ · rw [ind,if_pos h,Rat.one_mul]
+   exact u i h
+ · rw [ind,if_neg h,Rat.zero_mul,v i h]
+   exact Rat.le_refl
+theorem hit (p : Position) (y : Target) (P : Tape q→ Prop) :
+  ((law frozenBooks y p).iid q).prob P =
+  ((traces p).iid q).run fun x =>
+   (paints.iid q).prob fun w=>P (applyAt (write p) x w):=by
+ rw [law_split]
+ exact batch _ _ flip_paints (write p) _ (fun z=>ind (P z))
+theorem bounded (y : Target) (h : t.owner < owners p) (m : Fin q→ Bill)
+  (v : ∀ i,valid t (m i)) (P : Tape q→ Prop)
+  (support : ∀ H,P H→ ∀ i,fits (H i) t (m i))
+  (z : 0 ≤ r) (price : ∀ x : Fin q→ Path p,routed x t m→
+   (paints.iid q).prob (fun w=>P (applyAt (write p) x w)) ≤ r) :
+  ((law frozenBooks y p).iid q).prob P ≤ total p m*r:=by
+ rw [hit]
+ refine Rat.le_trans (charge_on _ (fun x=>routed x t m) _ price ?_)
+  (Rat.mul_le_mul_of_nonneg_right (population h m v) z)
+ intro x f
+ apply Mean.empty
+ intro w a
+ exact f (fun j=>(fits_cursor (x j) (w j) t (m j)).mp (support _ a j))
+theorem applied (y : Target) (h : t.owner < owners p) (m : Fin q→ Bill)
+  (v : ∀ i,valid t (m i)) :
+  ((law frozenBooks y p).iid q).prob (fun H => ∀ i,fits (H i) t (m i)) ≤ total p m:=by
+ rw [← Rat.mul_one (total p m)]
+ refine bounded y h m v _ (fun _ e=>e) (by decide) ?_
+ intro x _
+ apply Mean.upper
+ intro z
+ unfold ind
+ split <;> decide
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+section
+namespace A156.G2.ClipBridge.Pop.Excursion
+noncomputable section
+open scoped Classical
+open A156.Sampling hiding total
+open A156.Tail hiding row
+open A156.G2.Thinning A156.G2.Lift A156.G2.Consumer A156.C4Gates
+open A156.C4 (Owner)
+open A156.G2.ClipBridge.Pop.Weights
+open Candidate.Scheme.A156.ClipMass
+open A156.G2.ClipBridge.Pop
+open A156.Partition A156.Geometry A156.Chronology
+theorem result :
+  (∀ (p : Position) (y : Target) (t : Mark),t.owner < owners p→
+   ∀ q (m : Fin q→ Bill),(∀ j,valid t (m j))→
+    ((law frozenBooks y p).iid q).prob (fun H => ∀ j,fits (H j) t (m j)) ≤ total p m) ∧
+  (∀ (g : Owner) (q : Nat),localMean g q =
+   ((traces (rep g)).iid (q+1)).run fun x =>
+    (paints.iid (q+1)).prob fun w=>approves (applyAt (write (rep g)) x w)) ∧
+  (∀ q (H : Tape q) (t : Mark) (i : Nat),
+   RingD H t i ↔ leave H t i∨(¬leave H t i∧wins H t i) ∨
+    (¬leave H t i ∧ ¬wins H t i ∧ ∃ j,outside (H j) t i)) ∧
+  (∀ (p : Position) (t : Mark) (i y d : Nat),d ≤ 6→ i ≤ 38→ Opposite y (t.site i)→
+   (traces p).prob (fun x=>rootEvent t d x∧atSite i y x) ≤
+    unit (owners p * 2^d) * unit 2048) :=
+ ⟨fun _ y _ h _ m=>applied y h m,all_marks,fun _ _ _ _=>ring,
+  fun p _ _ _ _=>coupon p⟩
+end
+end A156.G2.ClipBridge.Pop.Excursion
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Crown
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.C4 (ratSum)
+open A156.Sampling
+def lexWords : List Nat→ Nat→ List (List Nat)
+ | [],s=>if s=0 then [[]] else []
+ | c :: cs,s=>(List.range (min c s + 1)).flatMap fun j =>
+     (lexWords cs (s - j)).map (j :: ·)
+def guardWord (w : List Nat) : Nat:=(w.getD 1 0 + w.getD 3 0 + w.getD 5 0) % 2
+def guardSuff (pos : Nat) : List Nat→ Nat
+ | []=>0
+ | d :: ds=>((if pos % 2=1 then d else 0) + guardSuff (pos + 1) ds) % 2
+theorem guardSuff_zero_len6 (w : List Nat) (h : w.length=6) :
+  guardSuff 0 w=guardWord w:=by
+ rcases w with _ | ⟨a,_ | ⟨b,_ | ⟨c,_ | ⟨d,
+  _ | ⟨e,_ | ⟨f,_ | _⟩⟩⟩⟩⟩⟩ <;> simp at h
+ simp only [guardSuff,guardWord,List.getD_eq_getElem?_getD,List.getElem?_cons_zero,
+  List.getElem?_cons_succ,Option.getD_some,Nat.zero_add]
+ have h0 : ¬ (0 : Nat) % 2=1:=by decide
+ simp only [if_neg h0,if_true]
+ omega
+def rootSuff (pos rem s par : Nat) : List (List Nat) :=
+ (lexWords (List.replicate rem 8) s).filter (fun w=>guardSuff pos w == par % 2)
+def rootFullList (g : Nat) : List (List Nat) :=
+ (lexWords [8,8,8,8,8,8] 17).filter (fun w=>guardWord w == g % 2)
+def rootCountSpec (pos : Nat) : Nat→ Nat→ Nat→ Nat
+ | 0,s,par=>if s=0∧par % 2=0 then 1 else 0
+ | rem + 1,s,par =>
+   ((List.range (min 8 s + 1)).map fun j =>
+    rootCountSpec (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).sum
+def dpCell (tbl : List (Nat × Nat)) (s par : Nat) : Nat :=
+ let cell:=tbl.getD s (0,0)
+ if par % 2=0 then cell.1 else cell.2
+def rootTable : Nat→ Nat→ List (Nat × Nat)
+ | _,0=>(1,0) :: List.replicate 17 (0,0)
+ | pos,rem + 1 =>
+     let prev:=rootTable (pos + 1) rem
+     (List.range 18).map fun s =>
+       let cnt := fun par =>
+         ((List.range (min 8 s + 1)).map fun j =>
+           dpCell prev (s - j) ((par + if pos % 2=1 then j else 0) % 2)).sum
+       (cnt 0,cnt 1)
+def rootCount (pos rem s par : Nat) : Nat :=
+ dpCell (rootTable pos rem) s par
+theorem rootCount_eq_spec (pos rem s par : Nat) (hs : s ≤ 17) :
+   rootCount pos rem s par=rootCountSpec pos rem s par:=by
+ induction rem generalizing pos s par with
+ | zero =>
+   unfold rootCount rootCountSpec dpCell rootTable
+   cases s with
+   | zero =>
+     simp only [List.getD_eq_getElem?_getD,List.getElem?_cons_zero,Option.getD_some,
+       true_and]
+   | succ s' =>
+     have hs' : s' < 17 := by omega
+     simp only [List.getD_eq_getElem?_getD,List.getElem?_cons_succ,
+       List.getElem?_replicate,if_pos hs',Option.getD_some,
+       show ¬ (s' + 1 = 0 ∧ par % 2 = 0) by omega, if_false]
+     split <;> rfl
+ | succ rem ih =>
+   unfold rootCount rootCountSpec dpCell
+   simp only [rootTable,List.getD_eq_getElem?_getD,List.getElem?_map,
+     List.getElem?_range (by omega : s < 18),Option.map_some,Option.getD_some]
+   by_cases hp : par % 2=0
+   · rw [if_pos hp]
+     congr 1
+     apply List.map_congr_left
+     intro j hj
+     have hje : s - j ≤ 17:=by omega
+     have hmod : (par + if pos % 2=1 then j else 0) % 2 =
+         (0 + if pos % 2=1 then j else 0) % 2:=by omega
+     rw [hmod]
+     exact ih (pos + 1) (s - j) _ hje
+   · rw [if_neg hp]
+     congr 1
+     apply List.map_congr_left
+     intro j hj
+     have hje : s - j ≤ 17:=by omega
+     have hmod : (par + if pos % 2=1 then j else 0) % 2 =
+         (1 + if pos % 2=1 then j else 0) % 2:=by omega
+     rw [hmod]
+     exact ih (pos + 1) (s - j) _ hje
+theorem root_class_sizes :
+  rootCount 0 6 17 0=9306∧rootCount 0 6 17 1=9306:=by
+ decide +kernel
+def pickDigit (cnt : Nat→ Nat) : Nat→ Nat→ Nat→ Nat × Nat
+ | 0,d,r=>(d,r)
+ | fuel + 1,d,r =>
+   let c:=cnt d
+   if r < c then (d,r) else pickDigit cnt fuel (d + 1) (r - c)
+def unrankRootFull (pos : Nat) : Nat→ Nat→ Nat→ Nat→ List Nat
+ | 0,_,_,_=>[]
+ | rem + 1,s,par,rank =>
+     let cap:=min 8 s
+     let cnt := fun j =>
+       rootCount (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)
+     let (j,remRank):=pickDigit cnt cap 0 rank
+     j :: unrankRootFull (pos + 1) rem (s - j)
+       ((par + if pos % 2=1 then j else 0) % 2) remRank
+def rootWord (g r : Nat) : List Nat :=
+ let g' := g % 2
+ let n:=rootCount 0 6 17 g'
+ unrankRootFull 0 6 17 g' (r * n / 9306)
+theorem mem_lexWords {cs : List Nat} {s : Nat} {w : List Nat} (hw : w ∈ lexWords cs s) :
+    w.length=cs.length∧w.sum=s ∧
+    ∀ k (hk : k < w.length),w[k] ≤ cs.getD k 0:=by
+  induction cs generalizing s w with
+  | nil =>
+    unfold lexWords at hw
+    split at hw
+    · rename_i hs
+      simp only [List.mem_singleton] at hw
+      subst hw
+      exact ⟨rfl,hs.symm,fun k hk=>by simp at hk⟩
+    · simp at hw
+  | cons c cs ih =>
+    simp only [lexWords,List.mem_flatMap,List.mem_range,List.mem_map] at hw
+    rcases hw with ⟨j,hj,ws,hws,rfl⟩
+    obtain ⟨hlen,hsum,hbound⟩:=ih hws
+    refine ⟨by simp [hlen],by simp [hsum]; omega,?_⟩
+    intro k hk
+    cases k with
+    | zero =>
+      simp only [List.getElem_cons_zero,List.getD_eq_getElem?_getD,List.getElem?_cons_zero,
+        Option.getD_some]
+      omega
+    | succ k' =>
+      simp only [List.getElem_cons_succ,List.getD_eq_getElem?_getD,List.getElem?_cons_succ]
+      exact hbound k' (by simp at hk; omega)
+private theorem guardSuff_cons_eq (pos j par : Nat) (ws : List Nat) :
+   (guardSuff pos (j :: ws) == par % 2) =
+   (guardSuff (pos + 1) ws == (par + if pos % 2=1 then j else 0) % 2):=by
+ have hlt : guardSuff (pos + 1) ws < 2:=by
+   cases ws with
+   | nil=>simp [guardSuff]
+   | cons _ _=>simp only [guardSuff]; exact Nat.mod_lt _ (by decide)
+ simp only [guardSuff]
+ cases hb : (guardSuff (pos + 1) ws == (par + if pos % 2=1 then j else 0) % 2)
+ · simp only [beq_eq_false_iff_ne] at hb ⊢
+   omega
+ · simp only [beq_iff_eq] at hb ⊢
+   omega
+private theorem rootSuff_succ (pos rem s par : Nat) :
+   rootSuff pos (rem + 1) s par =
+     (List.range (min 8 s + 1)).flatMap fun j =>
+       (rootSuff (pos + 1) rem (s - j) ((par + if pos % 2=1 then j else 0) % 2)).map
+         (j :: ·):=by
+ unfold rootSuff
+ simp only [List.replicate_succ,lexWords,List.filter_flatMap,List.filter_map]
+ congr 1
+ funext j
+ congr 1
+ apply List.filter_congr
+ intro ws _
+ simpa [Function.comp] using guardSuff_cons_eq pos j par ws
+theorem rootSuff_length (pos rem s par : Nat) :
+   (rootSuff pos rem s par).length=rootCountSpec pos rem s par:=by
+ induction rem generalizing pos s par with
+ | zero =>
+   unfold rootSuff rootCountSpec lexWords
+   by_cases hs : s=0
+   · subst hs
+     simp only [List.replicate_zero,ite_true,List.filter_cons,List.filter_nil,guardSuff]
+     by_cases hp : par % 2=0
+     · simp [hp]
+     · have hne : (0 == par % 2)=false:=beq_false_of_ne (Ne.symm hp)
+       simp [hp,hne]
+   · simp [hs]
+ | succ rem ih =>
+   rw [rootSuff_succ,rootCountSpec,List.length_flatMap]
+   congr 1
+   apply List.map_congr_left
+   intro j _
+   rw [List.length_map,ih]
+theorem rootSuff_length_eq_count (pos rem s par : Nat) (hs : s ≤ 17) :
+  (rootSuff pos rem s par).length=rootCount pos rem s par:=by
+ rw [rootSuff_length,rootCount_eq_spec pos rem s par hs]
+theorem rootFullList_eq_rootSuff (g : Nat) : rootFullList g=rootSuff 0 6 17 g:=by
+ unfold rootFullList rootSuff
+ change (lexWords (List.replicate 6 8) 17).filter (fun w=>guardWord w == g % 2) =
+  (lexWords (List.replicate 6 8) 17).filter (fun w=>guardSuff 0 w == g % 2)
+ apply List.filter_congr
+ intro w hw
+ have hlen : w.length=6:=(mem_lexWords hw).1
+ rw [guardSuff_zero_len6 w hlen]
+theorem rootFullList_length (g : Nat) :
+  (rootFullList g).length=rootCount 0 6 17 (g % 2):=by
+ rw [rootFullList_eq_rootSuff,rootSuff_length_eq_count 0 6 17 g (by decide)]
+ unfold rootCount dpCell
+ rw [Nat.mod_mod]
+private theorem flatMap_range'_getElem? {α : Type} (f : Nat→ List α)
+    (n start r : Nat) (hr : r < ((List.range' start n).map (fun j => (f j).length)).sum) :
+    let (j,rem):=pickDigit (fun k=>(f k).length) (n - 1) start r
+    ((List.range' start n).flatMap f)[r]? = (f j)[rem]? ∧
+    start ≤ j∧j < start + n∧rem < (f j).length:=by
+  induction n generalizing start r with
+  | zero=>simp at hr
+  | succ n ih =>
+    rw [List.range'_succ,List.flatMap_cons]
+    cases n with
+    | zero =>
+      simp only [List.range'_succ,List.range'_zero,List.map_cons,List.map_nil,
+        List.sum_cons,List.sum_nil,Nat.add_zero] at hr
+      simp only [Nat.add_sub_cancel,pickDigit,List.range'_zero,List.flatMap_nil,
+        List.append_nil]
+      exact ⟨trivial,Nat.le_refl _,by omega,hr⟩
+    | succ n' =>
+      simp only [Nat.add_sub_cancel,pickDigit]
+      simp only [List.range'_succ,List.map_cons,List.sum_cons] at hr
+      by_cases hlt : r < (f start).length
+      · rw [if_pos hlt]
+        refine ⟨by rw [List.getElem?_append_left hlt],Nat.le_refl _,by omega,hlt⟩
+      · rw [if_neg hlt]
+        have hr' : r - (f start).length <
+            ((List.range' (start + 1) (n' + 1)).map (fun j => (f j).length)).sum := by
+          simp only [List.range'_succ,List.map_cons,List.sum_cons] at hr ⊢
+          omega
+        have step:=ih (start + 1) (r - (f start).length) hr'
+        have hge : (f start).length ≤ r:=Nat.le_of_not_lt hlt
+        simp only [Nat.add_sub_cancel] at step
+        rw [List.getElem?_append_right hge]
+        exact ⟨step.1,by omega,by omega,step.2.2.2⟩
+theorem unrankRootFull_eq_getElem? (pos rem s par r : Nat) (hs : s ≤ 17)
+   (hr : r < rootCount pos rem s par) :
+   (rootSuff pos rem s par)[r]? = some (unrankRootFull pos rem s par r):=by
+ induction rem generalizing pos s par r with
+ | zero =>
+   rw [rootCount_eq_spec pos 0 s par hs] at hr
+   unfold rootCountSpec at hr
+   split at hr
+   · rename_i hsp
+     obtain ⟨rfl,hp⟩:=hsp
+     have hr0 : r=0:=by omega
+     subst hr0
+     unfold rootSuff unrankRootFull lexWords
+     simp [guardSuff,hp]
+   · omega
+ | succ rem ih =>
+   rw [rootSuff_succ]
+   have hsum : r < ((List.range' 0 (min 8 s + 1)).map fun j =>
+       ((rootSuff (pos + 1) rem (s - j)
+         ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·)).length).sum:=by
+     rw [← List.range_eq_range']
+     have hlen:=rootSuff_length_eq_count pos (rem + 1) s par hs
+     rw [rootSuff_succ,List.length_flatMap] at hlen
+     omega
+   have hstep:=flatMap_range'_getElem?
+     (fun j=>(rootSuff (pos + 1) rem (s - j)
+       ((par + if pos % 2=1 then j else 0) % 2)).map (j :: ·))
+     (min 8 s + 1) 0 r hsum
+   have hcntEq :
+       (fun k=>((rootSuff (pos + 1) rem (s - k)
+         ((par + if pos % 2=1 then k else 0) % 2)).map (k :: ·)).length) =
+       (fun k=>rootCount (pos + 1) rem (s - k)
+         ((par + if pos % 2=1 then k else 0) % 2)):=by
+     funext k
+     rw [List.length_map,rootSuff_length_eq_count (pos + 1) rem (s - k) _ (by omega)]
+   rw [← List.range_eq_range',Nat.add_sub_cancel] at hstep
+   rw [hcntEq] at hstep
+   rcases hstep with ⟨hget,_,_,hremLt⟩
+   rw [List.length_map,rootSuff_length_eq_count (pos + 1) rem (s - _) _ (by omega)] at hremLt
+   unfold unrankRootFull
+   dsimp only at hget hremLt ⊢
+   rw [hget,List.getElem?_map,ih (pos + 1) (s - _) _ _ (by omega) hremLt]
+   rfl
+theorem rootWord_eq_getElem? (g : Nat) (r : Fin 9306) :
+   (rootFullList g)[r.val * (rootFullList g).length / 9306]? = some (rootWord g r.val):=by
+ rw [rootFullList_length,rootFullList_eq_rootSuff]
+ have hn : 0 < rootCount 0 6 17 (g % 2):=by
+   rcases Nat.mod_two_eq_zero_or_one g with h | h <;> rw [h]
+   · rw [root_class_sizes.1]; decide
+   · rw [root_class_sizes.2]; decide
+ have hlt : r.val * rootCount 0 6 17 (g % 2) / 9306 < rootCount 0 6 17 (g % 2):=by
+   have hmul : r.val * rootCount 0 6 17 (g % 2) < 9306 * rootCount 0 6 17 (g % 2) :=
+     Nat.mul_lt_mul_of_pos_right r.isLt hn
+   exact Nat.div_lt_of_lt_mul hmul
+ have hmod : rootSuff 0 6 17 g=rootSuff 0 6 17 (g % 2):=by
+   unfold rootSuff
+   simp
+ rw [hmod]
+ exact unrankRootFull_eq_getElem? 0 6 17 (g % 2) _ (by decide) hlt
+theorem rootWord_eq_getD (g : Nat) (r : Fin 9306) :
+  rootWord g r.val=(rootFullList g).getD (r.val * (rootFullList g).length / 9306) []:=by
+ rw [List.getD_eq_getElem?_getD,rootWord_eq_getElem? g r]
+ rfl
+theorem rootWord_mem (g : Nat) (r : Fin 9306) : rootWord g r.val ∈ rootFullList g :=
+ List.mem_of_getElem? (rootWord_eq_getElem? g r)
+theorem rootWord_spec (g : Nat) (r : Fin 9306) :
+  (rootWord g r.val).length=6 ∧
+  (rootWord g r.val).sum=17 ∧
+  guardWord (rootWord g r.val)=g % 2 ∧
+  ∀ k < 6,(rootWord g r.val).getD k 0 ≤ 8:=by
+ have hm:=rootWord_mem g r
+ unfold rootFullList at hm
+ obtain ⟨hmem,hguard⟩:=List.mem_filter.mp hm
+ obtain ⟨hlen,hsum,hbound⟩:=mem_lexWords hmem
+ have hlen6 : (rootWord g r.val).length=6:=hlen
+ refine ⟨hlen6,hsum,beq_iff_eq.mp hguard,?_⟩
+ intro k hk
+ have hb:=hbound k (by omega)
+ have h10 : ([8,8,8,8,8,8] : List Nat).getD k 0=8:=by
+  match k,hk with
+  | 0,_ | 1,_ | 2,_ | 3,_ | 4,_ | 5,_=>rfl
+ rw [h10] at hb
+ rw [List.getD_eq_getElem?_getD,
+  List.getElem?_eq_getElem (by omega : k < (rootWord g r.val).length)]
+ exact hb
+theorem word_agreement (cs : List Nat) (s : Nat) : Frozen.words cs s=lexWords cs s:=by
+ induction cs generalizing s with
+ | nil=>rfl
+ | cons c cs ih =>
+  unfold Frozen.words lexWords
+  congr 1
+  funext j
+  rw [ih]
+theorem binary_book (g : Fin 2) : Frozen.roots g.val=rootFullList g.val:=by
+ unfold Frozen.roots rootFullList
+ rw [word_agreement,Nat.mod_eq_of_lt g.isLt]
+ rfl
+abbrev Root:=Fin 9306
+abbrev Dig:=Fin 6
+def rk (g : Fin 2) (i : Root) (d : Nat):=(rootWord g.val i.val).getD d 0
+theorem frozen (g : Fin 2) (i : Root) (d : Nat) : C4Gates.frozenBooks.roots g i d=rk g i d:=by
+ simp only [C4Gates.frozenBooks,binary_book,rk,rootWord_eq_getD]
+theorem digit_limit (g : Fin 2) (i : Root) (j : Nat) (hj : j < 6) : rk g i j ≤ 10 :=
+ Nat.le_trans ((rootWord_spec g.val i).2.2.2 j hj) (by decide)
+end
+end A156.G2.ClipBridge.Pop.Crown
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.C4 (ratSum)
+variable {A : Type} {a b x y : Nat}
+def base:=16384
+def pack (f : A→ Nat) : List A→ Nat
+ | []=>0
+ | i :: xs=>f i + base * pack f xs
+def bits (p : A→ Bool):=pack (fun i ↦ if p i then 1 else 0)
+def ones (xs : List A):=pack (fun _ ↦ 1) xs
+theorem split_and (ha : a < base) (hb : b < base) (x y : Nat) :
+  (a + base*x) &&& (b + base*y)=(a &&& b) + base * (x &&& y):=by
+ have pos : 0 < base:=by decide
+ have low (n m : Nat) (h : n < base) : (n + base*m) % 2^14=n:=by
+  change (n + base*m) % base=n
+  rw [Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt h]
+ have high (n m : Nat) (h : n < base) : (n + base*m) >>> 14=m:=by
+  rw [Nat.shiftRight_eq_div_pow]
+  change (n + base*m) / base=m
+  rw [Nat.add_mul_div_left _ _ pos,Nat.div_eq_of_lt h,Nat.zero_add]
+ rw [← Nat.mod_add_div ((a + base*x) &&& (b + base*y)) (2^14)]
+ rw [Nat.and_mod_two_pow,low _ _ ha,low _ _ hb,← Nat.shiftRight_eq_div_pow,
+  Nat.shiftRight_and_distrib,high _ _ ha,high _ _ hb]
+ rfl
+theorem overlay (p q : A→ Bool) (xs : List A) :
+   bits p xs &&& bits q xs=bits (fun i ↦ p i && q i) xs:=by
+ unfold bits
+ induction xs with
+ | nil=>simp [pack]
+ | cons i xs ih =>
+   simp only [pack]
+   rw [split_and (by split <;> decide) (by split <;> decide),ih]
+   apply congrArg (· + _)
+   have two (a b : Bool) :
+       (if a then 1 else 0 : Nat) &&& (if b then 1 else 0) =
+       if a && b then 1 else 0:=by cases a <;> cases b <;> decide
+   exact two _ _
+def below (U V t : Nat):=(((15+t)*U - V) &&& (16*U)) / 16
+theorem pack_plus (f g : A→ Nat) (xs : List A) :
+  pack (fun i ↦ f i + g i) xs=pack f xs + pack g xs:=by
+ induction xs with
+ | nil=>rfl
+ | cons a xs ih=>rw [pack,pack,pack,ih,Nat.mul_add]; omega
+theorem pack_times (f : A→ Nat) (k : Nat) (xs : List A) :
+  pack (fun i ↦ k * f i) xs=k * pack f xs:=by
+ induction xs with
+ | nil=>simp [pack]
+ | cons a xs ih =>
+  rw [pack,pack,ih,Nat.mul_add,← Nat.mul_assoc base,Nat.mul_comm base k,
+   Nat.mul_assoc]
+theorem constant (xs : List A) (k : Nat) : pack (fun _ ↦ k) xs=k * ones xs:=by
+ simpa only [Nat.mul_one,ones] using pack_times (fun _ ↦ 1) k xs
+theorem less_digit (a t : Nat) (ha : a ≤ 10) (ht : t ≤ 10) :
+  (15+t-a) &&& 16=16 * (if a < t then 1 else 0):=by
+ have small : ∀ n : Fin 26,n.val &&& 16=if 16 ≤ n.val then 16 else 0:=by decide
+ rw [small ⟨15+t-a,by omega⟩]
+ change (if 16 ≤ 15+t-a then 16 else 0)=_
+ split <;> split <;> omega
+theorem masked (xs : List A) (f : A→ Nat) (h : ∀ i,f i ≤ 10)
+  (t : Nat) (ht : t ≤ 10) :
+  pack (fun i ↦ 15+t-f i) xs &&& pack (fun _ ↦ 16) xs =
+   pack (fun i ↦ 16 * (if f i < t then 1 else 0)) xs:=by
+ induction xs with
+ | nil=>simp [pack]
+ | cons a xs ih =>
+  simp only [pack]
+  rw [split_and (by unfold base; omega) (by decide),ih,less_digit (f a) _ (h a) ht]
+theorem below_eq (xs : List A) (f : A→ Nat) (h : ∀ i,f i ≤ 10)
+  (t : Nat) (ht : t ≤ 10) :
+  below (ones xs) (pack f xs) t=bits (fun i ↦ decide (f i < t)) xs:=by
+ have e : (15+t)*ones xs=pack (fun i ↦ 15+t-f i) xs + pack f xs:=by
+  rw [← constant,← pack_plus]
+  exact congrArg (fun g ↦ pack g xs) (funext fun i ↦ by have:=h i; omega)
+ rw [below,e,Nat.add_sub_cancel,← constant,masked xs f h t ht]
+ simp only [bits,decide_eq_true_eq]
+ rw [pack_times,Nat.mul_div_cancel_left _ (by decide)]
+abbrev rows:=List.finRange 9306
+abbrev Column:=Dig→ Nat
+structure Data where
+ unit : Nat
+ column : Fin 2→ Column
+def Data.Correct (D : Data) :=
+ D.unit=ones rows ∧ ∀ c i,D.column c i=pack (fun t ↦ rk c t i) rows
+theorem pack_mod (xs : List A) (f : A→ Nat) :
+  pack f xs % 16383=(xs.map f).sum % 16383:=by
+ induction xs with
+ | nil=>rfl
+ | cons a xs ih =>
+  have b : base % 16383=1:=by decide
+  rw [pack,List.map_cons,List.sum_cons]
+  rw [Nat.add_mod,Nat.mul_mod,b,Nat.one_mul,ih,Nat.mod_mod,← Nat.add_mod]
+def count (xs : List A) (p : A→ Bool):=(xs.map fun x=>if p x then 1 else 0 : List Nat).sum
+theorem count_le (xs : List A) (p : A→ Bool) : count xs p ≤ xs.length:=by
+ induction xs with
+ | nil=>exact Nat.le_refl _
+ | cons a xs ih =>
+  simp only [count,List.map_cons,List.sum_cons,List.length_cons] at ih ⊢
+  split <;> omega
+theorem bit_total (p : Root→ Bool) : bits p rows % 16383=count rows p:=by
+ have u:=count_le rows p
+ unfold rows at u
+ rw [List.length_finRange] at u
+ rw [bits,pack_mod]
+ exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt u (by decide))
+end
+end A156.G2.ClipBridge.Pop.Crown
+end
+section
+namespace A156.G2.ClipBridge.Pop.Crown
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.C4 (ratSum)
+def digits (c : Fin 2) (i : Dig) (r : Nat) :=
+ (rootWord c.val r).getD i.val 0
+theorem at_rank (c : Fin 2) (i : Dig) (x : Root) : digits c i x.val=rk c x i :=
+ rfl
+def slab (c : Fin 2) (i : Dig) (a n : Nat) := pack (digits c i) (List.range' a n)
+def series (a n : Nat) := ones (List.range' a n)
+theorem pack_append {A : Type} (f : A→ Nat) (X Y : List A) :
+    pack f (X ++ Y)=pack f X + base^X.length * pack f Y:=by
+  induction X with
+  | nil=>simp [pack]
+  | cons a X ih =>
+    rw [List.cons_append,pack,pack,ih,Nat.mul_add,List.length_cons,Nat.pow_succ,
+      Nat.mul_comm (base ^ X.length) base,Nat.mul_assoc,Nat.add_assoc]
+theorem slab_split (c : Fin 2) (i : Dig) (a n m : Nat) :
+  slab c i a (n+m)=slab c i a n + base^n * slab c i (a+n) m:=by
+ have h:=List.range'_append (s:=a) (step:=1) (m:=n) (n:=m)
+ rw [Nat.one_mul] at h
+ simp only [slab,← h,pack_append,List.length_range']
+theorem pack_numbers {n : Nat} (f : Nat→ Nat) :
+    pack (fun x : Fin n ↦ f x.val) (List.finRange n) = pack f (List.range' 0 n) := by
+  have e : ((List.finRange n).map Fin.val) = List.range' 0 n := by
+    rw [← List.range_eq_range']
+    apply List.ext_getElem
+    · simp
+    intro i h h'
+    simp
+  rw [← e]
+  generalize List.finRange n=xs
+  induction xs with
+  | nil=>rfl
+  | cons a xs ih=>rw [List.map_cons,pack,pack,ih]
+theorem read_selected (c : Fin 2) (i : Dig) :
+  pack (fun x ↦ rk c x i) rows=slab c i 0 9306:=by
+ have e : (fun x : Root ↦ rk c x i)=fun x : Root ↦ digits c i x.val :=
+  funext fun x ↦ (at_rank c i x).symm
+ rw [e]
+ exact pack_numbers (digits c i)
+theorem unit_value : ones rows=series 0 9306:=pack_numbers (fun _ ↦ 1)
+abbrev SixCols:=Nat × Nat × Nat × Nat × Nat × Nat
+def slice (c : Fin 2) (a n : Nat) : SixCols :=
+ (slab c 0 a n,slab c 1 a n,slab c 2 a n,slab c 3 a n,slab c 4 a n,slab c 5 a n)
+def merge (n : Nat) (x y : SixCols) : SixCols :=
+ let f:=fun u v ↦ u + base^n * v
+ (f x.1 y.1,f x.2.1 y.2.1,f x.2.2.1 y.2.2.1,f x.2.2.2.1 y.2.2.2.1,
+  f x.2.2.2.2.1 y.2.2.2.2.1,f x.2.2.2.2.2 y.2.2.2.2.2)
+theorem combine {c : Fin 2} {a n m : Nat} {x y : SixCols}
+    (l : slice c a n=x) (r : slice c (a+n) m=y) :
+    slice c a (n+m)=merge n x y:=by
+  rw [← l,← r]
+  simp only [slice,slab_split,merge]
+def chunks4 (a b c d : Nat):=a + (b <<< 256) + (c <<< 512) + (d <<< 768)
+def spread32:=chunks4
+   0xffffffffffffffffffffffffffffffff
+   0xffffffffffffffff000000000000000000000000000000000000000000000000
+   0xffffffffffffffff
+   0x0
+def spread16:=chunks4
+   0xffffffff0000000000000000000000000000000000000000ffffffffffffffff
+   0xffffffffffffffff0000000000000000000000000000000000000000ffffffff
+   0xffffffffffffffff0000000000000000000000000000000000000000
+   0x0
+def spread8:=chunks4
+   0xffffffff00000000000000000000ffffffff00000000000000000000ffffffff
+   0xffffffff00000000000000000000ffffffff00000000000000000000
+   0xffffffff00000000000000000000ffffffff000000000000
+   0xffffffff0000
+def spread4:=chunks4
+   0xffff0000000000ffff0000000000ffff0000000000ffff0000000000ffff
+   0xff0000000000ffff0000000000ffff0000000000ffff0000000000ffff000000
+   0xffff0000000000ffff0000000000ffff0000000000ffff0000000000ff
+   0xffff0000000000ffff0000
+def spread2:=chunks4
+   0xf00000ff00000ff00000ff00000ff00000ff00000ff00000ff00000ff00000ff
+   0xff00000ff00000ff00000ff00000ff00000ff00000ff00000ff00000ff00000f
+   0xff00000ff00000ff00000ff00000ff00000ff00000ff00000ff00000ff00000
+   0xff00000ff00000ff00000ff0000
+def spread1:=chunks4
+   0xf003c00f003c00f003c00f003c00f003c00f003c00f003c00f003c00f003c00f
+   0xf003c00f003c00f003c00f003c00f003c00f003c00f003c00f003c00f003c00
+   0xf003c00f003c00f003c00f003c00f003c00f003c00f003c00f003c00f003c0
+   0x3c00f003c00f003c00f003c00f003c
+def spread (x : Nat) :=
+ let x:=(x ||| (x <<< 320)) &&& spread32
+ let x:=(x ||| (x <<< 160)) &&& spread16
+ let x:=(x ||| (x <<< 80)) &&& spread8
+ let x:=(x ||| (x <<< 40)) &&& spread4
+ let x:=(x ||| (x <<< 20)) &&& spread2
+ let x:=(x ||| (x <<< 10)) &&& spread1
+ x
+def triple (a b c : Nat):=spread a + base^64 * (spread b + base^64 * spread c)
+def fill (n : Nat):=(base^n - 1) / 16383
+theorem series_formula {A : Type} (xs : List A) : base^xs.length=16383 * ones xs + 1:=by
+  induction xs with
+  | nil=>rfl
+  | cons a xs ih =>
+    rw [List.length_cons,Nat.pow_succ,ih]
+    unfold ones
+    rw [pack]
+    unfold base
+    omega
+theorem series_value (n : Nat) : fill n=series 0 n:=by
+ have e := series_formula (List.range' 0 n)
+ rw [List.length_range'] at e
+ rw [fill,e,Nat.add_sub_cancel,Nat.mul_div_cancel_left _ (by decide)]
+ rfl
+def readSix (x : SixCols) (i : Dig) :=
+ match i.val with
+ | 0=>x.1
+ | 1=>x.2.1
+ | 2=>x.2.2.1
+ | 3=>x.2.2.2.1
+ | 4=>x.2.2.2.2.1
+ | _=>x.2.2.2.2.2
+theorem read_piece (c : Fin 2) (a n : Nat) (i : Dig) :
+  readSix (slice c a n) i=slab c i a n:=by
+ have k : ∀ j : Fin 6,j=0∨j=1∨j=2∨j=3∨j=4∨j=5:=by decide
+ rcases k i with rfl|rfl|rfl|rfl|rfl|rfl <;> rfl
+def columns (x y : SixCols) : Data :=
+ ⟨fill 9306,fun c ↦ readSix (if c=0 then x else y)⟩
+theorem validated {x y : SixCols} (hx : slice 0 0 9306=x) (hy : slice 1 0 9306=y) :
+    (columns x y).Correct:=by
+  constructor
+  · exact (series_value 9306).trans unit_value.symm
+  intro c i
+  rw [read_selected,← hx,← hy]
+  have e : c=0∨c=1:=by omega
+  rcases e with rfl|rfl <;> exact read_piece _ _ _ _
+end
+end A156.G2.ClipBridge.Pop.Crown
+end
+end
+section
+section
+namespace A156.G2.ClipBridge.Pop.Crown
+noncomputable section
+open scoped Classical
+open A156.Tail
+open A156.C4 (ratSum)
+def flatSlab0_0 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x0 0x0 0x0,
+   triple 0x2222222222222222222222211111111111111111111111110000000000000000 0x5555444444444444444444444444444433333333333333333333333333333332 0x7777777666666666666666666666666666655555555555555555555555555555,
+   triple 0x8887777666655544433221088888777766665554443322108888777666554432 0x1000888777666655554444333222110088887777666665555444433322211008 0x1110000887766655544443333222211100088877766665555444443333222211,
+   triple 0x5317531753175375375757786420864286428648648686887531753753757577 0x4864531531753175317531753753757564206420864208642864286486486867 0x6428642313153153175317531753175375342042064206420864208642864286,
+   triple 0x2461357246835746857687802468135724683574685768782468357468576878 0x7468024135024613572468357468576802461357024681357246835746857680 0x3572468021302413502461357246835746802413502461357024681357246835)
+theorem flatSlab0_0_ok : slice 0 0 192 = flatSlab0_0 := by decide +kernel
+def flatSlab0_192 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x1111111111111111000000000000000000000000000000000000000000000000 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x888888888888888888888888777777777777777777777777 0x3333332222222222222222222222222211111111111111111111111111110000 0x5555555555444444444444444444444444444433333333333333333333333333,
+   triple 0x7777666555443321876655444333222211110000887766655544443333222221 0x2111008887777666655554443332211088887777766665555444333221108888 0x2221111000887776665555444433332221110088877776666555554444333322,
+   triple 0x7531753753757577113131531531753175317531202042042064206420864208 0x4864865317531753175317537537575764208642086428642864864868687531 0x6428642864315315317531753175317537537542064206420864208642864286,
+   triple 0x2468357468576878010213024135024613572468021302413502461357024681 0x7468571350246135724683574685768713570246813572468357468576871357 0x3572468357130241350246135724683574685713502461357024681357246835)
+theorem flatSlab0_192_ok : slice 0 192 192 = flatSlab0_192 := by decide +kernel
+def flatSlab0_384 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222211111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x7777777777777777666666666666666666666666665555555555555555555555 0x1111111100000000000000000000000088888888888888888888777777777777 0x3333333333333222222222222222222222222222211111111111111111111111,
+   triple 0x3332222111110000877665554443333222211110008877766655554444333332 0x3222110088887777666655544433221076554433322211110000877665554443 0x3332222111000888777666655554444333222110088887777666665555444433,
+   triple 0x4206420864208642131315315317531753175317532042042064206420864208 0x4864868675317531753175375375757711313153153175317531020204204206 0x6428642864864531531753175317531753753757564206420864208642864286,
+   triple 0x2461357024681357102130241350246135724683571302413502461357024681 0x7468576802461357246835746857687801021302413502461357102130241350 0x3572468357468024135024613572468357468576802461357024681357246835)
+theorem flatSlab0_384_ok : slice 0 384 192 = flatSlab0_384 := by decide +kernel
+def flatSlab0_576 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x3333333333333333333333333333333333333333333333332222222222222222,
+   triple 0x5555555555555555444444444444444444444444444433333333333333333333 0x7777777777777777777777777666666666666666666666666555555555555555 0x1111111111111111111111000000000000000000000000008888888888888888,
+   triple 0x3332222211110000887766655544443333222211100088877766665555444443 0x8766554443332222111100000876655444333222211110000887766655544443 0x6555554444333322211100888777766665555444333221106544332221110000,
+   triple 0x4208642086428642313153153175317531753175375342042064206420864208 0x20204204206420642086420113131531531753175317531202042042064206 0x864208642864286486486531753175317531753753757571131315315317531,
+   triple 0x3570246813572468021302413502461357246835746802413502461357024681 0x102130241350246135702468010213024135024613572468021302413502461 0x7024681357246835746857135024613572468357468576870102130241350246)
+theorem flatSlab0_576_ok : slice 0 576 192 = flatSlab0_576 := by decide +kernel
+def flatSlab0_768 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x4444444444444444333333333333333333333333333333333333333333333333,
+   triple 0x3333333333333333333333333322222222222222222222222222221111111111 0x6666555555555555555555555555555544444444444444444444444444333333 0x888888888888777777777777777777776666666666666666,
+   triple 0x6655554444333332222111100088777666555544443333222111008887777666 0x877665554443333222211111000087766555444333322221111000887776 0x5544443332221100543322111000765544333222111100007655443332221111,
+   triple 0x2064206420864208642864286431531531753175317531753753754206420642 0x7531020204204206420642086420864213131531531753175317531753204204 0x3175317537537575113131531531002020420420642064201131315315317531,
+   triple 0x3502461357024681357246835713024135024613572468357468571350246135 0x1357102130241350246135702468135710213024135024613572468357130241 0x5724683574685768010213024135010213024135024613570102130241350246)
+theorem flatSlab0_768_ok : slice 0 768 192 = flatSlab0_768 := by decide +kernel
+def flatSlab0_960 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444,
+   triple 0x2222222222222222222111111111111111111111111111111111000000000000 0x4444444444444444444444443333333333333333333333333333333222222222 0x8888888777777777777777766666666666666665555555555555555555555555,
+   triple 0x5444433332222111000888777666655554444433332222111000888777666655 0x8766554443332222111100008877666555444433332222211110000887766655 0x2211000654433222111000065443322211100008766554443332222111100000,
+   triple 0x1753175317531753753420420642064208642086428642864864531531753175 0x1131315315317531753175312020420420642064208642086428642313153153 0x3131531002020420420642011313153153175310020204204206420642086420,
+   triple 0x5024613572468357468024135024613570246813572468357468024135024613 0x102130241350246135724680213024135024613570246813572468021302413 0x213024010213024135024601021302413502460102130241350246135702468)
+theorem flatSlab0_960_ok : slice 0 960 192 = flatSlab0_960 := by decide +kernel
+def flatSlab0_1152 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x5555555555555555555555555555555555555555555555555555555555555544 0x5555555555555555555555555555555555555555555555555555555555555555 0x6666665555555555555555555555555555555555555555555555555555555555,
+   triple 0x2211111111111111111111111111111111000000000000000000000000000088 0x4444444444443333333333333333333333333333222222222222222222222222 0x8888887777777777776666666666665555555555555555555544444444,
+   triple 0x88777666555544443333322221111000887776665555444433332221110043 0x3222111100008776655544433332222111110000877665554443333222211110 0x1110003211005433221110005433221110007655443332221111000076554433,
+   triple 0x5320420420642064208642086428642864315315317531753175317537537511 0x1531753175310202042042064206420864208642131315315317531753175317 0x7537531131310020204204201131315315310020204204206420642011313153,
+   triple 0x5713024135024613570246813572468357130241350246135724683574685701 0x4135024613571021302413502461357024681357102130241350246135724683 0x3574680102130102130241350102130241350102130241350246135701021302)
+theorem flatSlab0_1152_ok : slice 0 1152 192 = flatSlab0_1152 := by decide +kernel
+def flatSlab0_1344 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666 0x7777777777777777777777777777777777776666666666666666666666666666,
+   triple 0x2222222222211111111111111111111111111111110000000000000000000000 0x5555555555444444444444444433333333333333333333333332222222222222 0x1111111111000000000000000000000000008888777777777666666666555555,
+   triple 0x2221111000088776665554444333322222111100008877666555444433332222 0x2221110000654433222111000087665544433322221111000008766554443332 0x2111110000877665554443333222211110002100432211000432211000654433,
+   triple 0x5317531753120204204206420642086420864286423131531531753175317531 0x4204206420113131531531753100202042042064206420864201131315315317 0x864208642131315315317531753175317531131002020420113131531002020,
+   triple 0x2461357246802130241350246135702468135724680213024135024613572468 0x241350246010213024135024601021302413502461357024680102130241350 0x7024681357102130241350246135724683570102010213024010213024010213)
+theorem flatSlab0_1344_ok : slice 0 1344 192 = flatSlab0_1344 := by decide +kernel
+def flatSlab0_1536 : SixCols :=
+  (triple 0x0 0x0 0x0,
+   triple 0x7777777777777777777777777777777777777777777777777777777777777777 0x8888888888888888888888888888888877777777777777777777777777777777 0x8888888888888888888888888888888888888888888888888888888888888888,
+   triple 0x4444443333333333333333333322222222222222222222111111111111111111 0x1111111100000000000000000000000088777777666666555555555555444444 0x5555554444444443333333333333333222222222222222211111111111111111,
+   triple 0x1110007655443332221111000076554433322211110000877665554443333222 0x1110000087665544433322221111000010321100321100543322111000543322 0x2110004322110006544332221110000654433222111000087665544433322221,
+   triple 0x5315310020204204206420642011313153153175317531020204204206420642 0x4208642011313153153175317531753111002020113131002020420420113131 0x204201131315310020204204206420113131531531753100202042042064206,
+   triple 0x241350102130241350246135701021302413502461357102130241350246135 0x3570246801021302413502461357246801010213010213010213024135010213 0x2130240102130240102130241350246010213024135024601021302413502461)
+theorem flatSlab0_1536_ok : slice 0 1536 192 = flatSlab0_1536 := by decide +kernel
+def flatSlab0_1728 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111000000000000 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x888888888888 0x0 0x0,
+   triple 0x2221111111111111111111111110000000000000000000000000877776666555 0x4444444433333333333333333333333333332222222222222222222222222222 0x6666666666655555555555555555555555555554444444444444444444444444,
+   triple 0x1008888777766665554443322108888877776666555444332210021002100432 0x2211100088877766665555444433322211008888777766666555544443332221 0x2221111000088776665554444333322221110008887776666555544444333322,
+   triple 0x6867531753175317537537575778642086428642864864868688100201131002 0x4286486453153175317531753175375375756420642086420864286428648648 0x4208642864231315315317531753175317537534204206420642086420864286,
+   triple 0x7680246135724683574685768780246813572468357468576878001020102010 0x6835746802413502461357246835746857680246135702468135724683574685 0x4681357246802130241350246135724683574680241350246135702468135724)
+theorem flatSlab0_1728_ok : slice 0 1728 192 = flatSlab0_1728 := by decide +kernel
+def flatSlab0_1920 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x0 0x1111111111111111111111111111111111111111111111111111111111100000 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x8888888888888888888877777777777777777777777766666666666666666666 0x2222211111111111111111111111111000000000000000000000000000088888 0x4444444443333333333333333333333333333222222222222222222222222222,
+   triple 0x5444333222211110000087665544433322221111000088776665554444333322 0x1110088877776666555544433322110888877777666655554443332211087665 0x2211110008877766655554444333322211100888777766665555544443333222,
+   triple 0x420420642064208642011313153153175317531753120204204206420642086 0x8648653175317531753175375375757642086420864286428648648686800202 0x4286428643153153175317531753175375375420642064208642086428642864,
+   triple 0x3024135024613570246801021302413502461357246802130241350246135702 0x4685713502461357246835746857687135702468135724683574685768701021 0x5724683571302413502461357246835746857135024613570246813572468357)
+theorem flatSlab0_1920_ok : slice 0 1920 192 = flatSlab0_1920 := by decide +kernel
+def flatSlab0_2112 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222211111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x6666666666666665555555555555555555555555544444444444444444444444 0x88888888888888888888777777777777777777776666666666666 0x2222222222222222111111111111111111111111111100000000000000000000,
+   triple 0x3322221111100008776655544433332222111100088777666555544443333322 0x4333222110076554433322211110000765544333222111100008776655544433 0x4433332222111000888777666655554444333222110088887777666665555444,
+   triple 0x2064208642086421313153153175317531753175320420420642064208642086 0x2864864868600202042042064206420113131531531753175310202042042064 0x2086428642864864531531753175317531753753757564206420864208642864,
+   triple 0x4613570246813571021302413502461357246835713024135024613570246813 0x8357468576801021302413502461357010213024135024613571021302413502 0x6813572468357468024135024613572468357468576802461357024681357246)
+theorem flatSlab0_2112_ok : slice 0 2112 192 = flatSlab0_2112 := by decide +kernel
+def flatSlab0_2304 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x3333333333333333333333333333333333322222222222222222222222222222,
+   triple 0x4444444444444444444333333333333333333333333333322222222222222222 0x7776666666666666666666666666555555555555555555555555444444444444 0x1110000000000000000000000000000000088888888888888887777777777777,
+   triple 0x4433332222211110000887766655544443333222211100088877766665555444 0x8766554443332222111100000876655444333222211110000887766655544 0x1008887777666655555444433332221110065443322211100006544332221110,
+   triple 0x2064208642086428642313153153175317531753175375342042064206420864 0x5310020204204206420642086420113131531531753175317531202042042064 0x3754206420642086420864286428648648600202042042064201131315315317,
+   triple 0x4613570246813572468021302413502461357246835746802413502461357024 0x2460102130241350246135702468010213024135024613572468021302413502 0x8571350246135702468135724683574685701021302413502460102130241350)
+theorem flatSlab0_2304_ok : slice 0 2304 192 = flatSlab0_2304 := by decide +kernel
+def flatSlab0_2496 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x4444444444444444433333333333333333333333333333333333333333333333,
+   triple 0x3333333222222222222222222222222222222221111111111111111111111111 0x5555555555555555544444444444444444444444444443333333333333333333 0x88888888888877777777777766666666666666666666555,
+   triple 0x1111000887776665555444433333222211110008877766655554444333322211 0x5443332221111000087766555444333322221111100008776655544433332222 0x4443333222211100054332211100054332211100076554433322211110000765,
+   triple 0x7531753204204206420642086420864286428643153153175317531753175375 0x1315315317531753102020420420642064208642086421313153153175317531 0x4208642864286486400202042042011313153153100202042042064206420113,
+   triple 0x2468357130241350246135702468135724683571302413502461357246835746 0x2130241350246135710213024135024613570246813571021302413502461357 0x4681357246835746801021302413501021302413501021302413502461357010)
+theorem flatSlab0_2496_ok : slice 0 2496 192 = flatSlab0_2496 := by decide +kernel
+def flatSlab0_2688 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x5555555555555555554444444444444444444444444444444444444444444444,
+   triple 0x2222222222222222222211111111111111111111111111110000000000000000 0x5555444444444444444444444444433333333333333333333333322222222222 0x8888888887777777776666666666666666555555555555,
+   triple 0x4443333222221111000088776665554444333322221110008887776666555544 0x876655444333222211110000087665544433322221111000088776665554 0x4433333222211110004322110004322110006544332221110000654433222111,
+   triple 0x4206420864208642864231315315317531753175317537534204206420642086 0x7531002020420420642064208642011313153153175317531753120204204206 0x2086420864286428640020204201131315310020204204206420113131531531,
+   triple 0x2461357024681357246802130241350246135724683574680241350246135702 0x246010213024135024613570246801021302413502461357246802130241350 0x5702468135724683570102130240102130240102130241350246010213024135)
+theorem flatSlab0_2688_ok : slice 0 2688 192 = flatSlab0_2688 := by decide +kernel
+def flatSlab0_2880 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555 0x6666666666666666666666666666666666666666666666665555555555555555,
+   triple 0x2222222222222222222222221111111111111111111111111100000000000000 0x6666666655555555555544444444444444444444333333333333333333332222 0x1111111111111111100000000000000000000000000000008888887777776666,
+   triple 0x6555444333322221111100008776655544433332222111100088777666555544 0x2211100054332211100076554433322211110000765544333222111100008776 0x4433322221111000088776665554444333322222111100003211003211005433,
+   triple 0x420420642064208642086421313153153175317531753175320420420642064 0x2042042011313153153100202042042064206420113131531531753175310202 0x3153175317531753120204204206420642086420864286420020201131310020,
+   triple 0x3024135024613570246813571021302413502461357246835713024135024613 0x1302413501021302413501021302413502461357010213024135024613571021 0x2413502461357246802130241350246135702468135724680102130102130102)
+theorem flatSlab0_2880_ok : slice 0 2880 192 = flatSlab0_2880 := by decide +kernel
+def flatSlab0_3072 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x6666666666666666666666666666666666666666666666666666666666666666 0x7777777777777777777777777777777777777766666666666666666666666666 0x7777777777777777777777777777777777777777777777777777777777777777,
+   triple 0x4444444444444444333333333333333322222222222222222222222221111111 0x1111111111000000000000000000000000000088887777666666666555555555 0x6666555555444444444444333333333333222222222222222222221111111111,
+   triple 0x6544332221110000654433222111000087665544433322221111000008766554 0x2211110000877665554443333222211111000021002100432211000432211000 0x1100321100543322111000543322111000765544333222111100007655443332,
+   triple 0x20204204206420113131531531753100202042042064206420864201131315 0x3175317531020204204206420642086420864200201131002020420113131531 0x2020113131002020420420113131531531002020420420642064201131315315,
+   triple 0x102130241350246010213024135024601021302413502461357024680102130 0x3502461357102130241350246135702468135701020102010213024010213024 0x213010213010213024135010213024135010213024135024613570102130241)
+theorem flatSlab0_3072_ok : slice 0 3072 192 = flatSlab0_3072 := by decide +kernel
+def flatSlab0_3264 : SixCols :=
+  (triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x8888888888888888888888888888888888888888888888888888888888777777 0x888888888888888888888888888 0x0,
+   triple 0x3222222222222222211111111111111110000000000000000000000000887766 0x1111111111111000000000000000000000000876666555544444444433333333 0x3333333333333333332222222222222222222222222222111111111111111111,
+   triple 0x654433222111000065443322211100008766554443332222111100000101032 0x4443332221100888877776666555444332210002100210043221100043221100 0x4444333322221110008887776666555544443332221100888877776666655554,
+   triple 0x1002020420420642011313153153175310020204204206420642086420001100 0x6428648648686753175317531753753757577010020113100202042011313153 0x6420864286428648645315317531753175317537537575642064208642086428,
+   triple 0x4010213024135024601021302413502460102130241350246135702468010101 0x4683574685768024613572468357468576878000102010201021302401021302 0x2468135724683574680241350246135724683574685768024613570246813572)
+theorem flatSlab0_3264_ok : slice 0 3264 192 = flatSlab0_3264 := by decide +kernel
+def flatSlab0_3456 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x0 0x0 0x1111111111111111111111111111111111111111111111111111100000000000,
+   triple 0x5555555555555555555554444444444444444444444444444333333333333333 0x8888877777777777777777777777776666666666666666666666665555555555 0x1111111111111111111111111110000000000000000000000000088888888888,
+   triple 0x4444333322222111100008877666555444433332222111000888777666655554 0x1000087665544433322221111000008766554443332222111100008877666555 0x7766665555544443333222111008887777666655554443332211065443322211,
+   triple 0x6420642086420864286423131531531753175317531753753420420642064208 0x1753100202042042064206420864201131315315317531753175312020420420 0x2064208642086428642864864865317531753175317537537575711313153153,
+   triple 0x246135702468135724680213024135024613572468357468024135024613570 0x5024601021302413502461357024680102130241350246135724680213024135 0x4613570246813572468357468571350246135724683574685768701021302413)
+theorem flatSlab0_3456_ok : slice 0 3456 192 = flatSlab0_3456 := by decide +kernel
+def flatSlab0_3648 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222222222222221111111111111111111111111111111111111111111,
+   triple 0x3333333333333333333333333333333222222222222222222222222222211111 0x6666666665555555555555555555555555555444444444444444444444444443 0x8888888888887777777777777777777766666666666,
+   triple 0x8777666555544443333322221111000887776665555444433332221110088877 0x2111100008776655544433332222111110000877665554443333222211110008 0x6665555444433322211005433221110007655443332221111000076554433322,
+   triple 0x420420642064208642086428642864315315317531753175317537537542064 0x1753175310202042042064206420864208642131315315317531753175317532 0x5317531753175375375751131315315310020204204206420642011313153153,
+   triple 0x3024135024613570246813572468357130241350246135724683574685713502 0x5024613571021302413502461357024681357102130241350246135724683571 0x2461357246835746857680102130241350102130241350246135701021302413)
+theorem flatSlab0_3648_ok : slice 0 3648 192 = flatSlab0_3648 := by decide +kernel
+def flatSlab0_3840 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x3332222222222222222222222222222222222222222222222222222222222222,
+   triple 0x2222222222222222222222221111111111111111111111111111111110000000 0x5555544444444444444444444444433333333333333333333333333333332222 0x8888888887777777777777777666666666666666655555555555555555555,
+   triple 0x6665554444333322221110008887776666555544444333322221110008887776 0x87665544433322221111000088776665554444333322222111100008877 0x1004322110006544332221110000654433222111000087665544433322221111,
+   triple 0x5315317531753175317537534204206420642086420864286428648645315317 0x8642011313153153175317531753120204204206420642086420864286423131 0x3751131315310020204204206420113131531531753100202042042064206420,
+   triple 0x241350246135724683574680241350246135702468135724683574680241350 0x246801021302413502461357246802130241350246135702468135724680213 0x8570102130240102130241350246010213024135024601021302413502461357)
+theorem flatSlab0_3840_ok : slice 0 3840 192 = flatSlab0_3840 := by decide +kernel
+def flatSlab0_4032 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x4444444444433333333333333333333333333333333333333333333333333333,
+   triple 0x2222222111111111111111111111111111111110000000000000000000000000 0x4444444444444444433333333333333333333333333332222222222222222222 0x88888877777777777766666666666655555555555555555555444,
+   triple 0x1111000887776665555444433333222211110008877766655554444333322211 0x5443332221111000087766555444333322221111100008776655544433332222 0x3222211100032110054332211100054332211100076554433322211110000765,
+   triple 0x7531753204204206420642086420864286428643153153175317531753175375 0x1315315317531753102020420420642064208642086421313153153175317531 0x1753175375311313100202042042011313153153100202042042064206420113,
+   triple 0x2468357130241350246135702468135724683571302413502461357246835746 0x2130241350246135710213024135024613570246813571021302413502461357 0x7246835746801021301021302413501021302413501021302413502461357010)
+theorem flatSlab0_4032_ok : slice 0 4032 192 = flatSlab0_4032 := by decide +kernel
+def flatSlab0_4224 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x5555555555555555555555555555555555555555544444444444444444444444,
+   triple 0x2222222222222222111111111111111111111111111111100000000000000000 0x5555555555555554444444444444444333333333333333333333333322222222 0x1111111111111110000000000000000000000000088887777777776666666665,
+   triple 0x4333222211110000887766655544443333222221111000088776665554444333 0x5443322211100006544332221110000876655444333222211110000087665544 0x3322221111100008776655544433332222111100021004322110004322110006,
+   triple 0x1531753175317531202042042064206420864208642864231315315317531753 0x202042042064201131315315317531002020420420642064208642011313153 0x2064208642086421313153153175317531753175311310020204201131315310,
+   triple 0x4135024613572468021302413502461357024681357246802130241350246135 0x1021302413502460102130241350246010213024135024613570246801021302 0x4613570246813571021302413502461357246835701020102130240102130240)
+theorem flatSlab0_4224_ok : slice 0 4224 192 = flatSlab0_4224 := by decide +kernel
+def flatSlab0_4416 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x5555555555555555555555555555555555555555555555555555555555555555 0x6666666666666666666666666666666666666555555555555555555555555555 0x6666666666666666666666666666666666666666666666666666666666666666,
+   triple 0x4444444444433333333333333333333222222222222222222221111111111111 0x1111111111111000000000000000000000000887777776666665555555555554 0x6655555555544444444433333333333333332222222222222222111111111111,
+   triple 0x4332211100076554433322211110000765544333222111100008776655544433 0x2222111100000876655444333222211110000103211003211005433221110005 0x43221100043221100065443322211100006544332221110000876655444333,
+   triple 0x1313153153100202042042064206420113131531531753175310202042042064 0x6420642086420113131531531753175317531110020201131310020204204201 0x3100202042011313153100202042042064201131315315317531002020420420,
+   triple 0x1021302413501021302413502461357010213024135024613571021302413502 0x246135702468010213024135024613572468010102130102130102130241350 0x201021302401021302401021302413502460102130241350246010213024135)
+theorem flatSlab0_4416_ok : slice 0 4416 192 = flatSlab0_4416 := by decide +kernel
+def flatSlab0_4608 : SixCols :=
+  (triple 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222 0x3333333333333333333333333333333333333333333332222222222222222222,
+   triple 0x7777777777777777777777777777777777777777777777777777777776666666 0x8888888888888888888888888888888888888888877777777777777777777777 0x8888888888888888888,
+   triple 0x3333322222222222211111111111111111111000000000000000000008777766 0x2222222221111111111111111000000000000000077665555554444443333333 0x1111111111111100000000000000000000000000000007655554444333333333,
+   triple 0x1100054332211100076554433322211110000765544333222111100000210021 0x4322110006544332221110000654433222111000010103211003211005433221 0x4444333222110088887777666665555444433322211000021002100432211000,
+   triple 0x2042011313153153100202042042064206420113131531531753175311002011 0x1131315310020204204206420113131531531753100110020201131310020204 0x7531753753757564206420864208642864286486486860100201131002020420,
+   triple 0x2413501021302413501021302413502461357010213024135024613570010201 0x102130240102130241350246010213024135024601010102130102130102130 0x2468357468576802461357024681357246835746857680001020102010213024)
+theorem flatSlab0_4608_ok : slice 0 4608 192 = flatSlab0_4608 := by decide +kernel
+def flatSlab0_4800 : SixCols :=
+  (triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333,
+   triple 0x0 0x0 0x1111100000000000000000000000000000000000000000000000000000000000,
+   triple 0x3333333333333333322222222222222222222222222222222211111111111111 0x5555555555555555555555444444444444444444444444444444433333333333 0x88888888888888887777777777777777666666666666666666666666655,
+   triple 0x4443333222211100088877766665555444443333222211100088877766665555 0x6655444333222211110000887766655544443333222221111000088776665554 0x1110065443322211100006544332221110000876655444333222211110000087,
+   triple 0x5317531753175375342042064206420864208642864286486453153175317531 0x3131531531753175317531202042042064206420864208642864231315315317 0x8648600202042042064201131315315317531002020420420642064208642011,
+   triple 0x2461357246835746802413502461357024681357246835746802413502461357 0x213024135024613572468021302413502461357024681357246802130241350 0x4685701021302413502460102130241350246010213024135024613570246801)
+theorem flatSlab0_4800_ok : slice 0 4800 192 = flatSlab0_4800 := by decide +kernel
+def flatSlab0_4992 : SixCols :=
+  (triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333,
+   triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x2222222221111111111111111111111111111000000000000000000000000000 0x4444444444444443333333333333333333333333322222222222222222222222 0x7777777777766666666666666666666555555555555555555554444444444444,
+   triple 0x2211110008877766655554444333322211100888777766665555544443333222 0x3322221111100008776655544433332222111100088777666555544443333322 0x4332211100076554433322211110000765544333222111100008776655544433,
+   triple 0x4286428643153153175317531753175375375420642064208642086428642864 0x2064208642086421313153153175317531753175320420420642064208642086 0x1313153153100202042042064206420113131531531753175310202042042064,
+   triple 0x5724683571302413502461357246835746857135024613570246813572468357 0x4613570246813571021302413502461357246835713024135024613570246813 0x1021302413501021302413502461357010213024135024613571021302413502)
+theorem flatSlab0_4992_ok : slice 0 4992 192 = flatSlab0_4992 := by decide +kernel
+def flatSlab0_5184 : SixCols :=
+  (triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333,
+   triple 0x2222222222222222222222222222222222222222222222222221111111111111 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x1111111111111111110000000000000000000000000000000008888888888887 0x3333333333333333333333322222222222222222222222222222221111111111 0x7777776666666666666666555555555555555544444444444444444444444443,
+   triple 0x4444333322221110008887776666555544444333322221110005433221110005 0x7665544433322221111000088776665554444333322222111100008877666555 0x2110006544332221110000654433222111000087665544433322221111000008,
+   triple 0x7531753175317537534204206420642086420864286428648640020204204201 0x1313153153175317531753120204204206420642086420864286423131531531 0x1315310020204204206420113131531531753100202042042064206420864201,
+   triple 0x246135724683574680241350246135702468135724683574680102130241350 0x1021302413502461357246802130241350246135702468135724680213024135 0x2130240102130241350246010213024135024601021302413502461357024680)
+theorem flatSlab0_5184_ok : slice 0 5184 192 = flatSlab0_5184 := by decide +kernel
+def flatSlab0_5376 : SixCols :=
+  (triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333,
+   triple 0x3333333333333333333333333333333333333333333333333333222222222222 0x3333333333333333333333333333333333333333333333333333333333333333 0x4444444444444444443333333333333333333333333333333333333333333333,
+   triple 0x1111111111111111111100000000000000000000000000000000888888888777 0x4444444444333333333333333333332222222222222222222222222222111111 0x8888887777776666666666665555555555554444444444,
+   triple 0x5544433332222111100088777666555544443333322221111000432211000432 0x2211110000765544333222111100008776655544433332222111110000877665 0x4333322222111100003211003211005433221110005433221110007655443332,
+   triple 0x3153175317531753175320420420642064208642086428642864002020420113 0x2064206420113131531531753175310202042042064206420864208642131315 0x642086420864286420020201131310020204204201131315315310020204204,
+   triple 0x2413502461357246835713024135024613570246813572468357010213024010 0x3502461357010213024135024613571021302413502461357024681357102130 0x6135702468135724680102130102130102130241350102130241350102130241)
+theorem flatSlab0_5376_ok : slice 0 5376 192 = flatSlab0_5376 := by decide +kernel
+def flatSlab0_5568 : SixCols :=
+  (triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333,
+   triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x5555555544444444444444444444444444444444444444444444444444444444 0x5555555555555555555555555555555555555555555555555555555555555555,
+   triple 0x3322222222222222222222222221111111111111111111111110000000000000 0x88887777666666666555555555444444444444444433333333333333 0x3333222222222222222222221111111111111111111100000000000000000000,
+   triple 0x87665544433322221111000008766554443332222111100008877666555444 0x1111000021002100432211000432211000654433222111000065443322211100 0x1000765544333222111100007655443332221111000087766555444333322221,
+   triple 0x3100202042042064206420864201131315315317531753175312020420420642 0x6420864200201131002020420113131531002020420420642011313153153175 0x1531002020420420642064201131315315317531753102020420420642064208,
+   triple 0x4601021302413502461357024680102130241350246135724680213024135024 0x2468135701020102010213024010213024010213024135024601021302413502 0x4135010213024135024613570102130241350246135710213024135024613570)
+theorem flatSlab0_5568_ok : slice 0 5568 192 = flatSlab0_5568 := by decide +kernel
+def flatSlab0_5760 : SixCols :=
+  (triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333 0x3333333333333333333333333333333333333333333333333333333333333333,
+   triple 0x6666666666666666666666666666555555555555555555555555555555555555 0x7777777666666666666666666666666666666666666666666666666666666666 0x8888888888877777777777777777777777777777777777777777777777777777,
+   triple 0x1110000000000000000000000000887766666655555544444444444433333333 0x876666555544444444433333333322222222222222221111111111111 0x66554444443333332222222222221111111111110000000000000,
+   triple 0x8766554443332222111100000101032110032110054332211100054332211 0x1110000002100210043221100043221100065443322211100006544332221110 0x3222111000010103211003211005433221110005433221110007655443332221,
+   triple 0x5310020204204206420642086420001100202011313100202042042011313153 0x4206420010020113100202042011313153100202042042064201131315315317 0x420420642000110020201131310020204204201131315315310020204204206,
+   triple 0x2460102130241350246135702468010101021301021301021302413501021302 0x2461357000102010201021302401021302401021302413502460102130241350 0x3024135024601010102130102130102130241350102130241350102130241350)
+theorem flatSlab0_5760_ok : slice 0 5760 192 = flatSlab0_5760 := by decide +kernel
+def flatSlab0_5952 : SixCols :=
+  (triple 0x4444444444444444444444444444444333333333333333333333333333333333 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444,
+   triple 0x888888888888888888888888888888888 0x0 0x0,
+   triple 0x1110000000000000000000000000000654444333322222222211111111100000 0x3333332222222222222222222222222222111111111111111111111111111111 0x5555555555555554444444444444444444444443333333333333333333333333,
+   triple 0x8887776666555544443332221100002100210043221100043221100065443 0x1100008877666555444433332222111000888777666655554444433332222111 0x3322221111000008766554443332222111100008877666555444433332222211,
+   triple 0x8645315317531753175317537537575010020113100202042011313153100202 0x4286423131531531753175317531753753420420642064208642086428642864 0x2064206420864201131315315317531753175312020420420642064208642086,
+   triple 0x4680241350246135724683574685768000102010201021302401021302401021 0x5724680213024135024613572468357468024135024613570246813572468357 0x3502461357024680102130241350246135724680213024135024613570246813)
+theorem flatSlab0_5952_ok : slice 0 5952 192 = flatSlab0_5952 := by decide +kernel
+def flatSlab0_6144 : SixCols :=
+  (triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444,
+   triple 0x1111111111111000000000000000000000000000000000000000000000000000 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x888888888777777777777777766666666666666665555555555 0x2222222222222222211111111111111111111111111111111000000000000000 0x5555555444444444444444444443333333333333333333333333333222222222,
+   triple 0x4333322211100432211000654433222111000065443322211100008766554443 0x4433332222111100088777666555544443333322221111000887776665555444 0x1110000765544333222111100008776655544433332222111110000877665554,
+   triple 0x1753175375375113131531002020420420642011313153153175310020204204 0x3175317531753175320420420642064208642086428642864315315317531753 0x4206420113131531531753175310202042042064206420864208642131315315,
+   triple 0x7246835746857010213024010213024135024601021302413502460102130241 0x3502461357246835713024135024613570246813572468357130241350246135 0x2461357010213024135024613571021302413502461357024681357102130241)
+theorem flatSlab0_6144_ok : slice 0 6144 192 = flatSlab0_6144 := by decide +kernel
+def flatSlab0_6336 : SixCols :=
+  (triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444,
+   triple 0x2222222222222222222221111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222 0x2222222222222222222222222222222222222222222222222222222222222222,
+   triple 0x8888887777777777776666666666665555555555555 0x3322222222222222222222222211111111111111111111111111111110000000 0x6666666665555555555555555444444444444444433333333333333333333333,
+   triple 0x5554444333322221110003211005433221110005433221110007655443332221 0x87665544433322221111000088776665554444333322222111100008877666 0x4322110006544332221110000654433222111000087665544433322221111000,
+   triple 0x5317531753175317537531131310020204204201131315315310020204204206 0x2011313153153175317531753120204204206420642086420864286423131531 0x1131315310020204204206420113131531531753100202042042064206420864,
+   triple 0x1350246135724683574680102130102130241350102130241350102130241350 0x6801021302413502461357246802130241350246135702468135724680213024 0x102130240102130241350246010213024135024601021302413502461357024)
+theorem flatSlab0_6336_ok : slice 0 6336 192 = flatSlab0_6336 := by decide +kernel
+def flatSlab0_6528 : SixCols :=
+  (triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444,
+   triple 0x3333333333333333333333333333333333333333333333333332222222222222 0x3333333333333333333333333333333333333333333333333333333333333333 0x4444444444444444444444444444444444444444444444433333333333333333,
+   triple 0x1111111111111111111111111000000000000000000000000008888777777777 0x5555555554444444444443333333333333333333322222222222222222222111 0x1111111111111111111111100000000000000000000000088777777666666555,
+   triple 0x6655544433332222111110000877665554443333222211110002100432211000 0x3221110005433221110007655443332221111000076554433322211110000877 0x6655444333222211110000087665544433322221111000010321100321100543,
+   triple 0x2042042064206420864208642131315315317531753175317531131002020420 0x204204201131315315310020204204206420642011313153153175317531020 0x2020420420642064208642011313153153175317531753111002020113131002,
+   triple 0x1302413502461357024681357102130241350246135724683570102010213024 0x2130241350102130241350102130241350246135701021302413502461357102 0x213024135024613570246801021302413502461357246801010213010213010)
+theorem flatSlab0_6528_ok : slice 0 6528 192 = flatSlab0_6528 := by decide +kernel
+def flatSlab0_6720 : SixCols :=
+  (triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444 0x4444444444444444444444444444444444444444444444444444444444444444,
+   triple 0x5554444444444444444444444444444444444444444444444444444444444444 0x5555555555555555555555555555555555555555555555555555555555555555 0x6666666666666666666666666666666666666666666666666665555555555555,
+   triple 0x8777766665555555554444444443333333333333333222222222222222211 0x4443333333333332222222222221111111111111111111100000000000000000 0x4333333333222222222111111111111111100000000000000007766555555444,
+   triple 0x210021004322110004322110006544332221110000654433222111000087 0x1005433221110005433221110007655443332221111000076554433322211110 0x432211000432211000654433222111000065443322211100001010321100321,
+   triple 0x5311002011310020204201131315310020204204206420113131531531753100 0x1310020204204201131315315310020204204206420642011313153153175317 0x1002020420113131531002020420420642011313153153175310011002020113,
+   triple 0x3570010201020102130240102130240102130241350246010213024135024601 0x2130102130241350102130241350102130241350246135701021302413502461 0x2010213024010213024010213024135024601021302413502460101010213010)
+theorem flatSlab0_6720_ok : slice 0 6720 192 = flatSlab0_6720 := by decide +kernel
+def flatSlab0_6912 : SixCols :=
+  (triple 0x4444444444444444444444444444444444444444444444444444444444444444 0x5555555555555555555555555555555555555555555555555554444444444444 0x5555555555555555555555555555555555555555555555555555555555555555,
+   triple 0x8888888888888887777777777777777777777777777777777777777666666666 0x8888888888888 0x0,
+   triple 0x1111110000000005544333333222222111111111111000000000000765555444 0x1111111111111111110000000000000000000000000000000005433332222111 0x3333333333333333333333322222222222222222222222222222221111111111,
+   triple 0x2110004322110001010321100321100543322111000543322111000002100210 0x4444333322221110008887776666555544444333322221110000021002100432 0x7665544433322221111000088776665554444333322222111100008877666555,
+   triple 0x204201131315310011002020113131002020420420113131531531010020113 0x7531753175317537534204206420642086420864286428648640100201131002 0x1313153153175317531753120204204206420642086420864286423131531531,
+   triple 0x2130240102130240101010213010213010213024135010213024135000102010 0x246135724683574680241350246135702468135724683574680001020102010 0x1021302413502461357246802130241350246135702468135724680213024135)
+theorem flatSlab0_6912_ok : slice 0 6912 192 = flatSlab0_6912 := by decide +kernel
+def flatSlab0_7104 : SixCols :=
+  (triple 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555,
+   triple 0x0 0x1111111111111111111111111111111111111111111111111111000000000000 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x7777776666666666666666555555555555555544444444444444444444444443 0x1111111111111111111100000000000000000000000000000000888888888777 0x4444444444333333333333333333332222222222222222222222222222111111,
+   triple 0x2110006544332221110000654433222111000087665544433322221111000008 0x5544433332222111100088777666555544443333322221111000432211000432 0x2211110000765544333222111100008776655544433332222111110000877665,
+   triple 0x1315310020204204206420113131531531753100202042042064206420864201 0x3153175317531753175320420420642064208642086428642864002020420113 0x2064206420113131531531753175310202042042064206420864208642131315,
+   triple 0x2130240102130241350246010213024135024601021302413502461357024680 0x2413502461357246835713024135024613570246813572468357010213024010 0x3502461357010213024135024613571021302413502461357024681357102130)
+theorem flatSlab0_7104_ok : slice 0 7104 192 = flatSlab0_7104 := by decide +kernel
+def flatSlab0_7296 : SixCols :=
+  (triple 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555,
+   triple 0x2222222222222222221111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222 0x3333333322222222222222222222222222222222222222222222222222222222,
+   triple 0x8888887777776666666666665555555555554444444444 0x3322222222222222222222222221111111111111111111111110000000000000 0x88887777666666666555555555444444444444444433333333333333,
+   triple 0x4333322222111100003211003211005433221110005433221110007655443332 0x87665544433322221111000008766554443332222111100008877666555444 0x1111000021002100432211000432211000654433222111000065443322211100,
+   triple 0x642086420864286420020201131310020204204201131315315310020204204 0x3100202042042064206420864201131315315317531753175312020420420642 0x6420864200201131002020420113131531002020420420642011313153153175,
+   triple 0x6135702468135724680102130102130102130241350102130241350102130241 0x4601021302413502461357024680102130241350246135724680213024135024 0x2468135701020102010213024010213024010213024135024601021302413502)
+theorem flatSlab0_7296_ok : slice 0 7296 192 = flatSlab0_7296 := by decide +kernel
+def flatSlab0_7488 : SixCols :=
+  (triple 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555,
+   triple 0x3333333333333333333333333333333333333333333333333333333333333333 0x4444444444444444444444444444333333333333333333333333333333333333 0x5555555444444444444444444444444444444444444444444444444444444444,
+   triple 0x3333222222222222222222221111111111111111111100000000000000000000 0x1110000000000000000000000000887766666655555544444444444433333333 0x876666555544444444433333333322222222222222221111111111111,
+   triple 0x1000765544333222111100007655443332221111000087766555444333322221 0x8766554443332222111100000101032110032110054332211100054332211 0x1110000002100210043221100043221100065443322211100006544332221110,
+   triple 0x1531002020420420642064201131315315317531753102020420420642064208 0x5310020204204206420642086420001100202011313100202042042011313153 0x4206420010020113100202042011313153100202042042064201131315315317,
+   triple 0x4135010213024135024613570102130241350246135710213024135024613570 0x2460102130241350246135702468010101021301021301021302413501021302 0x2461357000102010201021302401021302401021302413502460102130241350)
+theorem flatSlab0_7488_ok : slice 0 7488 192 = flatSlab0_7488 := by decide +kernel
+def flatSlab0_7680 : SixCols :=
+  (triple 0x5555555555555555555555555555555555555555555555555555555555555555 0x5555555555555555555555555555555555555555555555555555555555555555 0x6666666666666666666666666666666666666666666666665555555555555555,
+   triple 0x6666666666655555555555555555555555555555555555555555555555555555 0x8887777777777777777777777777777666666666666666666666666666666666 0x8888888888888888,
+   triple 0x66554444443333332222222222221111111111110000000000000 0x4433222222111111000000000000654444333322222222211111111100000 0x1111111111111111111100000000000000000000000000004322221111000000,
+   triple 0x3222111000010103211003211005433221110005433221110007655443332221 0x1010321100321100543322111000002100210043221100043221100065443 0x4443333222221111000088776665554444333322221110000021002100432211,
+   triple 0x420420642000110020201131310020204204201131315315310020204204206 0x4200011002020113131002020420420010020113100202042011313153100202 0x4206420864208642864231315315317531753175317537530100201131002020,
+   triple 0x3024135024601010102130102130102130241350102130241350102130241350 0x240101010213010213010213024135000102010201021302401021302401021 0x2461357024681357246802130241350246135724683574680001020102010213)
+theorem flatSlab0_7680_ok : slice 0 7680 192 = flatSlab0_7680 := by decide +kernel
+def flatSlab0_7872 : SixCols :=
+  (triple 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666,
+   triple 0x0 0x1111111111111100000000000000000000000000000000000000000000000000 0x1111111111111111111111111111111111111111111111111111111111111111,
+   triple 0x4444333333333333333333333333322222222222222222222222211111111111 0x88887777777776666666665555555555555555444444444444 0x3333222222222222222222221111111111111111111111111111000000000000,
+   triple 0x876655444333222211110000087665544433322221111000088776665554 0x3332222111100021004322110004322110006544332221110000654433222111 0x765544333222111100008776655544433332222111110000877665554443,
+   triple 0x7531002020420420642064208642011313153153175317531753120204204206 0x5317531753175311310020204201131315310020204204206420113131531531 0x6420113131531531753175310202042042064206420864208642131315315317,
+   triple 0x246010213024135024613570246801021302413502461357246802130241350 0x2461357246835701020102130240102130240102130241350246010213024135 0x1357010213024135024613571021302413502461357024681357102130241350)
+theorem flatSlab0_7872_ok : slice 0 7872 192 = flatSlab0_7872 := by decide +kernel
+def flatSlab0_8064 : SixCols :=
+  (triple 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666,
+   triple 0x2222222222111111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222 0x3333333333333333333333333333332222222222222222222222222222222222,
+   triple 0x887777776666665555555555554444444444443333333333333333 0x3333333332222222222222222111111111111111111111111100000000000000 0x1111111111000000000000000000008777766665555555554444444443333333,
+   triple 0x2211110000103211003211005433221110005433221110007655443332221111 0x2211100006544332221110000876655444333222211110000087665544433322 0x2211110000765544333222111100000210021004322110004322110006544332,
+   triple 0x3175317531110020201131310020204204201131315315310020204204206420 0x2042064201131315315317531002020420420642064208642011313153153175 0x2064206420113131531531753175311002011310020204201131315310020204,
+   triple 0x4613572468010102130102130102130241350102130241350102130241350246 0x2413502460102130241350246010213024135024613570246801021302413502 0x3502461357010213024135024613570010201020102130240102130240102130)
+theorem flatSlab0_8064_ok : slice 0 8064 192 = flatSlab0_8064 := by decide +kernel
+def flatSlab0_8256 : SixCols :=
+  (triple 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666 0x6666666666666666666666666666666666666666666666666666666666666666,
+   triple 0x4444444444444433333333333333333333333333333333333333333333333333 0x5555555555555555554444444444444444444444444444444444444444444444 0x7777777777777766666666666666666666666666665555555555555555555555,
+   triple 0x77665555554444443333333333332222222222221111111111 0x1111110000000000007655554444333333333222222222111111111111111100 0x2211111100000054333322221111111110000000005544333333222222111111,
+   triple 0x4433222111000010103211003211005433221110005433221110007655443332 0x1110005433221110000021002100432211000432211000654433222111000065 0x1032110032110000210021004322110004322110001010321100321100543322,
+   triple 0x3131531531753100110020201131310020204204201131315315310020204204 0x4204201131315315310100201131002020420113131531002020420420642011 0x1100202011313101002011310020204201131315310011002020113131002020,
+   triple 0x213024135024601010102130102130102130241350102130241350102130241 0x241350102130241350001020102010213024010213024010213024135024601 0x101021301021300010201020102130240102130240101010213010213010213)
+theorem flatSlab0_8256_ok : slice 0 8256 192 = flatSlab0_8256 := by decide +kernel
+def flatSlab0_8448 : SixCols :=
+  (triple 0x7777777777777777777777777777777777777777777777777777666666666666 0x7777777777777777777777777777777777777777777777777777777777777777 0x7777777777777777777777777777777777777777777777777777777777777777,
+   triple 0x888888888877 0x0 0x1111111111111111111111111111111111111111110000000000000000000000,
+   triple 0x1111111111111111111110000000000000000000000000000000321111000033 0x5555444444444444444433333333333333332222222222222222222222222111 0x1111111111111100000000000000000000000000008888777766666666655555,
+   triple 0x6554443332222111100008877666555444433332222211110000002100210010 0x1000654433222111000065443322211100008766554443332222111100000876 0x3332221111000087766555444333322221111100002100210043221100043221,
+   triple 0x1315315317531753175312020420420642064208642086428642010020113100 0x1531002020420420642011313153153175310020204204206420642086420113 0x5315317531753102020420420642064208642086420020113100202042011313,
+   triple 0x2130241350246135724680213024135024613570246813572468000102010201 0x3024010213024135024601021302413502460102130241350246135702468010 0x241350246135710213024135024613570246813570102010201021302401021)
+theorem flatSlab0_8448_ok : slice 0 8448 192 = flatSlab0_8448 := by decide +kernel
+def flatSlab0_8640 : SixCols :=
+  (triple 0x7777777777777777777777777777777777777777777777777777777777777777 0x7777777777777777777777777777777777777777777777777777777777777777 0x7777777777777777777777777777777777777777777777777777777777777777,
+   triple 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222211 0x3333333333333333333333333333333333333333322222222222222222222222,
+   triple 0x7766666655555544444444444433333333333322222222222222222222111111 0x3333322222222222222221111111111111111000000000000000000000000088 0x2222222221111111111110000000000000000000087666655554444444443333,
+   triple 0x1032110032110054332211100054332211100076554433322211110000765544 0x1100065443322211100006544332221110000876655444333222211110000010 0x3221110005433221110007655443332221111000000210021004322110004322,
+   triple 0x1100202011313100202042042011313153153100202042042064206420113131 0x3153100202042042064201131315315317531002020420420642064208642000 0x204204201131315315310020204204206420642001002011310020204201131,
+   triple 0x101021301021301021302413501021302413501021302413502461357010213 0x1302401021302413502460102130241350246010213024135024613570246801 0x2130241350102130241350102130241350246135700010201020102130240102)
+theorem flatSlab0_8640_ok : slice 0 8640 192 = flatSlab0_8640 := by decide +kernel
+def flatSlab0_8832 : SixCols :=
+  (triple 0x7777777777777777777777777777777777777777777777777777777777777777 0x8877777777777777777777777777777777777777777777777777777777777777 0x8888888888888888888888888888888888888888888888888888888888888888,
+   triple 0x5444444444444444444444444444444444444444444443333333333333333333 0x88888877777777776666666666666666666555555555555555555555555555 0x0,
+   triple 0x654444333322222222211111111100000000000000006655444444333333222 0x21000022110000004322221111000000000443322222211111100000000000 0x3222222222222222211111111111111111111111110000000000000000000000,
+   triple 0x2100210043221100043221100065443322211100001010321100321100543 0x210010103211000021002100432211000101032110032110054332211100 0x654433222111000087665544433322221111000008766554443332222111100,
+   triple 0x10020113100202042011313153100202042042064200011002020113131002 0x3101002000110020200100201131002020420001100202011313100202042042 0x113131531531753100202042042064206420864201131315315317531753175,
+   triple 0x5000102010201021302401021302401021302413502460101010213010213010 0x6800010201010102130001020102010213024010101021301021301021302413 0x6010213024135024601021302413502461357024680102130241350246135724)
+theorem flatSlab0_8832_ok : slice 0 8832 192 = flatSlab0_8832 := by decide +kernel
+def flatSlab0_9024 : SixCols :=
+  (triple 0x8888888888888888888888888888888888888888888888888888888888888888 0x8888888888888888888888888888888888888888888888888888888888888888 0x8888888888888888888888888888888888888888888888888888888888888888,
+   triple 0x1111111111111111111111000000000000000000000000000000000000000000 0x2222221111111111111111111111111111111111111111111111111111111111 0x3333333333222222222222222222222222222222222222222222222222222222,
+   triple 0x1100000000000000000000877776666555555555444444444333333333333333 0x7766555555444444333333333333222222222222111111111111111111 0x765555444433333333322222222211111111111111110000000000,
+   triple 0x76554433322211110000021002100432211000432211000654433222111000 0x1100001010321100321100543322111000543322111000765544333222111100 0x3322111000002100210043221100043221100065443322211100006544332221,
+   triple 0x2011313153153175317531100201131002020420113131531002020420420642 0x3175310011002020113131002020420420113131531531002020420420642064 0x3131531531010020113100202042011313153100202042042064201131315315,
+   triple 0x5701021302413502461357001020102010213024010213024010213024135024 0x3502460101010213010213010213024135010213024135010213024135024613 0x213024135000102010201021302401021302401021302413502460102130241)
+theorem flatSlab0_9024_ok : slice 0 9024 192 = flatSlab0_9024 := by decide +kernel
+def flatSlab0_9216 : SixCols :=
+  (triple 0x8888888888888888888888888888888888888888888888888888888888888888 0x88888888888888888888888888 0x0,
+   triple 0x5555554444444444444444444444444444333333333333333333333333333333 0x88777766666666665555555555 0x0,
+   triple 0x5433332222111111111000000000554433333322222211111111111100 0x10110032111100003322111111 0x0,
+   triple 0x3211000021002100432211000432211000101032110032110054332211100054 0x101000210021001010321100 0x0,
+   triple 0x1131310100201131002020420113131531001100202011313100202042042011 0x1001101002011310011002020 0x0,
+   triple 0x102130001020102010213024010213024010101021301021301021302413501 0x10100010201020101010213 0x0)
+theorem flatSlab0_9216_ok : slice 0 9216 90 = flatSlab0_9216 := by decide +kernel
+def flatCols0_192_576 : SixCols := merge 192 flatSlab0_192 flatSlab0_384
+theorem flatCols0_192_576_ok : slice 0 192 384 = flatCols0_192_576 :=
+  combine (a:=192) (n:=192) (m:=192) flatSlab0_192_ok flatSlab0_384_ok
+def flatCols0_0_576 : SixCols := merge 192 flatSlab0_0 flatCols0_192_576
+theorem flatCols0_0_576_ok : slice 0 0 576 = flatCols0_0_576 :=
+  combine (a:=0) (n:=192) (m:=384) flatSlab0_0_ok flatCols0_192_576_ok
+def flatCols0_768_1152 : SixCols := merge 192 flatSlab0_768 flatSlab0_960
+theorem flatCols0_768_1152_ok : slice 0 768 384 = flatCols0_768_1152 :=
+  combine (a:=768) (n:=192) (m:=192) flatSlab0_768_ok flatSlab0_960_ok
+def flatCols0_576_1152 : SixCols := merge 192 flatSlab0_576 flatCols0_768_1152
+theorem flatCols0_576_1152_ok : slice 0 576 576 = flatCols0_576_1152 :=
+  combine (a:=576) (n:=192) (m:=384) flatSlab0_576_ok flatCols0_768_1152_ok
+def flatCols0_0_1152 : SixCols := merge 576 flatCols0_0_576 flatCols0_576_1152
+theorem flatCols0_0_1152_ok : slice 0 0 1152 = flatCols0_0_1152 :=
+  combine (a:=0) (n:=576) (m:=576) flatCols0_0_576_ok flatCols0_576_1152_ok
+def flatCols0_1344_1728 : SixCols := merge 192 flatSlab0_1344 flatSlab0_1536
+theorem flatCols0_1344_1728_ok : slice 0 1344 384 = flatCols0_1344_1728 :=
+  combine (a:=1344) (n:=192) (m:=192) flatSlab0_1344_ok flatSlab0_1536_ok
+def flatCols0_1152_1728 : SixCols := merge 192 flatSlab0_1152 flatCols0_1344_1728
+theorem flatCols0_1152_1728_ok : slice 0 1152 576 = flatCols0_1152_1728 :=
+  combine (a:=1152) (n:=192) (m:=384) flatSlab0_1152_ok flatCols0_1344_1728_ok
+def flatCols0_1920_2304 : SixCols := merge 192 flatSlab0_1920 flatSlab0_2112
+theorem flatCols0_1920_2304_ok : slice 0 1920 384 = flatCols0_1920_2304 :=
+  combine (a:=1920) (n:=192) (m:=192) flatSlab0_1920_ok flatSlab0_2112_ok
+def flatCols0_1728_2304 : SixCols := merge 192 flatSlab0_1728 flatCols0_1920_2304
+theorem flatCols0_1728_2304_ok : slice 0 1728 576 = flatCols0_1728_2304 :=
+  combine (a:=1728) (n:=192) (m:=384) flatSlab0_1728_ok flatCols0_1920_2304_ok
+def flatCols0_1152_2304 : SixCols := merge 576 flatCols0_1152_1728 flatCols0_1728_2304
+theorem flatCols0_1152_2304_ok : slice 0 1152 1152 = flatCols0_1152_2304 :=
+  combine (a:=1152) (n:=576) (m:=576) flatCols0_1152_1728_ok flatCols0_1728_2304_ok
+def flatCols0_0_2304 : SixCols := merge 1152 flatCols0_0_1152 flatCols0_1152_2304
+theorem flatCols0_0_2304_ok : slice 0 0 2304 = flatCols0_0_2304 :=
+  combine (a:=0) (n:=1152) (m:=1152) flatCols0_0_1152_ok flatCols0_1152_2304_ok
+def flatCols0_2496_2880 : SixCols := merge 192 flatSlab0_2496 flatSlab0_2688
+theorem flatCols0_2496_2880_ok : slice 0 2496 384 = flatCols0_2496_2880 :=
+  combine (a:=2496) (n:=192) (m:=192) flatSlab0_2496_ok flatSlab0_2688_ok
+def flatCols0_2304_2880 : SixCols := merge 192 flatSlab0_2304 flatCols0_2496_2880
+theorem flatCols0_2304_2880_ok : slice 0 2304 576 = flatCols0_2304_2880 :=
+  combine (a:=2304) (n:=192) (m:=384) flatSlab0_2304_ok flatCols0_2496_2880_ok
+def flatCols0_3072_3456 : SixCols := merge 192 flatSlab0_3072 flatSlab0_3264
+theorem flatCols0_3072_3456_ok : slice 0 3072 384 = flatCols0_3072_3456 :=
+  combine (a:=3072) (n:=192) (m:=192) flatSlab0_3072_ok flatSlab0_3264_ok
+def flatCols0_2880_3456 : SixCols := merge 192 flatSlab0_2880 flatCols0_3072_3456
+theorem flatCols0_2880_3456_ok : slice 0 2880 576 = flatCols0_2880_3456 :=
+  combine (a:=2880) (n:=192) (m:=384) flatSlab0_2880_ok flatCols0_3072_3456_ok
+def flatCols0_2304_3456 : SixCols := merge 576 flatCols0_2304_2880 flatCols0_2880_3456
+theorem flatCols0_2304_3456_ok : slice 0 2304 1152 = flatCols0_2304_3456 :=
+  combine (a:=2304) (n:=576) (m:=576) flatCols0_2304_2880_ok flatCols0_2880_3456_ok
+def flatCols0_3648_4032 : SixCols := merge 192 flatSlab0_3648 flatSlab0_3840
+theorem flatCols0_3648_4032_ok : slice 0 3648 384 = flatCols0_3648_4032 :=
+  combine (a:=3648) (n:=192) (m:=192) flatSlab0_3648_ok flatSlab0_3840_ok
+def flatCols0_3456_4032 : SixCols := merge 192 flatSlab0_3456 flatCols0_3648_4032
+theorem flatCols0_3456_4032_ok : slice 0 3456 576 = flatCols0_3456_4032 :=
+  combine (a:=3456) (n:=192) (m:=384) flatSlab0_3456_ok flatCols0_3648_4032_ok
+def flatCols0_4224_4608 : SixCols := merge 192 flatSlab0_4224 flatSlab0_4416
+theorem flatCols0_4224_4608_ok : slice 0 4224 384 = flatCols0_4224_4608 :=
+  combine (a:=4224) (n:=192) (m:=192) flatSlab0_4224_ok flatSlab0_4416_ok
+def flatCols0_4032_4608 : SixCols := merge 192 flatSlab0_4032 flatCols0_4224_4608
+theorem flatCols0_4032_4608_ok : slice 0 4032 576 = flatCols0_4032_4608 :=
+  combine (a:=4032) (n:=192) (m:=384) flatSlab0_4032_ok flatCols0_4224_4608_ok
+def flatCols0_3456_4608 : SixCols := merge 576 flatCols0_3456_4032 flatCols0_4032_4608
+theorem flatCols0_3456_4608_ok : slice 0 3456 1152 = flatCols0_3456_4608 :=
+  combine (a:=3456) (n:=576) (m:=576) flatCols0_3456_4032_ok flatCols0_4032_4608_ok
+def flatCols0_2304_4608 : SixCols := merge 1152 flatCols0_2304_3456 flatCols0_3456_4608
+theorem flatCols0_2304_4608_ok : slice 0 2304 2304 = flatCols0_2304_4608 :=
+  combine (a:=2304) (n:=1152) (m:=1152) flatCols0_2304_3456_ok flatCols0_3456_4608_ok
+def flatCols0_0_4608 : SixCols := merge 2304 flatCols0_0_2304 flatCols0_2304_4608
+theorem flatCols0_0_4608_ok : slice 0 0 4608 = flatCols0_0_4608 :=
+  combine (a:=0) (n:=2304) (m:=2304) flatCols0_0_2304_ok flatCols0_2304_4608_ok
+def flatCols0_4800_5184 : SixCols := merge 192 flatSlab0_4800 flatSlab0_4992
+theorem flatCols0_4800_5184_ok : slice 0 4800 384 = flatCols0_4800_5184 :=
+  combine (a:=4800) (n:=192) (m:=192) flatSlab0_4800_ok flatSlab0_4992_ok
+def flatCols0_4608_5184 : SixCols := merge 192 flatSlab0_4608 flatCols0_4800_5184
+theorem flatCols0_4608_5184_ok : slice 0 4608 576 = flatCols0_4608_5184 :=
+  combine (a:=4608) (n:=192) (m:=384) flatSlab0_4608_ok flatCols0_4800_5184_ok
+def flatCols0_5376_5760 : SixCols := merge 192 flatSlab0_5376 flatSlab0_5568
+theorem flatCols0_5376_5760_ok : slice 0 5376 384 = flatCols0_5376_5760 :=
+  combine (a:=5376) (n:=192) (m:=192) flatSlab0_5376_ok flatSlab0_5568_ok
+def flatCols0_5184_5760 : SixCols := merge 192 flatSlab0_5184 flatCols0_5376_5760
+theorem flatCols0_5184_5760_ok : slice 0 5184 576 = flatCols0_5184_5760 :=
+  combine (a:=5184) (n:=192) (m:=384) flatSlab0_5184_ok flatCols0_5376_5760_ok
+def flatCols0_4608_5760 : SixCols := merge 576 flatCols0_4608_5184 flatCols0_5184_5760
+theorem flatCols0_4608_5760_ok : slice 0 4608 1152 = flatCols0_4608_5760 :=
+  combine (a:=4608) (n:=576) (m:=576) flatCols0_4608_5184_ok flatCols0_5184_5760_ok
+def flatCols0_5952_6336 : SixCols := merge 192 flatSlab0_5952 flatSlab0_6144
+theorem flatCols0_5952_6336_ok : slice 0 5952 384 = flatCols0_5952_6336 :=
+  combine (a:=5952) (n:=192) (m:=192) flatSlab0_5952_ok flatSlab0_6144_ok
+def flatCols0_5760_6336 : SixCols := merge 192 flatSlab0_5760 flatCols0_5952_6336
+theorem flatCols0_5760_6336_ok : slice 0 5760 576 = flatCols0_5760_6336 :=
+  combine (a:=5760) (n:=192) (m:=384) flatSlab0_5760_ok flatCols0_5952_6336_ok
+def flatCols0_6528_6912 : SixCols := merge 192 flatSlab0_6528 flatSlab0_6720
+theorem flatCols0_6528_6912_ok : slice 0 6528 384 = flatCols0_6528_6912 :=
+  combine (a:=6528) (n:=192) (m:=192) flatSlab0_6528_ok flatSlab0_6720_ok
+def flatCols0_6336_6912 : SixCols := merge 192 flatSlab0_6336 flatCols0_6528_6912
+theorem flatCols0_6336_6912_ok : slice 0 6336 576 = flatCols0_6336_6912 :=
+  combine (a:=6336) (n:=192) (m:=384) flatSlab0_6336_ok flatCols0_6528_6912_ok
+def flatCols0_5760_6912 : SixCols := merge 576 flatCols0_5760_6336 flatCols0_6336_6912
+theorem flatCols0_5760_6912_ok : slice 0 5760 1152 = flatCols0_5760_6912 :=
+  combine (a:=5760) (n:=576) (m:=576) flatCols0_5760_6336_ok flatCols0_6336_6912_ok
+def flatCols0_4608_6912 : SixCols := merge 1152 flatCols0_4608_5760 flatCols0_5760_6912
+theorem flatCols0_4608_6912_ok : slice 0 4608 2304 = flatCols0_4608_6912 :=
+  combine (a:=4608) (n:=1152) (m:=1152) flatCols0_4608_5760_ok flatCols0_5760_6912_ok
+def flatCols0_7104_7488 : SixCols := merge 192 flatSlab0_7104 flatSlab0_7296
+theorem flatCols0_7104_7488_ok : slice 0 7104 384 = flatCols0_7104_7488 :=
+  combine (a:=7104) (n:=192) (m:=192) flatSlab0_7104_ok flatSlab0_7296_ok
+def flatCols0_6912_7488 : SixCols := merge 192 flatSlab0_6912 flatCols0_7104_7488
+theorem flatCols0_6912_7488_ok : slice 0 6912 576 = flatCols0_6912_7488 :=
+  combine (a:=6912) (n:=192) (m:=384) flatSlab0_6912_ok flatCols0_7104_7488_ok
+def flatCols0_7680_8064 : SixCols := merge 192 flatSlab0_7680 flatSlab0_7872
+theorem flatCols0_7680_8064_ok : slice 0 7680 384 = flatCols0_7680_8064 :=
+  combine (a:=7680) (n:=192) (m:=192) flatSlab0_7680_ok flatSlab0_7872_ok
+def flatCols0_7488_8064 : SixCols := merge 192 flatSlab0_7488 flatCols0_7680_8064
+theorem flatCols0_7488_8064_ok : slice 0 7488 576 = flatCols0_7488_8064 :=
+  combine (a:=7488) (n:=192) (m:=384) flatSlab0_7488_ok flatCols0_7680_8064_ok
+def flatCols0_6912_8064 : SixCols := merge 576 flatCols0_6912_7488 flatCols0_7488_8064
+theorem flatCols0_6912_8064_ok : slice 0 6912 1152 = flatCols0_6912_8064 :=
+  combine (a:=6912) (n:=576) (m:=576) flatCols0_6912_7488_ok flatCols0_7488_8064_ok
+def flatCols0_8256_8640 : SixCols := merge 192 flatSlab0_8256 flatSlab0_8448
+theorem flatCols0_8256_8640_ok : slice 0 8256 384 = flatCols0_8256_8640 :=
+  combine (a:=8256) (n:=192) (m:=192) flatSlab0_8256_ok flatSlab0_8448_ok
+def flatCols0_8064_8640 : SixCols := merge 192 flatSlab0_8064 flatCols0_8256_8640
+theorem flatCols0_8064_8640_ok : slice 0 8064 576 = flatCols0_8064_8640 :=
+  combine (a:=8064) (n:=192) (m:=384) flatSlab0_8064_ok flatCols0_8256_8640_ok
+def flatCols0_8640_9024 : SixCols := merge 192 flatSlab0_8640 flatSlab0_8832
+theorem flatCols0_8640_9024_ok : slice 0 8640 384 = flatCols0_8640_9024 :=
+  combine (a:=8640) (n:=192) (m:=192) flatSlab0_8640_ok flatSlab0_8832_ok
+def flatCols0_9024_9306 : SixCols := merge 192 flatSlab0_9024 flatSlab0_9216
+theorem flatCols0_9024_9306_ok : slice 0 9024 282 = flatCols0_9024_9306 :=
+  combine (a:=9024) (n:=192) (m:=90) flatSlab0_9024_ok flatSlab0_9216_ok
+def flatCols0_8640_9306 : SixCols := merge 384 flatCols0_8640_9024 flatCols0_9024_9306
+theorem flatCols0_8640_9306_ok : slice 0 8640 666 = flatCols0_8640_9306 :=
+  combine (a:=8640) (n:=384) (m:=282) flatCols0_8640_9024_ok flatCols0_9024_9306_ok
+def flatCols0_8064_9306 : SixCols := merge 576 flatCols0_8064_8640 flatCols0_8640_9306
+theorem flatCols0_8064_9306_ok : slice 0 8064 1242 = flatCols0_8064_9306 :=
+  combine (a:=8064) (n:=576) (m:=666) flatCols0_8064_8640_ok flatCols0_8640_9306_ok
+def flatCols0_6912_9306 : SixCols := merge 1152 flatCols0_6912_8064 flatCols0_8064_9306
+theorem flatCols0_6912_9306_ok : slice 0 6912 2394 = flatCols0_6912_9306 :=
+  combine (a:=6912) (n:=1152) (m:=1242) flatCols0_6912_8064_ok flatCols0_8064_9306_ok
+def flatCols0_4608_9306 : SixCols := merge 2304 flatCols0_4608_6912 flatCols0_6912_9306
+theorem flatCols0_4608_9306_ok : slice 0 4608 4698 = flatCols0_4608_9306 :=
+  combine (a:=4608) (n:=2304) (m:=2394) flatCols0_4608_6912_ok flatCols0_6912_9306_ok
+def flatCols0_0_9306 : SixCols := merge 4608 flatCols0_0_4608 flatCols0_4608_9306
+theorem flatCols0_0_9306_ok : slice 0 0 9306 = flatCols0_0_9306 :=
+  combine (a:=0) (n:=4608) (m:=4698) flatCols0_0_4608_ok flatCols0_4608_9306_ok
+
+end
+end A156.G2.ClipBridge.Pop.Crown
+end
+end
+

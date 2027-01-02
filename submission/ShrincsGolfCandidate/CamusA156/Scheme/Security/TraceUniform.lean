@@ -945,9 +945,9 @@ section
 namespace A156.Accepted
 open A156.Sampling A156.Chronology A156.Partition
 structure Books where
- roots : Fin 2→ Fin 8112→ Nat→ Nat
+ roots : Fin 2→ Fin 9306→ Nat→ Nat
  triples : Fin 52→ Fin 3→ Nat
- terminal : Fin 178→ Fin 4→ Nat
+ terminal : Fin 78→ Fin 4→ Nat
 def color (d : Draw) : Fin 2:=⟨guard d,Nat.mod_lt _ (by decide)⟩
 def digits (β : Books) (d : Draw) (i : Nat) : Nat :=
  if hi : i < 36 then
@@ -977,9 +977,9 @@ def mark (β : Books) (d : Draw) : Mark where
    exact (twice_mod _ _).symm
 structure Held where
  pos : Position
- root : Fin 8112
+ root : Fin 9306
  ordinary : Fin (52^12)
- terminal : Fin 178
+ terminal : Fin 78
  bits : Fin 44→ Fin 2
 def fixed (w : Held) (n : Nat) (d : Draw) : Prop :=
  d.pos=w.pos∧d.root=w.root∧d.ordinary=w.ordinary∧d.terminal=w.terminal ∧
@@ -1253,12 +1253,12 @@ section
 namespace A156.Tail
 open A156.Accepted A156.Sampling
 def width (p : Position):=owners p * 2^33
-def span (p : Position):=width p * (8112 * (52^12 * count p))
+def span (p : Position):=width p * (9306 * (52^12 * count p))
 theorem shape (p : Position) :
   (owners p=16∨owners p=32∨owners p=64)∧0 < span p:=by
  unfold span width owners arity count copies residual
  split <;> split <;> decide +kernel
-theorem rectangle (p : Position) : total p=span p * (2048 * 178):=by
+theorem rectangle (p : Position) : total p=span p * (2048 * 78):=by
  unfold total span width
  rw [show 2^44=2^33*2048 by decide]
  ac_rfl
@@ -1266,11 +1266,11 @@ theorem positive (p : Position) : 0 < total p:=by
  rw [rectangle]
  exact Nat.mul_pos (shape p).2 (by decide)
 abbrev Head (p : Position) :=
- Fin (width p) × Fin 8112 × Fin (52^12) × Fin (count p)
+ Fin (width p) × Fin 9306 × Fin (52^12) × Fin (count p)
 def heads (p : Position) : Enumeration (Head p) (span p) :=
  together (base _) (together (base _) (together (base _) (base _)))
 abbrev BitEnd:=Fin 2048
-abbrev Word:=Fin 178
+abbrev Word:=Fin 78
 variable {p : Position}
 def held (h : Head p) (u : Word) : Held :=
  ⟨p,h.2.1,h.2.2.1,u,fun _ ↦ 0⟩
@@ -1334,7 +1334,7 @@ theorem joint_atom {A B : Type} (a : Mean A) (b : Mean B) (x : A) (y : B) :
   simp only [joint,Mean.bind,Mean.point,Mean.prob,Prod.mk.injEq,ind_and,Mean.scale,Mean.right]
 abbrev Rect (p : Position):=Fin (span p) × BitEnd × Word
 def tails:=uniform 2048 (by decide)
-def words:=uniform 178 (by decide)
+def words:=uniform 78 (by decide)
 def starts (p : Position):=uniform (span p) (shape p).2
 def points (p : Position):=joint (starts p) (joint tails words)
 variable {p : Position}
@@ -1569,44 +1569,23 @@ section
 namespace A156.Tail
 abbrev Quad:=Nat × Nat × Nat × Nat
 def table : List Quad:=[
- (0,0,4,5),(0,0,5,4),(0,1,3,5),(0,1,4,4),(0,1,5,3),
- (0,2,2,5),(0,2,3,4),(0,2,4,3),(0,2,5,2),(0,3,1,5),
- (0,3,2,4),(0,3,3,3),(0,3,4,2),(0,3,5,1),(0,4,0,5),
- (0,4,1,4),(0,4,2,3),(0,4,3,2),(0,4,4,1),(0,4,5,0),
- (0,5,0,4),(0,5,1,3),(0,5,2,2),(0,5,3,1),(0,5,4,0),
- (0,6,0,3),(0,6,1,2),(0,6,2,1),(0,6,3,0),(0,7,0,2),
- (0,7,1,1),(0,7,2,0),(0,8,0,1),(0,8,1,0),(1,0,3,5),
- (1,0,4,4),(1,0,5,3),(1,1,2,5),(1,1,3,4),(1,1,4,3),
- (1,1,5,2),(1,2,1,5),(1,2,2,4),(1,2,3,3),(1,2,4,2),
- (1,2,5,1),(1,3,0,5),(1,3,1,4),(1,3,2,3),(1,3,3,2),
- (1,3,4,1),(1,3,5,0),(1,4,0,4),(1,4,1,3),(1,4,2,2),
- (1,4,3,1),(1,4,4,0),(1,5,0,3),(1,5,1,2),(1,5,2,1),
- (1,5,3,0),(1,6,0,2),(1,6,1,1),(1,6,2,0),(1,7,0,1),
- (1,7,1,0),(1,8,0,0),(2,0,2,5),(2,0,3,4),(2,0,4,3),
- (2,0,5,2),(2,1,1,5),(2,1,2,4),(2,1,3,3),(2,1,4,2),
- (2,1,5,1),(2,2,0,5),(2,2,1,4),(2,2,2,3),(2,2,3,2),
- (2,2,4,1),(2,2,5,0),(2,3,0,4),(2,3,1,3),(2,3,2,2),
- (2,3,3,1),(2,3,4,0),(2,4,0,3),(2,4,1,2),(2,4,2,1),
- (2,4,3,0),(2,5,0,2),(2,5,1,1),(2,5,2,0),(2,6,0,1),
- (2,6,1,0),(2,7,0,0),(3,0,1,5),(3,0,2,4),(3,0,3,3),
- (3,0,4,2),(3,0,5,1),(3,1,0,5),(3,1,1,4),(3,1,2,3),
- (3,1,3,2),(3,1,4,1),(3,1,5,0),(3,2,0,4),(3,2,1,3),
- (3,2,2,2),(3,2,3,1),(3,2,4,0),(3,3,0,3),(3,3,1,2),
- (3,3,2,1),(3,3,3,0),(3,4,0,2),(3,4,1,1),(3,4,2,0),
- (3,5,0,1),(3,5,1,0),(3,6,0,0),(4,0,0,5),(4,0,1,4),
- (4,0,2,3),(4,0,3,2),(4,0,4,1),(4,0,5,0),(4,1,0,4),
- (4,1,1,3),(4,1,2,2),(4,1,3,1),(4,1,4,0),(4,2,0,3),
- (4,2,1,2),(4,2,2,1),(4,2,3,0),(4,3,0,2),(4,3,1,1),
- (4,3,2,0),(4,4,0,1),(4,4,1,0),(4,5,0,0),(5,0,0,4),
- (5,0,1,3),(5,0,2,2),(5,0,3,1),(5,0,4,0),(5,1,0,3),
- (5,1,1,2),(5,1,2,1),(5,1,3,0),(5,2,0,2),(5,2,1,1),
- (5,2,2,0),(5,3,0,1),(5,3,1,0),(5,4,0,0),(6,0,0,3),
- (6,0,1,2),(6,0,2,1),(6,0,3,0),(6,1,0,2),(6,1,1,1),
- (6,1,2,0),(6,2,0,1),(6,2,1,0),(6,3,0,0),(7,0,0,2),
- (7,0,1,1),(7,0,2,0),(7,1,0,1),(7,1,1,0),(7,2,0,0),
- (8,0,0,1),(8,0,1,0),(8,1,0,0)
-]
-theorem table_card : table.length=178:=by decide +kernel
+ (0,0,14,0),(0,1,13,0),(0,2,12,0),(0,3,11,0),(0,4,10,0),
+ (0,5,9,0),(0,6,8,0),(0,7,7,0),(0,8,6,0),(1,0,13,0),
+ (1,1,12,0),(1,2,11,0),(1,3,10,0),(1,4,9,0),(1,5,8,0),
+ (1,6,7,0),(1,7,6,0),(1,8,5,0),(2,0,12,0),(2,1,11,0),
+ (2,2,10,0),(2,3,9,0),(2,4,8,0),(2,5,7,0),(2,6,6,0),
+ (2,7,5,0),(2,8,4,0),(3,0,11,0),(3,1,10,0),(3,2,9,0),
+ (3,3,8,0),(3,4,7,0),(3,5,6,0),(3,6,5,0),(3,7,4,0),
+ (3,8,3,0),(4,0,10,0),(4,1,9,0),(4,2,8,0),(4,3,7,0),
+ (4,4,6,0),(4,5,5,0),(4,6,4,0),(4,7,3,0),(4,8,2,0),
+ (5,0,9,0),(5,1,8,0),(5,2,7,0),(5,3,6,0),(5,4,5,0),
+ (5,5,4,0),(5,6,3,0),(5,7,2,0),(5,8,1,0),(6,0,8,0),
+ (6,1,7,0),(6,2,6,0),(6,3,5,0),(6,4,4,0),(6,5,3,0),
+ (6,6,2,0),(6,7,1,0),(6,8,0,0),(7,0,7,0),(7,1,6,0),
+ (7,2,5,0),(7,3,4,0),(7,4,3,0),(7,5,2,0),(7,6,1,0),
+ (7,7,0,0),(8,0,6,0),(8,1,5,0),(8,2,4,0),(8,3,3,0),
+ (8,4,2,0),(8,5,1,0),(8,6,0,0)]
+theorem table_card : table.length=78:=by decide +kernel
 def row (i : Word):=table[i.val]'(table_card.symm ▸ i.isLt)
 def readWord (i : Word) (k : Fin 4) :=
  match k.val with
@@ -1614,13 +1593,17 @@ def readWord (i : Word) (k : Fin 4) :=
  | 1=>(row i).2.1
  | 2=>(row i).2.2.1
  | _=>(row i).2.2.2
-theorem table_ranks : (List.finRange 178).map row=table:=by decide +kernel
+theorem table_ranks : (List.finRange 78).map row=table:=by decide +kernel
 def good (x y : Quad) :=
  decide (x.2.1 ≤ y.2.1∧x.2.2.1 ≤ y.2.2.1∧x.2.2.2 ≤ y.2.2.2)
 def wins (x : Quad):=(table.map fun y ↦ if good x y then 1 else 0).sum
-theorem total_wins : (table.map wins).sum=3976:=by decide +kernel
+theorem total_wins : (table.map wins).sum=1121:=by decide +kernel
 end A156.Tail
 end
+section
+set_option maxRecDepth 16000
+set_option exponentiation.threshold 23000
+set_option maxHeartbeats 950000
 section
 namespace Vector156
 open R1R2.Wire Route156
@@ -1647,20 +1630,20 @@ theorem little_drop (xs : List UInt8) (i : Nat) :
     Nat.add_mul_div_left _ _ (by decide),Nat.div_eq_of_lt h,Nat.zero_add,ih]
 def limb (n i : Nat):=n / base^i % base
 theorem shifted (n j : Nat) :
-  limb (n / 2^20695) j =
-   limb n (646+j) / 2^23 + 512 * (limb n (647+j) % 2^23):=by
- have eq : 2^20695 * base^j=base^(646+j) * 2^23:=by
-  rw [Nat.pow_add,Nat.mul_right_comm (base^646),← show 2^20695=base^646 * 2^23 by
+  limb (n / 2^20619) j =
+   limb n (644+j) / 2^11 + 2097152 * (limb n (645+j) % 2^11):=by
+ have eq : 2^20619 * base^j=base^(644+j) * 2^11:=by
+  rw [Nat.pow_add,Nat.mul_right_comm (base^644),← show 2^20619=base^644 * 2^11 by
    decide +kernel]
- have eq2 : 647+j=(646+j)+1:=by omega
+ have eq2 : 645+j=(644+j)+1:=by omega
  unfold limb
- rw [Nat.div_div_eq_div_mul,eq,← Nat.div_div_eq_div_mul,eq2,Nat.pow_succ base (646+j),
+ rw [Nat.div_div_eq_div_mul,eq,← Nat.div_div_eq_div_mul,eq2,Nat.pow_succ base (644+j),
   ← Nat.div_div_eq_div_mul]
- generalize n / base^(646+j)=t
+ generalize n / base^(644+j)=t
  unfold base
  omega
-theorem guard_word {n : Nat} (h : n < 2^width) : limb n 687=0:=by
-  have bound : n < base^687 := Nat.lt_of_lt_of_le h (by decide +kernel)
+theorem guard_word {n : Nat} (h : n < 2^width) : limb n 686=0:=by
+  have bound : n < base^686 := Nat.lt_of_lt_of_le h (by decide +kernel)
   rw [limb,Nat.div_eq_of_lt bound,Nat.zero_mod]
 end Vector156
 end
@@ -1732,36 +1715,36 @@ def lowBits : Slot→ Nat
  | .layer2=>104
  | .layer3=>104
 def highRad : Slot→ Nat
- | .top=>175
- | .layer0=>201
- | .layer1=>177
+ | .top=>174
+ | .layer0=>197
+ | .layer1=>186
  | .layer2=>201
- | .layer3=>158
+ | .layer3=>161
 def carryRad : Slot→ Nat
- | .top=>114447
- | .layer0=>49569
- | .layer1=>56295
- | .layer2=>49569
- | .layer3=>63256
+ | .top=>133219
+ | .layer0=>58820
+ | .layer1=>62233
+ | .layer2=>57396
+ | .layer3=>71885
 def cap : Slot→ Nat
- | .top=>152 * 2^101
- | _=>152 * 2^120
+ | .top=>176 * 2^101
+ | _=>176 * 2^120
 structure Split (bits radix : Nat) where
  lo : Fin (2^bits)
  hi : Fin radix
 def Split.value {bits radix : Nat} (x : Split bits radix) : Nat :=
   2^bits * x.hi.val + x.lo.val
 structure Nonces where
- n0 : Fin 8
+ n0 : Fin 7
  n1 : Fin 8
- n2 : Fin 9
+ n2 : Fin 8
  n3 : Fin 12
- n4 : Fin 33
+ n4 : Fin 22
 structure CodecValue where
  salt : Fin (2^97)
- chain : Fin 132→ Split 121 152
- stream : BitVec 4126
- matched : Fin 36→ Fin 152
+ chain : Fin 131→ Split 121 176
+ stream : BitVec 4171
+ matched : Fin 36→ Fin 176
  nonces : Nonces
  quot : (s : Slot)→ Split (lowBits s) (highRad s)
 abbrev Carries:=(s : Slot)→ Fin (carryRad s)
@@ -1769,70 +1752,70 @@ def Pass (v : CodecValue) (c : Carries) : Prop :=
  ∀ s,(v.quot s).value * carryRad s + (c s).val < cap s
 private def layout : List Nat :=
  (2^97) ::
- List.replicate 132 (2^121) ++
- (2^4126) ::
+ List.replicate 131 (2^121) ++
+ (2^4171) ::
  (2^84) ::
  (2^104) ::
  (2^104) ::
  (2^104) ::
  (2^104) ::
- List.replicate 132 (152) ++
- List.replicate 36 (152) ++
+ List.replicate 131 (176) ++
+ List.replicate 36 (176) ++
+ (7) ::
  (8) ::
  (8) ::
- (9) ::
  (12) ::
- (33) ::
- (175) ::
+ (22) ::
+ (174) ::
+ (197) ::
+ (186) ::
  (201) ::
- (177) ::
- (201) ::
- (158) ::
+ (161) ::
  []
 private theorem layout_exact : layout=fields:=by decide +kernel
 private abbrev Blocks :=
  Fin (2^97) ×
- (Fin 132→ Fin (2^121)) ×
- Fin (2^4126) ×
+ (Fin 131→ Fin (2^121)) ×
+ Fin (2^4171) ×
  Fin (2^84) ×
  Fin (2^104) ×
  Fin (2^104) ×
  Fin (2^104) ×
  Fin (2^104) ×
- (Fin 132→ Fin (152)) ×
- (Fin 36→ Fin (152)) ×
+ (Fin 131→ Fin (176)) ×
+ (Fin 36→ Fin (176)) ×
+ Fin (7) ×
  Fin (8) ×
  Fin (8) ×
- Fin (9) ×
  Fin (12) ×
- Fin (33) ×
- Fin (175) ×
+ Fin (22) ×
+ Fin (174) ×
+ Fin (197) ×
+ Fin (186) ×
  Fin (201) ×
- Fin (177) ×
- Fin (201) ×
- Fin (158) ×
+ Fin (161) ×
  Unit
 private def grouping : View layout Blocks :=
  View.one (2^97) <|
- View.many 132 (2^121) <|
- View.one (2^4126) <|
+ View.many 131 (2^121) <|
+ View.one (2^4171) <|
  View.one (2^84) <|
  View.one (2^104) <|
  View.one (2^104) <|
  View.one (2^104) <|
  View.one (2^104) <|
- View.many 132 (152) <|
- View.many 36 (152) <|
+ View.many 131 (176) <|
+ View.many 36 (176) <|
+ View.one (7) <|
  View.one (8) <|
  View.one (8) <|
- View.one (9) <|
  View.one (12) <|
- View.one (33) <|
- View.one (175) <|
+ View.one (22) <|
+ View.one (174) <|
+ View.one (197) <|
+ View.one (186) <|
  View.one (201) <|
- View.one (177) <|
- View.one (201) <|
- View.one (158) <|
+ View.one (161) <|
  View.nil
 private def ofBlocks (b : Blocks) : CodecValue :=
  let (salt,lows,stream,topLow,layer0Low,layer1Low,layer2Low,layer3Low,highs,matched,nonce0,nonce1,nonce2,nonce3,nonce4,topHigh,layer0High,layer1High,layer2High,layer3High,_):=b
@@ -1887,17 +1870,17 @@ end
 section
 namespace A156.Codec
 open R1R2.Wire Vector156
-def encode (v : CodecValue) : BitVec (8*2746):=write width fields (wireView.put v)
-def decode (b : BitVec (8*2746)) : Option CodecValue:=(read fields b).map wireView.get
+def encode (v : CodecValue) : BitVec (8*2740):=write width fields (wireView.put v)
+def decode (b : BitVec (8*2740)) : Option CodecValue:=(read fields b).map wireView.get
 theorem decode_encode (v : CodecValue) : decode (encode v)=some v:=by
  have h : read fields (encode v)=some (wireView.put v):=parse_after_write _
  rw [decode,h,Option.map_some,wireView.get_put]
-theorem encode_decode {b : BitVec (8*2746)} {v : CodecValue}
+theorem encode_decode {b : BitVec (8*2740)} {v : CodecValue}
     (h : decode b=some v) : encode v=b:=by
   obtain ⟨d,hd,rfl⟩:=Option.map_eq_some_iff.mp h
   rw [encode,wireView.put_get,canonical _ _ hd]
-theorem trailer_failure (b : BitVec (8*2746)) :
-  decode b=none ↔ side ≤ stage b 42:=by
+theorem trailer_failure (b : BitVec (8*2740)) :
+  decode b=none ↔ side ≤ trailerValue b.toNat:=by
  rw [decode,Option.map_eq_none_iff]
  exact trailer_cut b
 def octets : Nat→ Nat→ List UInt8
@@ -1924,26 +1907,26 @@ theorem octets_little (xs : List UInt8) : octets xs.length (little xs)=xs:=by
      exact h.symm
    rw [List.length_cons, octets, little, e, Nat.add_mul_div_left _ _ (by decide),
      Nat.div_eq_of_lt hx,Nat.zero_add,ih]
-def emit (b : BitVec (8*2746)):=octets 2746 b.toNat
-def load (xs : List UInt8):=BitVec.ofNat (8*2746) (little xs)
-theorem load_value (xs : List UInt8) (h : xs.length=2746) :
+def emit (b : BitVec (8*2740)):=octets 2740 b.toNat
+def load (xs : List UInt8):=BitVec.ofNat (8*2740) (little xs)
+theorem load_value (xs : List UInt8) (h : xs.length=2740) :
   (load xs).toNat=little xs:=by
  have hb:=little_bound xs
- rw [h,show 256^2746=(2:Nat)^(8*2746) by decide +kernel] at hb
+ rw [h,show 256^2740=(2:Nat)^(8*2740) by decide +kernel] at hb
  exact (BitVec.toNat_ofNat _ _).trans (Nat.mod_eq_of_lt hb)
-theorem emit_load (xs : List UInt8) (h : xs.length=2746) :
+theorem emit_load (xs : List UInt8) (h : xs.length=2740) :
   emit (load xs)=xs:=by
  rw [emit,load_value _ h,← h]
  exact octets_little xs
-theorem load_emit (b : BitVec (8*2746)) : load (emit b)=b:=by
+theorem load_emit (b : BitVec (8*2740)) : load (emit b)=b:=by
  apply BitVec.eq_of_toNat_eq
  rw [emit,load_value _ (octets_length _ _),little_octets]
- rw [show 256^2746=(2:Nat)^(8*2746) by decide +kernel]
+ rw [show 256^2740=(2:Nat)^(8*2740) by decide +kernel]
  exact b.isLt
 def encodeBytes (v : CodecValue):=emit (encode v)
 def decodeBytes (xs : List UInt8) : Option CodecValue :=
- if xs.length=2746 then decode (load xs) else none
-theorem length_encodeBytes (v : CodecValue) : (encodeBytes v).length=2746 :=
+ if xs.length=2740 then decode (load xs) else none
+theorem length_encodeBytes (v : CodecValue) : (encodeBytes v).length=2740 :=
  octets_length _ _
 theorem decode_encode_bytes (v : CodecValue) :
   decodeBytes (encodeBytes v)=some v:=by
@@ -2024,6 +2007,20 @@ theorem checked_iff {c : Carries} {xs : List UInt8} {v : CodecValue} :
     exact ⟨v,decode_encode_bytes v,if_pos ((joinsOK_iff _ _).mpr h)⟩
 def Valid (semantic : CodecValue→ Prop) (c : Carries) (xs : List UInt8) :=
  ∃ v,checked c xs=some v∧semantic v
+end A156.Codec
+end
+namespace A156.Codec
+-- The carry interfaces use the new, nonstaged top row.
+theorem caps_exact :
+  ∀ s : Slot, cap s ≤ 2 ^ lowBits s * highRad s * carryRad s := by
+ intro s
+ cases s <;> decide +kernel
+theorem carry_match :
+ carryRad .top = 133219 ∧
+ carryRad .layer0 = 176 * 2^120 / 3977280889247365813383509727751725 ∧
+ carryRad .layer1 = 176 * 2^120 / 3759145088807700104265260062816008 ∧
+ carryRad .layer2 = 176 * 2^120 / 4075940372659045033516936285736475 ∧
+ carryRad .layer3 = 176 * 2^120 / 3254405873803217349654974377620625 := by decide +kernel
 end A156.Codec
 end
 section

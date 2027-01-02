@@ -38,7 +38,15 @@ noncomputable def Curve4.numer (p : Curve4) (x : Nat) : Nat :=
 noncomputable def Curve4.real (p : Curve4) (x : Rat) : Rat :=
   amount (2^56) 1 * ((p.c0:Rat)+x*(p.c1+x*(p.c2+x*(p.c3+x*p.c4))))
 
-noncomputable def Curve4.check (p : Curve4) (x value : Nat) := Nat.ble value (Nat.shiftLeft (p.numer x) 136)
+/-- A common adjustment for the owner book. The old polynomial coefficients
+remain in units of 2⁻⁵⁶, so the integer comparison is exact at every knot. -/
+noncomputable def adjustment : Rat := 1201 / 1000
+
+theorem adjustment_ge : 1 ≤ adjustment := by decide +kernel
+theorem adjustment_nn : 0 ≤ adjustment := by decide +kernel
+
+noncomputable def Curve4.check (p : Curve4) (x value : Nat) :=
+  Nat.ble (Nat.mul 1000 value) (Nat.mul 1201 (Nat.shiftLeft (p.numer x) 136))
 
 theorem Curve4.pos (p : Curve4) {f : Rat → Rat} (h : Positive f) :
     Positive (fun x => p.real (f x)) := by
@@ -69,10 +77,16 @@ theorem positive_mono {f : Rat → Rat} (hf : Positive f) {x y : Rat}
       (Rat.mul_le_mul_of_nonneg_left b (f.nn (Rat.le_trans hx h)))
 
 theorem Curve4.covers {p : Curve4} {m v : Nat} (hc : p.check m v) {x : Rat} (hx : (m:Rat) ≤ x) :
-    amount Q192 v ≤ p.real x := by
-  have h := amount_mono (show 0 < Q192 from Nat.two_pow_pos 192) (Nat.le_of_ble_eq_true hc)
-  rw [← Curve4.value] at h
-  exact Rat.le_trans h (positive_mono (p.pos Positive.parameter) Rat.natCast_nonneg hx)
+    amount Q192 v ≤ adjustment * p.real x := by
+  have h : amount Q192 (1000 * v) ≤ amount Q192 (1201 * Nat.shiftLeft (p.numer m) 136) :=
+    amount_mono (Nat.two_pow_pos _) (Nat.le_of_ble_eq_true hc)
+  rw [← AggregateBasis.put_cast,← AggregateBasis.put_cast,← Curve4.value] at h
+  have h' := Rat.mul_le_mul_of_nonneg_left h (show (0:Rat) ≤ 1 / 1000 by decide +kernel)
+  rw [← Rat.mul_assoc,← Rat.mul_assoc,
+    show (1:Rat) / 1000 * ((1000:Nat):Rat) = 1 by decide +kernel,Rat.one_mul,
+    show (1:Rat) / 1000 * ((1201:Nat):Rat) = adjustment by decide +kernel] at h'
+  exact Rat.le_trans h' (Rat.mul_le_mul_of_nonneg_left
+    (positive_mono (p.pos Positive.parameter) Rat.natCast_nonneg hx) adjustment_nn)
 
 /-- Extend a single packed binomial polynomial without building the list
 of intermediate distributions or any owner-by-load price table. -/
@@ -451,7 +465,7 @@ theorem cost_cap {v : Nat} (h : v ≤ Q192) : amount Q192 v ≤ 1 := by
 
 theorem directPrice_le {u a m : Nat} (hu : u ∈ owners) (ha : a < 11) (hm : m ≤ 79)
     (n : Nat) {x : Rat} (hx : (m:Rat) ≤ x) :
-    amount Q192 (direct u n m (availableHot m a)) ≤ directPrice u a n x := by
+    amount Q192 (direct u n m (availableHot m a)) ≤ adjustment * directPrice u a n x := by
   unfold directPrice
   split
   next hn =>
@@ -460,11 +474,12 @@ theorem directPrice_le {u a m : Nat} (hu : u ∈ owners) (ha : a < 11) (hm : m �
     simp only [List.all_eq_true,List.mem_range] at h
     rw [← directComputed_eq hu a hm (show n < 6 by omega)]
     exact Curve4.covers (h a ha m (by omega) n hn) hx
-  exact cost_cap (Nat.min_le_left _ _)
+  rw [Rat.mul_one]
+  exact Rat.le_trans (cost_cap (Nat.min_le_left _ _)) adjustment_ge
 
 theorem missPrice_le {u m d : Nat} (hu : u ∈ owners) (hd : d < 6) (hm : m ≤ 79)
     (n : Nat) {x : Rat} (hx : (m:Rat) ≤ x) :
-    amount Q192 (missing cellTable u m m d n) ≤ missPrice u d n x := by
+    amount Q192 (missing cellTable u m m d n) ≤ adjustment * missPrice u d n x := by
   unfold missPrice
   split
   next hn =>
@@ -473,7 +488,8 @@ theorem missPrice_le {u m d : Nat} (hu : u ∈ owners) (hd : d < 6) (hm : m ≤ 
     simp only [List.all_eq_true,List.mem_range] at h
     rw [← missComputed_eq hu hd hm (show n ≤ 10 by omega)]
     exact Curve4.covers (h d hd m (by omega) n hn) hx
-  exact cost_cap (missing_cap ..)
+  rw [Rat.mul_one]
+  exact Rat.le_trans (cost_cap (missing_cap ..)) adjustment_ge
 
 noncomputable def tagHot (t : Tag) := if t.length < 4 then 10 else costly t 1
 

@@ -20,7 +20,7 @@ def u5 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u1 s) (u3 s)
 def u6 (s : MachineState) : Word:=BinOp.eval (.w .sub) (u5 s) (u4 s)
 def u7 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x10) (s.getMem (word 0xfbd680))
 def u8 (s : MachineState) : Word:=(u7 s) >>> (34:Nat)
-def u9 (s : MachineState) : Word:=(u8 s) * 44161809120#64
+def u9 (s : MachineState) : Word:=(u8 s) * 27263012400#64
 def u10 (s : MachineState) : Word:=(s.getReg .x10) - (u9 s)
 def u11 (s : MachineState) : Word:=rv64_mulhu (s.getReg .x29) (s.getMem (word 0xfbd750))
 def u12 (s : MachineState) : Word:=(u11 s) >>> (26:Nat)
@@ -35,25 +35,25 @@ def u13 (s : MachineState) : Word:=rv64_mulhu (u10 s) (s.getMem (word 0xfbd718))
 
 
 
-def u24 (s : MachineState) : Word:=rv64_remu (u13 s) 3102#64
+def u24 (s : MachineState) : Word:=rv64_remu (u13 s) 1915#64
 def u25 (s : MachineState) : Word:=(u24 s) <<< (1:Nat)
 def u26 (s : MachineState) : Word:=(u24 s) + (u6 s)
 def u27 (s : MachineState) : Word:=(u25 s) + (u26 s)
-def u28 (s : MachineState) : Word:=(s.getReg .x16) * 9306#64
+def u28 (s : MachineState) : Word:=(s.getReg .x16) * 5745#64
 def u29 (s : MachineState) : Word:=BinOp.eval (.w .add) (u28 s) (u27 s)
 def u30 (s : MachineState) : Word:=(u29 s) <<< (2:Nat)
-def u31 (s : MachineState) : Word:=(u30 s) + 16505092#64
+def u31 (s : MachineState) : Word:=(u30 s) + 16505100#64
 def u32 (s : MachineState) : Word:=(u12 s) * 19770609664#64
 def u33 (s : MachineState) : Word:=(s.getReg .x29) - (u32 s)
-def u43 (s : MachineState) : Word:=rv64_mulhu (u10 s) 1129482622412#64
-def u44 (s : MachineState) : Word:=(u43 s) * 10083#64
-def u45 (s : MachineState) : Word:=(u44 s) >>> (19:Nat)
+def u43 (s : MachineState) : Word:=rv64_mulhu (u10 s) 1829584905860#64
+def u44 (s : MachineState) : Word:=(u43 s) * 5042#64
+def u45 (s : MachineState) : Word:=(u44 s) >>> (18:Nat)
 def u46 (s : MachineState) : Word:=(u45 s) * 52#64
 def u47 (s : MachineState) : Word:=(u43 s) - (u46 s)
 def u48 (s : MachineState) : Word:=(u47 s) &&& 65535#64
 def u49 (s : MachineState) : Word:=(u48 s) <<< (1:Nat)
 def u50 (s : MachineState) : Word:=(u49 s) + 16582632#64
-def u56 (s : MachineState) : Word:=rv64_mulhu (u10 s) 21720819662#64
+def u56 (s : MachineState) : Word:=rv64_mulhu (u10 s) 35184325113#64
 def u57 (s : MachineState) : Word:=(u56 s) <<< (1:Nat)
 def u58 (s : MachineState) : Word:=16582632#64 + (u57 s)
 def u64 (s : MachineState) : Word:=rv64_mulhu (u33 s) (s.getMem (word 0xfbd738))
@@ -88,8 +88,8 @@ def u107 (s : MachineState) : Word:=(u106 s) <<< (32:Nat)
 def u108 (s : MachineState) : Word:=(u107 s) >>> (31:Nat)
 def u109 (s : MachineState) : Word:=16582632#64 + (u108 s)
 def u115 (s : MachineState) : Word:=rv64_mulhu (u33 s) 2522936663210#64
-def u116 (s : MachineState) : Word:=(u115 s) * 10083#64
-def u117 (s : MachineState) : Word:=(u116 s) >>> (19:Nat)
+def u116 (s : MachineState) : Word:=(u115 s) * 5042#64
+def u117 (s : MachineState) : Word:=(u116 s) >>> (18:Nat)
 def u118 (s : MachineState) : Word:=(u117 s) * 52#64
 def u119 (s : MachineState) : Word:=(u115 s) - (u118 s)
 def u120 (s : MachineState) : Word:=(u119 s) &&& 65535#64
@@ -153,7 +153,7 @@ theorem const27 (d : Data s) :
  rw [show 0xfbd758=0xfbd680 + 8*27 by decide,d _ (by decide)]
  decide +kernel
 theorem const0 (d : Data s) :
-  (s.getMem (word 0xfbd680)).toNat=0x6396e099aca468d1:=by
+  (s.getMem (word 0xfbd680)).toNat=0xa151b513214746bb:=by
  rw [show 0xfbd680=0xfbd680 + 8*0 by decide,d _ (by decide)]
  decide +kernel
 theorem const26 (d : Data s) :

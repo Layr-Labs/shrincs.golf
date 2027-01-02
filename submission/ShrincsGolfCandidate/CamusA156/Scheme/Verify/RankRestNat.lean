@@ -93,14 +93,14 @@ theorem u115_nat : (u115 s).toNat=(g%19770609664)/7311616:=by
   scaled_floor (d:=3295744) (by decide) (by decide) (by omega)
  rw [u115,mulhu_toNat,u33_nat p,show (2522936663210#64).toNat=2522936663210 from rfl]
  omega
-theorem u116_nat : (u116 s).toNat=((g%19770609664)/7311616)*10083:=by
+theorem u116_nat : (u116 s).toNat=((g%19770609664)/7311616)*5042:=by
  have hg:=p.gBound
- rw [u116,BitVec.toNat_mul,u115_nat p,show (10083#64).toNat=10083 from rfl]
+ rw [u116,BitVec.toNat_mul,u115_nat p,show (5042#64).toNat=5042 from rfl]
  omega
 theorem u117_nat : (u117 s).toNat=((g%19770609664)/7311616)/52:=by
  have hg:=p.gBound
- have floor : ((g%19770609664)/7311616)*10083/2^19=((g%19770609664)/7311616)/52 :=
-  scaled_floor (d:=28) (by decide) (by decide) (by omega)
+ have floor : ((g%19770609664)/7311616)*5042/2^18=((g%19770609664)/7311616)/52 :=
+  scaled_floor (d:=40) (by decide) (by decide) (by omega)
  rw [u117,BitVec.toNat_ushiftRight,Nat.shiftRight_eq_div_pow,u116_nat p]
  omega
 theorem u118_nat : (u118 s).toNat=(((g%19770609664)/7311616)/52)*52:=by

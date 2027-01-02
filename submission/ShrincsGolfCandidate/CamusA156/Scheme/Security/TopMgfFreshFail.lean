@@ -61,9 +61,9 @@ theorem sign_target_le_pow_rat :
   (tn:=0x109f6bc0dae7280db) (td:=S) Rat.le_refl (by decide) (by decide +kernel)
 theorem key_target_le_pow_rat :
   (0x16feb1fc3805dd3b3 : Rat) / (S : Rat) ≤ zKeyHi ^ (KEYGEN_TOP_BLOCKS - 381615):=by
- have hexp : KEYGEN_TOP_BLOCKS - 381615=13339:=by decide
+ have hexp : KEYGEN_TOP_BLOCKS - 381615=12927:=by decide
  rw [hexp]
- exact le_pow_of_dyadicLo (b:=zKeyHi) (base:=zKeyHiNum) (n:=13339)
+ exact le_pow_of_dyadicLo (b:=zKeyHi) (base:=zKeyHiNum) (n:=12927)
   (tn:=0x16feb1fc3805dd3b3) (td:=S) Rat.le_refl (by decide) (by decide +kernel)
 theorem fallback_tail_le_inv_S :
   ((0x384e9750066000000000000067 : ℝ) / 2 ^ 200) * 65536 ≤ (1 : ℝ) / S:=by

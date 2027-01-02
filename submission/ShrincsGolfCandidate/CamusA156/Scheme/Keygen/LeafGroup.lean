@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: Apache-2.0
-import ShrincsGolfCandidate.CamusA156.Scheme.Verify.WalkBeforeSteps
-import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.PolyChain
+import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.FieldSteps
+import ShrincsGolfCandidate.CamusA156.Scheme.Keygen.PolyCore
 set_option autoImplicit false
 set_option maxHeartbeats 1220000
 set_option maxRecDepth 17000
@@ -262,7 +262,7 @@ variable {z : Site} {s : MachineState} {d : Word} {v x i lf j : Nat} {xs : List 
 theorem with_phase (ctx : Context z s d v x) (hi : i ≤ 8)
   (pc : Here z (outerPc i) s) (idx : index z s=BitVec.ofNat 64 i)
   (a : num (acc s)=suffix v x i) :
-  ∃ t n,n ≤ 375*i∧Silent z (polyRegs z) s t n (n+3*i) ∧
+  ∃ t n,n ≤ 400*i∧Silent z (polyRegs z) s t n (n+3*i) ∧
    Here z 5888 t∧index z t=0∧num (acc t)=Flow.poly x 9 v:=by
  induction i generalizing s with
  | zero =>
@@ -278,7 +278,7 @@ theorem clob_included (z : Site) : ∀ r ∈ polyRegs z,r ∈ touched z:=by
 theorem powered (pc : Here z 5496 s) (ly : Layout z s lf j xs) (idx : index z s=8)
    (ctx : Context z s d v (22*(lf%4)+j+1)) (a : num (acc s)=digit s d 8) (h : Hash) :
    let w:=play h (job v lf j xs)
-   ∃ t n,n+24 ≤ 3024∧Travel z h s t w.1 (n+if j<15 then 1600 else 2939)
+   ∃ t n,n+24 ≤ 3224∧Travel z h s t w.1 (n+if j<15 then 1600 else 2939)
      (n+24+if j<15 then 7270 else 8846) 42 ∧
      Here z 5376 t∧acc t=splitNode w.2:=by
  have g : num (acc s)=suffix v (22*(lf%4)+j+1) 8:=by
@@ -312,7 +312,7 @@ structure Stock (z : Site) (s : MachineState) (lf v : Nat) : Prop where
  pitch : s.getReg z.pitchReg=24
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=150
+ divisor : s.getReg (divReg z)=176
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  const : Constants z s
@@ -555,7 +555,7 @@ structure AtStore (z : Site) (s : MachineState) (lf j v : Nat) (x : Node) : Prop
 theorem to_store (base : Stock z s lf v) (pos : Cursor z s j) (hj : j<22)
    (ids : 15≤j→ Rows z s xs j) (h : Hash) :
    let a:=play h (job v lf j xs)
-   ∃ t n c,Walk z.image h s t a.1 n c 42∧c ≤ 11+3024+(if j<15 then 7270 else 8846) ∧
+   ∃ t n c,Walk z.image h s t a.1 n c 42∧c ≤ 11+3224+(if j<15 then 7270 else 8846) ∧
      RegsPreserved (dirty z) s t∧Kept z s t∧Earlier z 22 s t∧AtStore z t lf j v a.2:=by
  obtain ⟨r,u⟩:=setup base pos hj ids
  obtain ⟨t,n,lim,a,go,val⟩:=powered u.pc u.ly u.index u.ctx u.first h
@@ -710,7 +710,7 @@ theorem store (q : AtStore z s lf j v x) (hj : j<22) (h : Hash) :
  refine ⟨_,⟨.ordinary (r.trans a.run),fun k hk=>(a.keep k hk).trans (keep k hk),
    mem.trans (fun k hk=>a.mem k hk.1)⟩,b,?_,(out j hj).trans put.read⟩
  exact fun i hi=>(out i (by omega)).trans (put.before hj i hi)
-def rate (j : Nat):=if j<15 then 10318 else 11894
+def rate (j : Nat):=if j<15 then 10518 else 12094
 theorem iterate (base : Stock z s lf v) (pos : Cursor z s j) (hj : j<22)
    (ids : 15≤j→ Rows z s xs j) (h : Hash) :
    let a:=play h (job v lf j xs)
@@ -903,17 +903,17 @@ theorem join_batch (base : Stock z s lf v) (h : Hash) (p : Job (List Node))
            ∃ u m d,Piece z h t u a.1 m d (42*7)∧d ≤ due rate 7 15 ∧
              u.pc=z.addr 4980∧Range z u 19 3 a.2) :
    let a:=play h (link p q)
-   ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 238028 ∧
+   ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 242428 ∧
      t.pc=z.addr 4980∧Stock z t lf v∧Range z t 19 3 a.2:=by
  obtain ⟨t,n,c,w,lim,go,rows⟩:=first
  obtain ⟨u,m,d,f,cap,pc,res⟩:=last t _ (base.keep w.keep w.mem) go rows
  have r:=w.trans f
- have fees : due rate 15 0 + due rate 7 15=238028:=by decide +kernel
+ have fees : due rate 15 0 + due rate 7 15=242428:=by decide +kernel
  rw [play_link]
  exact ⟨u,n+m,c+d,r,le_trans (Nat.add_le_add lim cap) fees.le,pc,base.keep r.keep r.mem,res⟩
 theorem batch (base : Stock z s lf v) (start : Cursor z s 0) (h : Hash) :
   let a:=play h (body v lf)
-  ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 238028 ∧
+  ∃ t n c,Piece z h s t a.1 n c 924∧c ≤ 242428 ∧
    t.pc=z.addr 4980∧Stock z t lf v∧Range z t 19 3 a.2 :=
  join_batch base h (series (ordinary v lf) 15 0) (grouped v lf)
   (ordinary_pass base start h) (fun _ _ st go rows=>absorb_pass st go rows h)
@@ -1076,7 +1076,7 @@ theorem last_hash (h : Hash) (pc : s.pc=z.addr 4980) (st : Stock z s lf v)
   later_keep (step.mem.trans k)⟩,(after_call p.pc _).trans eq,reply⟩
 theorem leaf_reply (base : Stock z s lf v) (start : Cursor z s 0) (h : Hash) :
   let r:=play h (topLeaf v lf)
-  ∃ t n c ans,Tail z h s t r.1 n c 925∧c ≤ 238192 ∧
+  ∃ t n c ans,Tail z h s t r.1 n c 925∧c ≤ 242592 ∧
    t.pc=z.addr 5240∧Reply z t ans∧r.2=project 120 ans:=by
  obtain ⟨u,n,c,w,lim,pc,st,back⟩:=batch base start h
  obtain ⟨t,step,pos,reply⟩:=last_hash h pc st back
@@ -1125,11 +1125,11 @@ theorem run5240 {z : Site} {s : MachineState} (pc : s.pc=z.addr 5240)
   exact q.1.adjust e.1 e.2
 def upper (y z m d : Word) :=
  let w := (wordResult .sub (z.truncate 32)
-   (((rv64_mulhu (z >>> (1:Nat)) m >>> (5:Nat))*d).truncate 32)).signExtend 64
+   (((rv64_mulhu (z >>> (2:Nat)) m >>> (3:Nat))*d).truncate 32)).signExtend 64
  ((y <<< (8:Nat)) >>> (8:Nat)) ||| (w <<< (56:Nat))
 variable {z : Site} {s t : MachineState} {lf v : Nat} {a : Answer}
 theorem result_eq (ans : Reply z s a) (m : s.getReg (magicReg z)=magic)
-  (d : s.getReg (divReg z)=150) :
+  (d : s.getReg (divReg z)=176) :
   exposed (st5240 z s)=splitNode (project 120 a):=by
  have eq : exposed (st5240 z s) =
    ⟨s.getMem (dstBuf z),upper (s.getMem (dstBuf z+8#64))
@@ -1159,7 +1159,7 @@ theorem saved (mem : Kept z s t) :
 theorem leaf_result (base : Stock z s lf v) (start : Cursor z s 0)
    (rid : rowIndex z s=BitVec.ofNat 64 lf) (h : Hash) :
    let r:=play h (topLeaf v lf)
-   ∃ t n c,Tail z h s t r.1 n c 925∧c ≤ 238217+extra z∧t.pc=postPc z 5304 ∧
+   ∃ t n c,Tail z h s t r.1 n c 925∧c ≤ 242617+extra z∧t.pc=postPc z 5304 ∧
      exposed t=splitNode r.2∧t.getReg .x11=targetAt (targetBase z s) lf:=by
  obtain ⟨u,n,c,ans,w,cap,pc,reply,val⟩:=leaf_reply base start h
  have p:=run5240 pc ((w.keep _ (by cases z <;> decide)).trans base.ptr)
@@ -1355,7 +1355,7 @@ theorem full_leaf (base : Stock z s lf v) (start : Cursor z s 0)
    (rid : rowIndex z s=BitVec.ofNat 64 lf) (target : targetBase z s=imageBase z)
    (counter : fi z s=BitVec.ofNat 64 (lf%4)) (h : Hash) :
    let r:=play h (topLeaf v lf)
-   ∃ t n c,Walk z.image h s t r.1 n c 925∧c ≤ 238224+extra z ∧
+   ∃ t n c,Walk z.image h s t r.1 n c 925∧c ≤ 242624+extra z ∧
      t.pc=nextPC z (lf%4+1)∧t.getReg .x12=BitVec.ofNat 64 (lf%4+1) ∧
      RegsPreserved (finalRegs z) s t∧Written z s t lf r.2:=by
  obtain ⟨u,n,c,run,cap,pc,reply,dest⟩:=leaf_result base start rid h
@@ -1399,7 +1399,7 @@ structure Core (z : Site) (s : MachineState) : Prop where
  pitch : s.getReg z.pitchReg=24
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=150
+ divisor : s.getReg (divReg z)=176
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  const : Constants z s

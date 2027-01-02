@@ -102,7 +102,7 @@ theorem link_blocks (p : Plan Query Answer A) (k : A→ Plan Query Answer B) (h 
    blocks (play h p).1 + blocks (play h (k (play h p).2)).1:=by
  simp [blocks,play_link]
 abbrev Message:=BitVec (8 * 32)
-abbrev Signature:=BitVec (8 * 2745)
+abbrev Signature:=BitVec (8 * 2740)
 structure Record where
  message : Message
  output : Option Signature
@@ -250,7 +250,7 @@ def wotsKey (p : Position) (l : Fin 4) (pair : Pair) :=
  one (4 + l.val*2^8 + leafAt p l*2^12 + hi nodes*2^48 +
   treeAt p l*2^64 + payload nodes*2^128)
 def project (bits : Nat) (a : Answer) : Node :=
- BitVec.ofNat 129 (a.toNat%2^bits + (a.toNat/2^128%2^64%150)*2^bits)
+ BitVec.ofNat 129 (a.toNat%2^bits + (a.toNat/2^128%2^64%176)*2^bits)
 def pkOf (a : Answer) : Key := a.extractLsb' 0 128
 theorem circuit_length (k l t i j s : Nat) (ns : List Node) :
   (circuit k l t i j s ns).1=if k=2 then 1 else 0:=by
@@ -302,7 +302,7 @@ theorem chain_size (mk : Nat→ Node→ Query) (len : ∀ i x,(mk i x).1=0)
   unfold blocks at z
   simp only [chain,play,List.length_cons,z.1,z.2,blocks,List.map_cons,List.sum_cons,len]
   exact ⟨trivial,Nat.add_comm 1 n⟩
-def prime : Nat:=(0x12bffffffffffffb6<<<64)+1
+def prime : Nat:=(0x15fffffffffffff6a<<<64)+1
 def joinRaw : List Answer→ Nat
  | []=>0 | a::xs=>a.toNat + 2^256 * joinRaw xs
 def poly (x : Nat) : Nat→ Nat→ Nat
@@ -1693,9 +1693,9 @@ theorem unitMass_pos' : 0 < unitMass := by
     (Nat.mul_pos
      (Nat.mul_pos (by decide : 0 < 16) (Nat.mul_pos (by decide) (by decide)))
      (Nat.pow_pos (by decide : 0 < 2)))
-    (by decide : 0 < 8112))
+    (by decide : 0 < 9306))
    (Nat.pow_pos (by decide : 0 < 52)))
-  (by decide : 0 < 178)
+  (by decide : 0 < 78)
 theorem totalPass_pos {E : List Position} (h : 0 < retainedW E) : 0 < totalPass E:=by
   rw [totalPass_eq]
   exact Nat.mul_pos h unitMass_pos'
@@ -1826,30 +1826,26 @@ namespace A156.Flow
 open A156.Trace A156.Sampling A156.Paid A156.Window A156.Digest
 open A156.Codec (CodecValue Slot)
 abbrev Layer:=Fin 4
-def nRanks : Layer→ Nat
- | 0=>0xcde729110fa457f8f690da711889
- | 1=>0xa0746084304fbb4d0189825df491
- | 2=>0xcde729110fa457f8f690da711889
- | _=>0xa0746084304fbb4d0189825df491
+def nRanks : Layer→ Nat | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xa0746084304fbb4d0189825df491
 def layerSlot : Layer→ Slot
  | 0 => .layer0 | 1 => .layer1 | 2 => .layer2 | _ => .layer3
 def low144 (z : Answer):=z.toNat % 2^144
 def rank (l : Layer) (z : Answer):=low144 z % nRanks l
 def grant (l : Layer) (z : Answer):=low144 z / nRanks l % Codec.carryRad (layerSlot l)
 def below (l : Layer) (z : Answer) :=
- low144 z < 111848 * Codec.carryRad (layerSlot l) * nRanks l
+ low144 z < 95325 * Codec.carryRad (layerSlot l) * nRanks l
 theorem wots_limits : ∀ l : Layer,0 < nRanks l ∧
-  (2^24/150)=111848∧Codec.carryRad (layerSlot l)=150*2^120/nRanks l ∧
-  111848 * Codec.carryRad (layerSlot l) * nRanks l < 2^144:=by decide +kernel
+  (2^24/176)=95325∧Codec.carryRad (layerSlot l)=176*2^120/nRanks l ∧
+  95325 * Codec.carryRad (layerSlot l) * nRanks l < 2^144:=by decide +kernel
 structure Top where
  roots : Pair
  first : Fin 412→ Node
  last : Fin 412→ Node
 def Top.target (top : Top) (lf : Fin 412) : Fin T :=
  ⟨(top.last lf).toNat / 2^19 % T,Nat.mod_lt _ (by decide)⟩
-def alphabet : Layer→ Nat | 0=>55 | 1=>43 | 2=>55 | _=>43
+def alphabet : Layer→ Nat | 0=>55 | 1=>44 | 2=>55 | _=>43
 def lengthAt : Layer→ Nat | 0=>21 | 1=>22 | 2=>21 | _=>22
-def sumAt : Layer→ Nat | 0=>439 | 1=>398 | 2=>439 | _=>398
+def sumAt : Layer→ Nat | 0=>437 | 1=>391 | 2=>438 | _=>398
 def foldRange (ds : List Nat) (a n t : Nat) : Bool :=
  (List.range n).any fun j=>decide (t ≤ ds.getD (a+j) 0)
 def foldOK (l : Layer) (ds : List Nat) : Bool :=
@@ -1887,7 +1883,7 @@ def unrank (l : Layer) (r : Nat) : List Nat :=
  let q:=select (fun j=>count c a j * count c b (u-j)) u 0 r
  let right:=count c b (u-q.1)
  half c w a q.1 (q.2/right) ++ half c w b (u-q.1) (q.2%right)
-def limit : Layer→ Nat | 0=>629103 | 1=>996729 | 2=>927075 | _=>1447367
+def limit : Layer→ Nat | 0=>775120 | 1=>1011686 | 2=>1114583 | _=>1697973
 instance (l : Layer) (z : Answer) : Decidable (below l z):=by unfold below; infer_instance
 inductive Decision where
  | take | refuse | miss

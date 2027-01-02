@@ -17,7 +17,7 @@ structure Produced (z : Site) (i n : Nat) (h : Hash) (s t : MachineState) (a : L
  run : Walk z.image h s t a q c b
  keep : RegsPreserved (finalRegs z) s t
  mem : Shield z i n s t
-def cost (z : Site):=239564 + extra z + more z
+def cost (z : Site):=242638 + extra z + more z
 variable {z : Site} {s t u : MachineState} {g v i j n m q c b f d k : Nat} {h : Hash} {a l : Log}
 theorem Produced.trans (p : Produced z i n h s t a q c b)
   (r : Produced z (i+n) m h t u l f d k) :
@@ -199,7 +199,7 @@ theorem from_words (a : Feed z s g) (answers : read s (rowBank z) 20=v) (h : Has
  obtain ⟨e,k,m⟩:=into_group (v:=v) a pc keep out dg
  obtain ⟨t,q,c,w,cap,last,rows⟩:=group_next e h
  exact ⟨_,_,_,w.pre run k m,Nat.add_le_add lim cap,last,rows⟩
-theorem limits : fromWords .key=1159839∧fromWords .scan=1159859:=by decide
+theorem limits : fromWords .key=1172135∧fromWords .scan=1172155:=by decide
 end A156.KG.Group
 end
 section
@@ -211,7 +211,7 @@ open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.KG.Chain A156.KG.Leaf
 attribute [local irreducible] keygenImage scanImage
 open A156.KeyPrefix A156.KeyBytes
-theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=80) :
+theorem read_head (s : MachineState) (bs : List (BitVec 8)) (n : bs.length=72) :
    (s.writeBytesAsWords sp bs).getMem sp=bytesToWordLE (bs.take 8):=by
  cases bs with
  | nil=>contradiction
@@ -279,7 +279,7 @@ theorem simple_inputs (magic_word : s.getMem sp=magic)
   (base : destination .key (starts s a b c d e)=imageBase .key) :
   Feed .key (starts s a b c d e) 0:=by
  have highEq : H (starts s a b c d e)=high:=by
-  have raw : (starts s a b c d e).getReg .x16=0x2c00000000000000:=rfl
+  have raw : (starts s a b c d e).getReg .x16=0x6000000000000000:=rfl
   rw [H,raw]
   rfl
  exact ⟨⟨rfl,rfl,rfl,rfl,magic_word,rfl,rfl,rfl,⟨rfl,highEq,rfl⟩,rfl,base⟩,
@@ -317,7 +317,7 @@ def firstRows (h : Hash) (sk : SecretKey):=series (leaves 0 (firstValues h sk)) 
 theorem first_from_coeffs (h : Hash) (sk : SecretKey) (s : MachineState) (m : Nat)
   (first : First h sk s m) :
   let r:=play h (firstRows h sk)
-  ∃ t q c,Produced .key 0 4 h s t r.1 q c 3700∧c ≤ 958272 ∧
+  ∃ t q c,Produced .key 0 4 h s t r.1 q c 3700∧c ≤ 970568 ∧
    Current .key t 1∧ResultRows .key t 0 4 r.2 ∧
    (∀ x,safe .key x→ s.getMem x=(done4 h sk).getMem x):=by
  obtain ⟨e,_,mem⟩:=into_group (v:=firstValues h sk) (initial_feed h sk)
@@ -837,7 +837,7 @@ theorem Trip.then_rows (p : Trip z h s t l n c b)
  ⟨p.run.trans q.run,fun x hx=>(q.keep x hx).trans (p.keep.mono (io_ok z) x hx),
   fun x hx ex=>(q.mem x hx ex).trans (p.mem x hx)⟩
 def due (z : Site):=737 + fromWords z
-theorem limits : due .key=1160576∧due .scan=1160596:=by decide
+theorem limits : due .key=1172872∧due .scan=1172892:=by decide
 end A156.KG.Table
 end
 section
@@ -969,7 +969,7 @@ structure BeforeMatch (h : Hash) (sk : SecretKey) (t : MachineState) (xs : List 
 theorem from_coeffs (h : Hash) (sk : SecretKey) (s : MachineState) (m : Nat)
   (first : First h sk s m) :
   let r:=afterFiveRows h sk
-  ∃ t q c,Produced .key 0 412 h s t r.1 q c 381610∧c ≤ 119337024 ∧
+  ∃ t q c,Produced .key 0 412 h s t r.1 q c 381610∧c ≤ 120603512 ∧
    BeforeMatch h sk t r.2:=by
  obtain ⟨u,n,a,w,cap,cur,rows,mem⟩:=first_from_coeffs h sk s m first
  have e:=((first_seed h sk).saved mem).kept w.mem (by decide)
@@ -1085,7 +1085,7 @@ def Matcher : Prop := ∀ (h : Hash) (sk : SecretKey) (t : MachineState),
  BeforeMatch h sk t rows→
   let r:=picked h rows
   ∃ u n c b,Walk keygenImage h t u r.1 n c b∧KeyExit.Frame u (pairOf r.2) ∧
-   c ≤ 68599937025
+   c ≤ 68597937025
 theorem after_table (a : Matcher) : FromCoeffs:=by
  intro h sk s m first
  obtain ⟨t,n,c,w,cap,ready⟩:=from_coeffs h sk s m first

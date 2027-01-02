@@ -98,7 +98,7 @@ theorem active_row (h : World) (seed : Key) (p : Position) (l : Layer) :
  rfl
 theorem first_small (h : World) (seed : Key) (p : Position) (l : Layer) :
   (neighbor l.val (leafAt p l) (eval h (canon seed l (treeAt p l)))).toNat <
-   150*2^120:=by
+   176*2^120:=by
  rw [first_eq,sibling,eval_bind,eval_bind,eval_pure]
  simp only [fullLeaf,eval_bind,eval_pure]
  exact Fts.project_lt 120 (by decide) _
@@ -163,18 +163,18 @@ section
 namespace A156.Fts
 open A156.Flow A156.Sampling A156.Window
 open A156.Frozen (VT Pick Forest Selected)
-private theorem zero_lt120 : (0 : Node).toNat < 150 * 2 ^ 120:=by
+private theorem zero_lt120 : (0 : Node).toNat < 176 * 2 ^ 120:=by
  decide +kernel
 theorem validOwnerVT_path_bounds {h : World} {p : Position} {tops : List Pair}
     {k idx : Nat} {t : VT} (ht : ValidOwnerVT h p tops k idx t) (o : Nat) :
     let res:=t.path (A156.Frozen.route k o)
     res.1.length=k ∧
     res.2 < A156.Frozen.R 4 ∧
-    (∀ j,(res.1.getD j 0).toNat < 150 * 2 ^ 120):=by
+    (∀ j,(res.1.getD j 0).toNat < 176 * 2 ^ 120):=by
   induction ht with
   | @low i n hn =>
     refine ⟨rfl,hn,fun j => ?_⟩
-    change (([] : List Node).getD j 0).toNat < 150 * 2 ^ 120
+    change (([] : List Node).getD j 0).toNat < 176 * 2 ^ 120
     rw [List.getD_eq_getElem?_getD,List.getElem?_nil,Option.getD_none]
     exact zero_lt120
   | @up k i l r hl hr _ ihl ihr =>
@@ -220,7 +220,7 @@ theorem ownerPick_openPair_bounds {h : World} {p : Position} {tops : List Pair} 
     let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog p) o)
     opening.1.length=uLog p ∧
     opening.2 < A156.Frozen.R 4 ∧
-    (∀ j,(opening.1.getD j 0).toNat < 150 * 2 ^ 120):=by
+    (∀ j,(opening.1.getD j 0).toNat < 176 * 2 ^ 120):=by
   have hu:=uLog_bounds p
   let kTop:=uLog p - 1
   have huEq : uLog p=kTop + 1:=by omega
@@ -270,16 +270,16 @@ theorem validPick_openPair_bounds {h : World} {p : Position} {tops : List Pair} 
     let opening:=A156.Frozen.openPair pick (A156.Frozen.route (A156.Frozen.ownerLog p) o)
     opening.1.length=uLog p ∧
     opening.2 < A156.Frozen.R 4 ∧
-    (∀ j,(opening.1.getD j 0).toNat < 150 * 2 ^ 120) :=
+    (∀ j,(opening.1.getD j 0).toNat < 176 * 2 ^ 120) :=
   ownerPick_openPair_bounds (A156.Frozen.owner_pick ok) o
 theorem owner_opening_bounds {h : World} {d : Draw} {tops : List Pair} {x : Selected}
     (ok : A156.Frozen.ValidPick h (A156.Frozen.ownerCtx (positionWord d.pos) tops)
       (A156.Frozen.ownerShape (A156.Frozen.ownerLog d.pos)) (A156.Frozen.ownerLog d.pos) 0 x.pick) :
     let op:=A156.Frozen.ownerOpening d x
-    op.chains.length=46 ∧
+    op.chains.length=45 ∧
     op.siblings.length=uLog d.pos ∧
     op.nonce < A156.Frozen.R 4 ∧
-    (∀ j,(op.siblings.getD j 0).toNat < 150 * 2 ^ 120):=by
+    (∀ j,(op.siblings.getD j 0).toNat < 176 * 2 ^ 120):=by
   have hb:=validPick_openPair_bounds ok d.owner.val
   dsimp only at hb ⊢
   unfold A156.Frozen.ownerOpening
@@ -291,14 +291,14 @@ namespace A156.Fts
 open A156.Flow A156.Sampling A156.Window A156.Paid A156.Trace
 open A156.Codec (CodecValue)
 open A156.Frozen (Pick Forest Selected Opening Openings Row)
-theorem wire_header_chain (o : Openings) (hlen : o.fts.chains.length=46)
-  {i : Nat} (hi : i < 46) :
+theorem wire_header_chain (o : Openings) (hlen : o.fts.chains.length=45)
+  {i : Nat} (hi : i < 45) :
   Frozen.Wire.chainNode o i=o.fts.chains.getD i 0:=by
  simp only [Frozen.Wire.chainNode,A156.Frozen.joinedChains,List.getD_eq_getElem?_getD,
   List.getElem?_append_left (by omega : i < o.fts.chains.length)]
 theorem wire_read_owner_chain (r : Salt) (d : Draw) (o : Openings)
-  (hlen : o.fts.chains.length=46) {i : Nat} (hi : i < 46)
-  (bound : (o.fts.chains.getD i 0).toNat < 150 * 2 ^ 121) :
+  (hlen : o.fts.chains.length=45) {i : Nat} (hi : i < 45)
+  (bound : (o.fts.chains.getD i 0).toNat < 176 * 2 ^ 121) :
   chainAt (Frozen.Wire.value r d o) i=o.fts.chains.getD i 0:=by
  have he:=wire_header_chain o hlen hi
  rw [← he] at bound ⊢
@@ -327,7 +327,7 @@ theorem wire_honestFtsPack (h : World) (seed : Key) (r : Salt) (d : Draw)
    HonestFtsPack d (A156.Frozen.eval h (A156.Frozen.forest seed d.pos)) pick (Frozen.Wire.value r d o):=by
  have hb:=validPick_openPair_bounds ok d.owner.val
  have hu:=uLog_bounds d.pos
- have hch_len : o.fts.chains.length=46:=by
+ have hch_len : o.fts.chains.length=45:=by
    rw [hfts,A156.Frozen.ownerOpening]
    exact A156.Frozen.fts_count d _
  have hsib_len : o.fts.siblings.length=uLog d.pos:=by
@@ -338,7 +338,7 @@ theorem wire_honestFtsPack (h : World) (seed : Key) (r : Salt) (d : Draw)
    have hc:=wire_read_owner_chain r d o hch_len i.isLt (by
      rw [hfts,A156.Frozen.ownerOpening]
      exact forest_ftsChains_lt h seed d i.val)
-   rw [chainAt,dif_pos (by omega : i.val < 132)] at hc
+   rw [chainAt,dif_pos (by omega : i.val < 131)] at hc
    rw [hc,hfts]
    rfl
  · have hn:=Frozen.Wire.owner_nonce r d o (by
@@ -955,7 +955,7 @@ def price (l : Fin 4) : Nat :=
  | 0=>5391361
  | 1=>336961
  | 2=>10531
- | _=>165
+ | _=>166
 structure Atlas where
  ps : List Position
  nd : ps.Nodup
@@ -1023,12 +1023,12 @@ theorem layer_sum (l : Fin 4) : sum (menu a).items (layer a l)=totalWeight a.ps:
 theorem decompose (w : Leaf) :
   wt (menu a) w * (menu a).price w =
    layer a 0 w * 5391361 + layer a 1 w * 336961 +
-   layer a 2 w * 10531 + layer a 3 w * 165:=by
+   layer a 2 w * 10531 + layer a 3 w * 166:=by
  have e : w.1=0∨w.1=1∨w.1=2∨w.1=3:=by omega
  change _ * price w.1=_
  rcases e with e | e | e | e <;> simp [layer,e,price]
 theorem combined : sum (menu a).items (fun w ↦ wt (menu a) w * (menu a).price w) ≤
-  2826625351680*5739018:=by
+  2826625351680*5739019:=by
  simp only [decompose,Sums.add,← timesR,layer_sum]
  have h:=Space.weight_all a.ps a.nd
  omega
@@ -1252,31 +1252,31 @@ namespace A156.Numbers
 open A156.Leaves A156.Sampling A156.Rounds
 def nx (l : Fin 4) : Nat :=
  match l with
- | 0=>0xcde729110fa457f8f690da711889
- | 1=>0xa0746084304fbb4d0189825df491
- | 2=>0xcde729110fa457f8f690da711889
- | _=>0xa0746084304fbb4d0189825df491
+ | 0=>0xc41857aa4359a5fad3fbaa6fae2d | 1=>0xb95714e13c5425c951829c453708 | 2=>0xc8f599a62f8ba8814e24efb94e1b | _=>0xa0746084304fbb4d0189825df491
 def ns (l : Fin 4) : Nat :=
  match l with
- | 0=>0xcdce7c8b72eda2185feb0b7eede3
- | 1=>0xa012310f0957b19761a0f77f4aa7
- | 2=>0xcdce7c8b72eda2185feb0b7eede3
- | _=>0xa012310f0957b19761a0f77f4aa7
+ | 0=>0xc401414490310b267633f2d86d0f | 1=>0xb90aa18dfae16f40d7e90277abe4 | 2=>0xc8ddbbed8b5e85b79dc51fbef93e | _=>0xa012310f0957b19761a0f77f4aa7
 def bits (l : Fin 4) : Nat :=
  match l with
  | 0=>19
  | 1=>23
  | 2=>28
  | _=>34
-def den (l : Fin 4):=2^bits l * nx l ^ 14
-def num (l : Fin 4):=nx l ^ 14 + 2^bits l * (nx l - ns l)^14
+def denom (l : Fin 4) : Nat :=
+ match l with
+ | 0=>2^19
+ | 1=>2^23
+ | 2=>2^28
+ | _=>1019*2^24
+def den (l : Fin 4):=denom l * nx l ^ 14
+def num (l : Fin 4):=nx l ^ 14 + denom l * (nx l - ns l)^14
 def z : Nat:=2826625351680
 def c : Nat:=6199818
 theorem leaf : ∀ l : Fin 4,0 < den l∧z * num l ≤ price l * den l:=by decide +kernel
-theorem unit_price : unitMass=0x35d2f8fd2913159e64f49883087f8720000000000000000000:=by decide +kernel
+theorem unit_price : unitMass=0x30fccce235511bcdf5e5e6d4606f07a8000000000000000000:=by decide +kernel
 theorem conservative_slots : 2296633098240 * unitMass ≤ 2^256:=by decide +kernel
 theorem conservative_fuel :
-  2^643*bound (2^1024) (2^256) (2^256-2296633098240*unitMass) 26 ≤ 2^1024:=by decide +kernel
+  2^585*bound (2^1024) (2^256) (2^256-2296633098240*unitMass) 26 ≤ 2^1024:=by decide +kernel
 end A156.Numbers
 end
 section
@@ -1953,15 +1953,13 @@ namespace A156.Offer
 open A156.Flow A156.Frequency A156.Sampling A156.Window A156.Trace A156.Numbers
 open scoped Classical
 def M:=(2:Nat)^144
-def H:=111848
+def H:=95325
 def reject (l : Layer):=nx l - ns l
 def deficit (l : Layer):=M - H * ns l
 def floor (l : Layer) : Nat :=
- match l with
- | 0=>629053 | 1=>996729 | 2=>927026 | _=>1447304
+ match l with | 0=>775069 | 1=>1011686 | 2=>1114532 | _=>1697908
 def least (l : Layer) : Nat :=
- match l with
- | 0=>629053 | 1=>979059 | 2=>927025 | _=>1447304
+ match l with | 0=>775000 | 1=>993742 | 2=>1114464 | _=>1697819
 theorem values : ∀ l : Layer,
   0 < nx l∧0 < ns l∧ns l < nx l∧H*nx l ≤ M ∧
   Usable.weight144 l .miss=M-H*nx l ∧
@@ -2023,39 +2021,39 @@ theorem sandwich (a d n : Nat) (h : n < 2^d) :
      rw [pow M,pow a]
      exact ⟨mul_lo lower two,mul_up upper one⟩
 theorem price_check : ∀ l : Layer,
-  2^bits l * approx 1 (deficit l) 21 (floor l) ≤ M ∧
-  2^bits l * approx 1 (deficit l) 21 (least l) ≤ M ∧
-  M < 2^bits l * approx 0 (deficit l) 21 (least l-1):=by
+  denom l * approx 1 (deficit l) 21 (floor l) ≤ M ∧
+  denom l * approx 1 (deficit l) 21 (least l) ≤ M ∧
+  M < denom l * approx 0 (deficit l) 21 (least l-1):=by
  decide +kernel
 theorem price_bound (l : Layer) (n : Nat) (size : n < 2^21)
-  (ok : 2^bits l * approx 1 (deficit l) 21 n ≤ M) :
-  2^bits l * (deficit l)^n ≤ M^n:=by
+  (ok : denom l * approx 1 (deficit l) 21 n ≤ M) :
+  denom l * (deficit l)^n ≤ M^n:=by
  apply Nat.le_of_mul_le_mul_left _ mpos
  calc
-  _=2^bits l * (M*(deficit l)^n):=by ac_rfl
-  _ ≤ 2^bits l * (approx 1 (deficit l) 21 n * M^n) :=
+  _=denom l * (M*(deficit l)^n):=by ac_rfl
+  _ ≤ denom l * (approx 1 (deficit l) 21 n * M^n) :=
    Nat.mul_le_mul_left _ (sandwich _ _ _ size).2
-  _=2^bits l * approx 1 (deficit l) 21 n * M^n:=by ac_rfl
+  _=denom l * approx 1 (deficit l) 21 n * M^n:=by ac_rfl
   _ ≤ M * M^n:=Nat.mul_le_mul_right _ ok
 theorem range_ok : ∀ l : Layer,least l ≤ floor l∧floor l ≤ limit l∧limit l < 2^21:=by
  decide +kernel
-theorem floor_bound (l : Layer) : 2^bits l * (deficit l)^(floor l) ≤ M^(floor l):=by
+theorem floor_bound (l : Layer) : denom l * (deficit l)^(floor l) ≤ M^(floor l):=by
  obtain ⟨_,a,b⟩:=range_ok l
  exact price_bound l _ (by omega) (price_check l).1
 theorem threshold (l : Layer) :
-  2^bits l * (deficit l)^(least l) ≤ M^(least l) ∧
-  M^(least l-1) < 2^bits l * (deficit l)^(least l-1):=by
+  denom l * (deficit l)^(least l) ≤ M^(least l) ∧
+  M^(least l-1) < denom l * (deficit l)^(least l-1):=by
  obtain ⟨c,a,b⟩:=range_ok l
  refine ⟨price_bound l _ (by omega) (price_check l).2.1,?_⟩
  let n:=least l-1
  have h : n < 2^21:=by unfold n; omega
  apply Nat.lt_of_mul_lt_mul_left
  calc
-  M*M^n < 2^bits l * approx 0 (deficit l) 21 n * M^n :=
+  M*M^n < denom l * approx 0 (deficit l) 21 n * M^n :=
    Nat.mul_lt_mul_of_pos_right (price_check l).2.2 (Nat.pow_pos mpos)
-  _=2^bits l * (approx 0 (deficit l) 21 n * M^n):=by ac_rfl
-  _ ≤ 2^bits l * (M*(deficit l)^n):=Nat.mul_le_mul_left _ (sandwich _ _ _ h).1
-  _=M*(2^bits l * (deficit l)^n):=by ac_rfl
+  _=denom l * (approx 0 (deficit l) 21 n * M^n):=by ac_rfl
+  _ ≤ denom l * (M*(deficit l)^n):=Nat.mul_le_mul_left _ (sandwich _ _ _ h).1
+  _=M*(denom l * (deficit l)^n):=by ac_rfl
 end A156.Offer
 end
 end
@@ -2105,19 +2103,19 @@ theorem combine {l : Layer} {m a b fa fb n j : Nat}
       Nat.add_le_add (Nat.mul_le_mul_left _ (both r)) (Nat.mul_le_mul_left _ (weighted r))
     _=_:=by rw [Nat.add_mul]; ac_rfl
 theorem price {l : Layer} {n m f : Nat}
-    (p : 2^bits l * (deficit l)^n ≤ M^n) (v : val l n 14 m f) :
+    (p : denom l * (deficit l)^n ≤ M^n) (v : val l n 14 m f) :
     den l * f ≤ num l * m:=by
   apply Nat.le_of_mul_le_mul_left _ (show 0 < M^n from Nat.pow_pos mpos)
   unfold val at v
   unfold den num
-  change _ ≤ M^n * ((nx l^14 + 2^bits l * reject l^14) * m)
+  change _ ≤ M^n * ((nx l^14 + denom l * reject l^14) * m)
   calc
-    _=2^bits l * (M^n * nx l^14*f):=by ac_rfl
-    _ ≤ 2^bits l * (((deficit l)^n * nx l^14 + M^n * reject l^14) * m) :=
+    _=denom l * (M^n * nx l^14*f):=by ac_rfl
+    _ ≤ denom l * (((deficit l)^n * nx l^14 + M^n * reject l^14) * m) :=
       Nat.mul_le_mul_left _ v
-    _=((2^bits l * (deficit l)^n)*nx l^14 + M^n*(2^bits l*reject l^14))*m:=by
+    _=((denom l * (deficit l)^n)*nx l^14 + M^n*(denom l*reject l^14))*m:=by
       simp only [Nat.add_mul,Nat.mul_add]; ac_rfl
-    _ ≤ (M^n*nx l^14 + M^n*(2^bits l*reject l^14))*m :=
+    _ ≤ (M^n*nx l^14 + M^n*(denom l*reject l^14))*m :=
       Nat.mul_le_mul_right _ (Nat.add_le_add (Nat.mul_le_mul_right _ p) (Nat.le_refl _))
     _=_:=by rw [← Nat.mul_add,Nat.mul_assoc]
 end A156.Offer

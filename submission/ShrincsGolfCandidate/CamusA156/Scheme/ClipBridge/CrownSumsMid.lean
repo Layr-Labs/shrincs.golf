@@ -2,5 +2,1809 @@
 import ShrincsGolfCandidate.CamusA156.Scheme.ClipBridge.CrownSumsLow
 import ShrincsGolfCandidate.CamusText.MathBlocks
 set_option Elab.async false
--- Reversible math block. Expanded source SHA256 2c6626e0ebe910c5cb4b965bcff217fe6dc07fe6425e1dda8a8efd4f689cc001
-camus_math 110657 "kDpSwEH,FMKP,5G=,q_Y8Z&eK;F;BCqza@c9nOUe.^u:nEpSyi^E^?0BFp=(tPz5P!c&rz=T5l*Wa8.I^T!yq]r)4MCoY1(Canz<=Hgk1N0W>+vDrC%Ei5_g4B&6Yb.U_ZdEjFtihOQZhTPBvdKTu<9UGfSy(j(;wrhPCCc%_&xAEt4xXJ7nm1>(X]<[&TUThecLQI)qJ0m86xx6l4N)&:WF5&5@ZjN4<ku1&ZDz#3.6TxeA6z|Ohwy2ZmxqNLs4G|xd9U?nCxx*5Gv9fWbnjCFbN0VJJMl&WMdc%!?xW1:4p;n2+c#]b5w#A.EUW:+exbnSnmP(cVdbwfRdc&xQxQFTY*_[x^x=R;vMvcznr1$HLq!33iXHb$Md_W=t6H.a[>]CJ]ubP#O3p>tE9$^(;5Ng5l[ut+Fgp0^Vh^$)&?ZB]xBG(|Xh_xuuXGSt+q6RHgv=t>W37H^J.qKRQx!c*G*iGK@M!6tQ9D3cVFRuPmF6j)6Dx9?>3dNvVl4!]|2A(]AmI3^^uCr4^byv24tD#8bpTEz#d*)=!_:thheuNG9q5dF+VX$]6*L_+ef]mwYP4UG)lY(&6oGDC42K8DUO!,g<nP0AHLZMW%L]$8_QhW(Or+%Gl0lg1#VJm3_$Od%KJM?Y06e>@W4p]SqcEi4HWIsJx[M*L5x;SWWNOtYzI&2|<Jr;,0_TwViBMQixl%>u&@<Ye@#>hNvGugSbVJ<6Xek2EgBOyVVPPhLIbF,M?+YBa#nFCusFE2dST!iDZ>#M#@WCmo5rAE][k$;4V*6_>pND98p8tw&XCGj36GH=#H4j86L9osQW*c9hh7$B:Nxv?MUh>79^n3XU>B6W,2e.87Nm8.UH2dCJNK8cW8))E;Whg!y!kwGr=v,:wcnNb3[3&zA^+:D,+ms4|lg>M%(IySE!qWhy3<#B>Ll[nVB:k](X#!Q4Ykwc@nf<.+N0p!m(aIb=8rkUf;q(%Big8@mAa5!V4c[KvV8P)mX;G0BEtWA)244_Hj7lU!>9SRUPoKANKRN#SQvSI(@nw0*7AJd9AK@n]|v$XTxuVLjQxYyY8UtW3.4NW!r1R,4uDNt@fx=O|nCvlHES)jE=u6|&lxDk&zM34I6y;kE%vxiuPxm7]zxWy;?lHq]yu(r[zx(3L1vTY4(B1;tw6!$+C;xI.tllu!U7d2Ny,x:x3*Yrdc^@BkJ;llU#K:z;4QhIN#$N,!4B1V(.Z:a_3f)&Ew&>0I4]p!CaInLb24E@=e6S$BHU(WWCw.|Cwq@LSNe5uwI*P067R||rBVKG|F7|hh]BALeb[hZ_c]RF:Xm0Tr1K^CoaHe)vhR7XWJl|Sl5u&;CUax[CxXYUCxEH]ENuy*]+W?fuK.$57sc<dmJ+8ZY[!QQHVTl#OtkyS9dnrmsV#0|GyF:7vNK,Y<k&CoD4E$zaqF^HeX46C@E(tcewc[wBnoAh|7qpL=f+=Z]ssgbrKs?=H3]7T7j<#USlGcg)2ddQuwKu,,<2jS#7,M1li]I5js_H7iQm&iZ$ELFXdH^N:Xh?t#oVKkFuG@=xI]H2a9Xg?VV7>,*ypS5(BTD9[OwL[3i%7B(yATW[7[_eUfeey*.G|:5xCB$P2tyq|sv|]PGnQX].he6xJMT<RZ[KUS>[pRq3O*|qWMUUCOfqZ%h&^h<pNmX8i,q&o*EvXR[v[Wb?]B.DYZ%tHy$*2P%lrs8x<l(_.*r8(HB:TI)L5BN(H.GX[O<o$2[:!u<_1f,k&!hYMpglmTvq*W%rk_M*kaA5oG>P#C6n$N70EV:Q%#;_cj&?HVnicamw]fsHdbl+<S5!Xom5xvzr4qG0rzyC5cJE#%.nBuc%I4,HMeK5?uNL:e?<8:x_0Za;d|8wJwCCUzUSQ*ws6jEb48OIePx):fL%lKQ]QqqxM!#pYKtOvT%Z9x>XKC;a4^(grJ6BipAXOuz)_sy%n%erQ!Q+0ba!skB@S@?^qCF]Guk@JlaOVQsg,[u2U$(%?GOO5G9xTN,plzl=BicOnM!T1QS+qjMmxLk>3=$^zi>uw!Nm$)+ji|UKH_N4KX^ME>?lJnUGFRr*KLKK)(6@S7a9OC(i;qCIhHM(tBUOZ@F6As#o0;%iBwgx@T*:_TqUypKI_%MWo#r5aH;WctGM_&RJH4jW_zHYYGuxA&qStMbpmkmi*2<QsHMr7dw|^8h1@oJU=Ugp^QzI)q6MJ,$JGs|]_[7ZaGc!6^vrGn8@jP#LTMLSRAXQdUhQi>!UlFpq!7[ToMOLggHI!hhwfDE.Wf?S3shuQ@tnH?RMgug,Z%X9Z6ea*>+z0#D,MBW]b0:b(p2T%%1N$YJI)87]tLdA9>+H7R&+e8bt(4m+&_%P7JY89D)CRM_n=rW!hOPPqHP&o%j4s6UKTjQ%[chZOY&L0<p[@wlHnu#UZ24hm,UbfoPLCJ*Hgd$%QQY=9N4c6T&1C9!aw;DG5XduS4=B(a?|%k#pdsvmdN.Yf%ayF#pWy3zZzzM2SslC?_yKY^6CM][lUOd]&=pu|tASzCa,)IFJ0;0K&iV_TKmV9&$]2;^;),I^wtg&kBbHzgq2bfdj5l$O]rG<5892RhQCHgf+3huDY.*c;0j*gR_56Yj3V<>0k!I4?O$O^l=<RUR?_|HHSC[y]t(O(>?LlVVf@bO^G^v.(..O_s=GMcrPo2;lf|(9!5I+?uGwiW9Lr?[7(*rCM(>E?SD&cWF9(e^4$>XN]ahY9?e&hG7O^#^[EsKySc2_.jE[Z9):]t<I5UX8XHm]9^MSH**eH6.4xHKyFGcX(Ov3uVLVbHaJBbw&y*,a8c%T:^%U=8v5?0q|I]PBMGCp%wo(9H:OjtV5we^#%),wNp4Fl;j^Y]J*ZV3F=H.Z(K+lR,+Mh3JnpY7!#NU=pIVUGpWBeU4SHTT4lgAF>!T_rYyxsLyiox97Oj2pITgj=#>n:<Lvdx;n&[&O.C54M+wPT$zBy,C=a|2yBslhwT+A^>6O|g1P8W03FOTt.]e4xtiUz$38opVU;aJhT^h,9_B1TX%>dp4tUDI_;=;mAe*pC,;S;:]@KRD7*NvO^7gjyEE7;x3HiknclKm$Tu]!&C!T;Hd=)u*$t:Fg6exL^amnzM71cOQ,u_Pc%gAQk;xb=O]=6e$;oxmL?55<ox=j[h@)VOTceS$;S!u^Yf#zL:hg2VSY3.q+Fc;:^65K|5>#o,r!8Yn1F9>qsxspRoLa|4fR#Ih:..5,URRNZtcWia;8.=,BL]z*im+0CK]h4LdA4a:WSdXrP:*ipCAqysXbZm!ch>B4>>u|F&C,WU;xn),|Hj7pTqN*;z>xvr)oY@^oS%Gq;b!sOf5ryGThLvd*11%i(;2kCx&dGQss1O:fKRs!an%JEs%;x!Nn*xPvnUZQ#wb2aqKHMzE3l<&:wOP529ivTERps<Ui;FC&;9H#$#d#($FBmh]r&Skp8D,0!XvxEeA#DlWSq]Ht?03G%9V%Mkp0ufJj3f)]_G@eY<#d$M8EiBiXT)tBO1?@?e_hRVm@pEb8NcKj]yDjGJ;VamP[3B.D0tK<>%9UuV%)tYfYQyJAAdVn[+z#!Q>Y=m(%w;HU%EmP6&?R(@99*EbS||rYjKBw?69%x^Is2LN?k?]];gew@+_?QIfYn03?H&nYA0PqoBf#AjU5$bq?XNvfF:oHaC[T#e.%cH92N=OHUPx71?ah2gWPiy<W5D2a@VeO$7%k%5RHt[:?+Sp,rbqKRDBk;8x&nU3]Ti=5#1f&Ihrg:!h<UfkTuKgE7linPUxOV9O)<uiwFat4Kz0s_#lUMDoxT|nI9;771,(mxXVz#n|8Zdq>IzzCcJZ[w1^gMv,vMX%mCMGiXXIuHh&p9eK_o0^nGfu?Y($gilsp&Nopo9m3vMF!;GoPl[Y$SBo@OmthOytjy9IAGm<_wxQm98R^o1u@A_07HwM6D@B_R9+_h|8Ll*Y6NKn)u^X>q*K)cG$m>+VrtrYjxXrpNkS<[8$j)qlrgfI!=mj(%(SXL8&Vh8kJ>*<BUP%Pp&+)?DFNIR?FS.>fEQCA*BHZIYXN=>QT_3@kvggk0MiFpc^M4phIu0*v,(IvJkjZO9CO@8M3J#;lkQi7N1)iDW0J]3Y4p_xr$9rh;Wdhu4TMR,KgnmSw,Jm=M8Pn+Sc6rt(+X93y[bhAQ^Dj!Jlv%z8#0@rp3UBQmYcj&+&vx:hn%l8|0IRchk^Uh8CtlwkFS9bhfiNB<<_Z3ww3?_?$WkT,0*|QO(<nGv.+t5Yu9iU!Q$Zjh<PY=m?X2(O#LsFuHgx4rrf#Qticu:[NH40<ri]mOmw7<ALE:i_pYBHK)+6Ti_,a@7&WQX|?PTStW=SB@RD@M]^UCwb<E%WK[;<N8h!X8T5W)O;ghJnEy&,CIlP97&6LmlL(Fq;cBE^9|^h:$=8(4vXIAd;@y&PCXkVLDDFlad<;v!rYCw1()tb(IC+^.4&<,pJRiDV&@f30&ddb1vLqX8@eTWGq$[u;2RfiOXEc>g*#@BYk6#Q<.,*Ha8zL)Y<<)CuOfhfE7F*6U8:O30J8AUdpJHYUWbtL<Tp|5n|F+MrNmRZvM.$8bc=p_v_)67G2ma?azNfqn:H]#MJOVZ%ns8$wrIO8LU.sM$2b|Led9jDa<6tc|XH#]S(G9ubt|mbRr%:aAN7wE.5frGdg69p!vEcNTKX7>>YN2r3Qx%Ih.Es[&$,q>>xWB(s83rF*O?xkZ:w!PV$Dav@&!B,6@49^H|e>F_1PSY@In^5lF(J*6$?k90T!1%7p75]o_v;(FSe+(GVSV<.5CBH]z7.,#.W0FY5[fgEzztP)tCQbLMFHZdu(PYR7j36#*tyOkrY1O7@icKPCdB47F_:iL=9+LzbK%[PSP7u:G.W=5y:w@8>1xtQCmX_3h(])D:hzTECM5rzsy]7Q8>ik6W?KZyp4w^WKI]3V6Ca2&Q67%iSTSn8fCV4#RW65%:$>gf$LA5xJlUPOKkQRmGXW*kVGqCF_KBYL:Bz[<O=%@#77B2U@lq9IfK,dSA<gU6w53W+VC<]^nED,n>WD)x%5p!cerauI+^[C!drYQIVE]cB>vcBy)mv]N%UE5<TsIE4?_x59IB.n=CZ=_l6YWl;(S2LnZ73GEl&Yl>VPsOH?)rx1U:wCQtQzKoQiU1SHa+R6khuY;^+4=*%w!;eyshah(eBC#3*7sX7u^QIOXu4hM,FIB0EiA.83&Yd!2<cA02|3:FtE9jsCxrh|>$%hAObI&%m0kUnR:QZ1XRSQ)ymSC#up7@)jsPJ6JXZH%Zz:4<r,;?eU@B;q%bCw6>fy,;6zs7v+;=xP4woy|bKV&uVtRVD6+rzr4wx|i&!&QQ2n(CyN%:GCj:s]md]qh>I&jeoQMQQ=eVF4_3J31!s%0)3<46j7r5.^CPw31C]uH>:@,twWx3W&fGwBVd!Xw+.YE<sDEwfUd.xBe&uxKV2qDUeJ*<K6(PZrtvGuQ_]]fk,M3JJ+bjn:^@z?BiD5OXXM)!0DRua<ru$UlXgbgtDZDb^i8>%s+;,y.:ga:<)ot=L0Xh:lH17s)_<7C+?b(,C8c!|0E0_C#M^5!Jq]vwwP1d]*?fDwIbT9zGgXVxB).Th04?BY8o7a8Eim1]E=W4>632RK,E9aRRl?4d^n:oc9y3(+r::3doEPkPFwo;E[C4kX8GLPS_%3]lIoPs8q](pK]TQss_5]|Qxq&9s6NQy|J25+?YApc3R^l0V%<VCD?rGRrN39B|Ot@p7Vg5ecdl8>n9!kb,@*4]c:T3(Q$RYwthC,j!X5EtQJ6L9NTbOfMEMsRb2O[3(hBmr3O?i4P[D($;.QYVXZT%wP^=NK|1JoI*ai_?1&,|HVhWz1uxI)cD^=w#_ucJln=Ri&1s84aagF?g.fCp]dt<y.SvtQ@M!=$SQ%,_oTGlcy@q>yeNv4g:YH%?#d>(C6lVi=Tk7TIg_P6|g)wPR]5u,v?k==DgEE^yzd&KtVI?n*)_+,vW,<x_^%1!Tj?JbaU>p^RLcNOfm2d(,Ep?1o&,qaPt,)Ce0K9+4^8]QW70C$=9W5K!l)K3h?PAn17]%nZ(>;Dg^p@u7nnfojv=&xO0I_2SuxKJ:Ok*?Qy!EQ,;PK!k#4_E.Oq#UQ_!_oKX%rMf4[[8xx;MPv>UFYHis&)Ae7nje!b[hu)zJmtJ@p8gF<6+l.2hOcn$c<Px*+nb<^CLcN?o9t]:_P7z#t<KJg2Y[wR6A)YbiVt_Cl)wVtCJEMZLwX>M,faC([fVS_8zK.*AS*9H)lwwudfwBGBl^!=:SStJN#lfME3:gyq[w3hTy$TZKct.d]3sbTbhjV)$N&@1i,zY,!8,b$[xwN0KuXJC,<P_NH2Ci0pnEZ0=CXK7sCoMC!pZQNv]WoDO5iVnFr.9Rrq_j%AZ)*d#HTeK?IofM_fSK.7%.6L8@nS!C]wG]js*?42O:.O71,;+*IK_3L,%m8c7c%6boj(I7Z:0$.q]dlDx0yY.ZqgR]%sqwQi.A[M%E5B@Awd%#q9nvkJsZacZ]YqAtkh1SLOhr:ZD#!N?qE)4Y@DB_WQ7O3fNQWiH|B%*Qtk_#gRnxS;R[#]LKLmLRjJ@<W]vlUvAIoeV#7(SJSv;nEqzJcEIvRqOCDJ8^.MY:u1N5Cp?n6Ux90g)G|geP*]&4Xg_0x3^t[N2HjNqrpXKT8%w=F@g*IYdb2LDYDUi2!8fu&7lL*rcdq6#Ib,ezP_;+ECV?5Q^(2oGhKpi]h:[D6=UXU5!AM+Q[A5[&gmUgztjW|PC<aHO%N)8GhiGDlmEE9eYQd#VsRKqxiRQ(rt_Ep2mTWoH!mPZN,wLab2w3)wwF*[r!kcu1AW$aEPKkU*[*R4yIJCL*tjB8WtZ<DN@%M_ZnsJ82Ce)dq>(zv3wXkX3#JHYgnM2OBU7cy#&^NaK<wo0|5k|M1m&[cKQq_pV)JJ]f;JGjWRgB9jIFYGoP]N?Zx[f0?K2O$^n46HAJdWV|d:tPOmp),[&1lc)hFL@n(cZy+nnGxxEw0#:@&?w7FP$z>R7wS]Zlb*&8iM=J>s@i%w7^$l<bua5^)S[U<+g:F_Kn>Zh65=w4F)e^fGI>O!xs#qoue[3if8^;%Q6$=N&,;J)Y,@:i:pAr^[jO]w?m8w)12[I]k##(4Du%)$M=EX;|#W23$#%$%wPEGol,%Q+DVDEK$gy(f+q|nE<6vC:^A.2O[5rL%|Wh1bH7:Ow,Obi@4[dXNEIe9ME1[Q%U<%ZQC]=6o_p:bTLn(X8wVRyprLHG*Edyipmhc.6uXI9WvbL]mBL#|JYXzin=@,xwB0_[hn=pF^jwH_6c2v+BmCM&4J$KxT^xU>;Vw<MYwh6YI:67HwmISQ*aqGsk*WbT3[MLn)txvnd.,JW*e=yX$m;=vG2ekgfW1*jmIh:C:>Sa3e+kLE&UPY]*tmU77I2ulIt<;_bBW6c]>m;hc7,Can(+v4WusF?!38NqP;iB7pY,yDA.xdJ]guwGgoU@g2^Jn5Bq@S?mJO?23FhkD=%.*b9&3n496ZXjE58TC!p]a^.)B#=d<qH1:Ozi(H,3iYd;L9S@#o@9EUCP+?2RXmHy<zE^0s?Pq=<T@6(T03J<Y.A3w^=7sA)3j6(7zKpSirBk2.ub1F0_M(Lil+>)e%p(^O^)7f7]Lb8Rq#l^RI?9qflWF=q?ts*Oi2:%QP?JwqY^g((46iWuY@AazHq:?hv*:?rXkkE44NPJ_H><7>X3^rH!&B(PDHlf5j%GcFX9^Ce<NGpBCJaprxZe(1PnX:>oDYyFiApIz|DfVBKt2N[rjs;9)*U@56^FoxPsX55dC44<Ode0rS=b9I|8K^fjmJ#Aey6lQILQH)cV?[7dZ,i=3J*ZEYaA0J0Yqs$&Xc!DMs%kXGC$+6J.#O%S!#W|c7517L00%x(fUv9Rpflv@)@L>an&qJ5+KKTK0?:GSApj;vh#EyK$uEj[4Te[|4LGss<npnj,t67u]<FBOK9_xM(T+]Jnh;Iw*=.m]G805K(7[x_SNW=v9oh[mAIHw8nmeW|4aYut&;7Twg9P$Px7dSTM<JYsO>6I&0:_HvkO0ilqFgS[K580WeJ04Ha,<DCyZ6I,3(#Xwo4Vus_61rfc*7Ym%0;&)#bGoSb6J(,lwl^gOLkb)2v=3=tb&NRvb,HDA?L<Cgx*s3r,zj$BR6Ri%d<|ec7uS!Xwwv8VQ:F_S%RmThL]UzRwGM!9Xw);4SJyWRR!sau_m&Et=5>s_N!9T:hL]$A5]PZM7B!I!HImf(.tM=oQ]X>|Ij+T?5*x!hDjk8>4G0,mDV;onpi+^nl3VyDp,Zw3g,yd&@Y%O)0n9BXj#B#@0+.#ZC;AB=cES0NgO_kVy.b9u*@y06.AI|k,I%IY.4hjQvsZ,Y4)No,qVSTf@!sR.sh,P2[0=tKH$4R$!A+[%Oey[A$r6J_$J*.!YYnCAup[OogVKBWM;quiBpO:9Ob$OILCn_GM9QN$wv]R8s:q^dnd2IrSO:(]2NPCZ:wca]X[$!5W%?#bf!c7TSpkK5^8+j@m&c(Qf#jE6N1bPzK:e,TaG<(u;=+IbLrGRHx_HaI&=Ku)3VcuTa6Yd*k@.5_q&eS=OZ4,pT_CSzIx5H:h%ah@sb]Ml!O=TWO>:^VLAaGB6=bzhkT.@nC4[i5E74S^>y$6N4CSjWWMqq8;wf;,c*Gtt44Ef?hPhHT)Ny1#Y;PUTj^DS[TDrT),vw[lPndq#H7^tG#(y61kmPm:t5MP44YDxnooQ^gtUFaceo6a2A)o#wI^G57E!aR,4Y;V,o6CkAc;c92AkCcUrdH&N1brFwIpJD.[@$zF3L=3;Z%G(9[o(FiTMJ^^&2AwCCR#s@]rZ:@_)8JZ8VLMt$Jch4f=*vx?VRS*RWAhSbHgvd]pbBCMf%dx9(c^^GCscbl275]SUq10X]NM_D#ie)QAu&A#[Sy*9.[bPOJ39j!=_A@lgY$B)V$tz^X6I7S4+.2QbRuk.Zne7ea#Mcf9O#i8rXs]EQAAQXRFqwMpM&N*>#bdT)NssmvH)QF<DX>e22[ZDi:EB00K8:%F0s)4*fXZfehuu,Y^H9h:fo[$$jh_2(7@l+rT5>ng!<!hL_o@[I<&sl9<>rS@f1%@vOg=8R305CWSG=n2cf>fa|40QZcKmcD$i!iq#Xv3md!6elZ6KApQj]mi;uJOrwK7]J:l9m)y@duA?b[]EESH8O^lW]h0W^0|e?p.)[:Bui#%Eo*V&N&Apn;W5GNWH>C2FcAv@wFGem(OHKbn)V8n.Taf,[NBdbx28eFHw&vzTk_JR^Ocb>l5a[Wcj#MXJY&Hzj7U%kY_45+xO]3jz8OrIq24xn*>PoW)BD1Kv627aEAjstYn$inqjKu=O0WLY+,Y$]Pc$l0.QOe.Bx:y0OgDbiio_[(zI(>&@O;2X2BeHI^+dgMSQdZ5HAG!(!lMi|?b,F,bVk=m_DtXb!VbfWL#1X<AK;2#*qDs)xQE?y0i(FB:+Cwc)NW[%R,wE6(!|t.f+<#IDh.>k)>#8%bZch<knujNAC+Zct%yP,CHH(tL%JKu=1RPV=rf|rz@Zy&L&p<bYJomf%I|Oh3PMcQ*.;j6^Z>9IaaBkv$J1>;?IgxFpJYo9NJp&QJpUh>:g=i!]7<W#F1mT>Hfnu#rD8LXB<QsufO[9R[frYDq.$K*UAN4u|N6,e$E#.#Yy(gRpMA+n:y,[jNvjv5qGs|Yz45*2dG>aA4@E)$7Dd[5niXHQ0K;u,nHq&@8,ha7AE4J>EAn5V_2|g?*[s,ni+F>LtaY6eV_;?nS]5p$t%p=bcq2smdNqMg]s7>Zgm*FMg,RZ3BdP#J8MFkz]OE)?iIjO0.!(A,YHF=Qf7c08;C2>QTIte=m2w,wCWJ38G?_8y79Ds*ApvK4frS$iG@Dy)jNuJdo,JjjH;Dc4o$^678$X1Z9Mb7P8fMsj|QI)<*Se3e^P<y&mJt]?d1S6e#$Gx|qm1&h3G.s4;$gS5.LdUb%kAa>Pm8E&!nB&XUCv&A]NTRZQ&?I+>1:Oaz&U,N,(V>;:&@dIsdD3s(l?GturZ(>tL@8>#:oPjsg5wt<1#eLqj)qai6V=G07+2$lx9[bk0^S.gH8sO#vX:[q&QB^*q+T%^JYk3iKkYRf,1LTVQO6h2O]o^E(2D(@T9(?q=QUW$IE](>?uDEAD>7T?o;Ujjf;7l0w9g!3*ff4*pyjT]o|CXq5oLXys[u[]sxw;=8=k|]AtG7v&B9U1]8_YD_f|[:<n%H#CtP$QL^^IE*Oaf2D?#huH&C<lIfi?&)](>72TqjD]C$>S*[#:FtS;>CnH#nv>sjJk9wjQaefRimf(SEq&zee;61#r%xv]%8RW8*JJ>VJHs]0D.[y6ny%6<6xWaL1|_vQ<4O7;xGb04HP:D7]Har^>6XzK+K3TDhX!rrC?2c>lGd<o]mCxTN6Qf4!QqlSlsbY2O?s*J:]&UEL6v^rn.QKAYzR5hJ)LAir>^)1V7!ov_m$Z7Wj#%]^|6LoaHQ)th[vT=I=$$]dQJHJnS:$oei=^mT*,^#sjW+hj;&PRM80jaDBCd]P2=S_%hJaWQ1H%3SxtEA<>!Z>I)[tI!iCxhDpx(+|EE(2cba800vRV+n.&9<z:asJl2gfJ7k>oXZgB18oidM<nYp0xw2b)7rp3HR:f]DTt8WhK5S[uVBMwy4#CQ;+@t><vypT_,g4+o4dRropsirHB>t,%Pm]lIzgboj6ET<llpbSzN.&OHlr_DOY]&M!<ji!ZQ#tv*L]^WIIkxCCMR|i!aQ@S_6FjU1UO=N_S*hgz)qP4_4A_pb%M3S7*4?EkE|oA5vm3LOYq;?l,GcPh[=N5_+(:I=dyuPKLpp2eys8Zk4m:E>idBxRp8x@TmJa(h7&Ymv#yq*=6HxQbD|Csz1U9+uXUn%czU8?$ic;^yMLVvS1s[?lBl8]iglUcyWJ@vJOW(,uYD.(gUKzZh!I;:O!CsCD:p_$U,$75[NUeQJIy.$@ZUa!AoO9+C>@Eu+j|$kUmd;p,9dj##ZeZM,KzY.(EIbUO#kJPucnk9A.1O9P>]MCfn*tgl:(lE9SJse>*FoXrCim&gQdpL+P!=[<TiQb!nsqA(g(r>F2.3enJ$H&6b+AX,kYb&eudFp>.e(UM23on>*eSTtKo=sIE#|2BC8Sinipf<oWq_>D7hMsL#Vlft.cJStTijCJsj2Ba=9O,;d>yCA0ea6<f:$kIF1%?accrU3WeO:e&haO,Fd2u[,r)U4Rng*,Xl*huvAo5X&OARxP1%%:1=.Tv!]J#lpkF=ve2C_ZRLL<lJt.lh=cb4mP^Z,z[C>#ygIpk=IZf6yTTBkdw76]2a)Wa0NOyl(72RKrsokr_:D>vU#hKF#ibY!c1!u2!|2o5<![Jjr9>i&_NF%2MjXkDImYraso:8:c!!,*eftSahGJw[QUjAdTuMi^h3Hsvzc$tf!.Sk80w?<718jwrW_8XDFbc]eyGHa@LUZ$8y?WW@hF*po=Kn85yPq_nwZ0YM_A9uV,H,OK?k5KI90X>&cVL?&>]VEJKpv:*LGU9q(d^U<1KGoUto3wS]GV>^M%?7GN0he=;HNzX]$3;@Wb&TZRl@>(!m|9l[)j:KAgx<Edupe2h@x8e1Nf<qj7Ixm?_AY2.dYoy)yX&Q]hLd8JJs27xKkVGPJN94DTIBF,%)6o;fW7l+quCCfAzDpwgW.?|SIxm6[WN]08$eWWK9JLj9S.@X;kz7HXsO]WwK&AZ=nq4bSqPCL:K99<9:hu|3:(C:VPlRkv|d_Ivyd<M7ov%GWCw:[MZP75oa&8sKfH,Anj9^(xnr^Cqa7nFZ26%vV>77sNKm@vB2,td*!QDN1[1>Z=hMHr<Be%eaZ(G,4(saI&PCw,i76eqr@QdV_qeJmT|EB$OdZsUuPEdBcGi5B!iMI>z[zZQ.]X@E>0x$eVXcnTjdWc$xdtr7tZ4<CY;T3mN]q_MalfEYLh@K3dld26K^dL?NPtw8]x;RHJDh^s5jSN&K!X<TYcc_4w#8kQc1tR8*Yy.|:%s6KFwO[EzzE5^k;u@2)@AouuM%xF;;@+@1TLb)hi(=Y4p;uxzM>N3.uC:$8z#8S0J=AB?<bDPSx0R||Mw+KTQ8:g<]lxmD#>dKKIkh>Rcn[zi2N%q@4dQfhfymQfS_.BUd>1tEta8(3!>F1,SoJA$:(hevT=$yuMZU6JA4R)i]Lt#)[FQ:=J<nW0l4(*yjP0bb.m8tOUSqB==^G7IqEF=FlI$>j,Zt0SLJYRw.]7i5|.tsS3j=7<dwefL.npQ+e+)=dg&(**B^K12efCeUF[jK;WeZa6(l7Oy$r[)Don_,[u]eUm5?n=,K5@?Xl1MU=X>lb;luHt$J|agJSJb]D5MflpbcFwvG_3%=Ksg^4PyBD57wYVw:$FZ=Bg[nf?FhWgg7eL$t_@)g?on3]R9s2(9|gux;Qq<P<tePuJQSh>:Nr)yuf$UjI)j?v3B??oG1>#QV]m6PRO>oc.5@YP3YiphvxR,,N[*U^]Ckl?S3)_&mB#OaRcQs2TlWvJFPhnOyqkeB|?ikI7!XjuF:?T**Y!<Q5uNtz0O#+)W54#]z[I:]EEnE3jVv4=e0q#PA%(HyO9[:9LqHk%I;K;H&HcTak.)5%|%;cIw.CYv1n@k*ukpkW4QcM#Sa8t7$Pl3<=!ms+Ek<p>t8u*l|Qkw^0_,Xls&71f3w_k_[Sk2)C4rX&2I!#?W?Ux,|8f_+r6.W25C)srVtQ;09XQ&vWp[mYK79o8FN[V6FCQ)debDwMz<^b[*r5FpSCe0Z1#M<XeZ=wYc$*4?>fl[2QOA8%,!v=W<NM;2R.3;X%zD8pc%5D@;4uuwf+Y+OKbB0YS:Lx^Qd^7[CrW=s^k6e$jB6GYF3@u02z]ShB^B_wO07lLp6Rlyjr)r9<tgkYvk:Jp78k9+iM;iFL;k!iZW!f%E>[6^0dg77sXbXo6me&NtyNVk?i;enGjcItA+P#EK)nUSE>+Sj8Ud0H@5Ma7ne]%=Y3]]khkaEA?KHYgJ$fGKRpEQ^(9%m$Q(^PE2PbDfREW$7umVG5jMvXxB<hx*;hn%*MU0[[P<GNW(i4NTKCD#o$^XFcI$=G7G+Zt48tbN68s9>w#<e.;?uq&hUP!*Y7twF>XO2lgY?x;>Hfd8dQs&9zSNFmx<qbWkTLhPln_Y&FRZxy,bvy6At><.id630SDigtnPcL.D5?:&2#R2A06?aa7pdCJtCQX>7)+6N8KM?jNxjr39AI$XPP3@X!AYbLiNTu=jbz4&_[3>7jemc$KzY8*PtrniMUWC,c[EEs0xoj][qePiizK!SX:|l<gXLb$SR2WsR*rEtk=,[7A[UTF6T05pic^2ob>t$PONPQ8Su&ZE0k@SYkhfgM8[ncsRbq#d?arK@A[mk9nQUtKRowuQx%6x(7o1*Z_EnDa35cEqjcxH8ci,!pkX8)6wp+fBrH6?46HDN_ZVHlqrZWdPtW?Wgc>YroSgmw2V(|(*ygN>ROM>(Bl+vJ3mq4b4E2>oZCKtUN(dv%XvhSV<HHigtwLmomGz(BK&Phr,g^&!<N39>gGQ<h]x3H)b&l@ATQE[.:?&]43]7+xKYzZQwP@gh%hU4X4$4F,^8@yl2)$hQ_)4RcJM4*tv8mfPq!m7^,)yo8<BqnA$a^1tX6:>)+?HL_xY:|]62;^ZE=tC6ivNkWJIBg^!lq8it#7Yi.;:W9EB=^FHngN(9,?7r&)9|COeiKIi.tG>xRA!.7QXGA1P5ifdV<C,(zAq%Tn^V0xiEe&;a*v&|WpCXo6_L[*rsI[pQCkPZc2;&ynrtH;2Y$k]U1A1FY,kR0#w(iA4<XaDM:iD?WIywsem?C|j>ft71TZ(HFWGGPH=hL6o7+^2SFZ=S$kQ:Hyh@Bqtw_7=5o#CWud!eBmbCEbc>^a.,z^m@nTQcn]=QMMm*FNL3i_:b7sdfuEQ|*tw80i)Cn7He).>*9J_9r*9t(^ZuwJ;2ht<Xu)]Z;G2wUE1M1UBT1pS)XHr.CVXikRyUdMr,k5)8vyR4ieAVsWqJ^@0<3amsUu.v8Imu8W;LIfTkDyy!k|(1*4$_!S$lZ,%MO(>44E]SMbbM!]:zy%,K%F2>dZ<&kXI@RBWP;Hv;(9$(mH<ZB?bMpVdN<[Ds8OnYC^.0(AkfsNo#tU1$d5Y[BaVRY7S!jFR>.IAU7*dYTJ:^;YcyjP_NGjE0q<ykZU]P368vs7@%dr%?Y=@2cKoSp!dxtcz2H7G6T#N)Uqwt]M^]a&l(+5GJeSpy)yr1;ODp,xw(eX9U2,&I%_2LA3V0f3D!>gXG]H%1lMF663nZYK0Y|9:S>7Gv1P+*Kj8OXI$v2*I|5uhG+?V9CJe[y%Oh5+^It&ckG997qNU^SeuqZ2Lf6%ud3|RqkQyEj^*@)6n>9!#A+<P3??^9!pg=]RN=<gKJgAJ8Wl6Tg9sMuC6xPj>3RaKBE!U?#70+oIGrTi%ODro)o;n;pjGiUY$)tdm[:+A891HSyP9=WrTMe3oq7h.hIv8ctGl@;u@Zl%S*;@VVh<]f1Tuo*E[gZXH!Lhg%]mr0!9X21nus3P,[DYqBE#qx*Y<gN(I6:|ZOuTHktGmO%0KcN&aEk_tGzj&>:$L%N1XoPpTruV;r^d]S7@8CK1oDi589Ux,!8t!n?ZEU:@NNuA=juj_^rk0H%y9aWJuc6JKsNjhO#0KI+WoLn0)B.Pd;S@<7TpoHkAOVyE,ni32nAC)c+>PLKSugh#u|c#td&3s>JX>@Pdh?k@:+.b(d.<#[.xsk%4^*I]rgSmo<PMNEz@6JqCU2dLf]zwWZ=X&UzZc;JcuEUYLEt2ZC|[xi+wEX3t#L<ZDwC<kiR$l;n7cAsdq<a.Int)[Xxoj9KG6:#lnC)3tz|t)*JCICk(rS?1F%h:dHyBlT!ri8dPh4Gl<5G$@ZUa#2s6Y*F]];!>OBz[omTLdbtz69B?ZfqnXRY9y#aH_UptDw$tvzrdH$lgYeDfL,SQLV<:0X=9e*Wm3[Hx@mVFsEp]?r].>PjF&:sKTD2@P8YD.14PB!x*MOIcC|O]T4s;7GU#Xj89qW8tg#Ng7At6wJZ#hTV<nEC8@v&+IKFp?,kZ$=T?[Oc^GLw&_K;x>$&a9j=q0:7ye2ub9(fKgVnDE4Y2#NNSi66$:T?Bm|S8nSvOgc<z^smkeC*2<KDaN@V$,cM0R8FJ0Fm1JKIyF&+qRr]V%[.9k:ufFYTmK|mG4oIP6Q@7up@&pIOf;pF]wm:JSX@9SOXY@V>UcVf&]AN>!%1LxS]NQXEV(7]v<D>F2XW?N#|zwnw<G+P5t%5|0pFAqldCY<6B)u_c_kt=t;4#Mkp%0jw7moxK83FFHUxJ8b*6+t,E)MoU>qcr8DaR,r?X2YZf!bV]qPV*jhPZ8KqCXh;p8oScw5)L)kyQui9D5LHU*nRis48%Vjs<OM%]*[d8Gf:v*29JSo@B|Uz%^l0;j]Jh;v!?oAd4hvn:|pXBTE*fb1X(#_ct@[ro;U+1]w3k!XR!@ZiL29T[B0Gv$N&8Ig6T9[f<A)oyy#4lU?Iq3x^Ah0#bZOji;3?=.xaHB5V_K(%Vz3I7EpCa3_fiGwr^NYhI!7xKkVGPtRMt;)[IddVFQ_@)xZ_30!3McHk1>&|rfY4eSlQ>wig%!EpKSvks,POm+ijE+*bFVD>D]J(NGtgoQGp7K;a81CP[QTXAwuclFg&ep%pIkgIa<ptd&b2X)@oC>rG%9*!OLL:!0)G+l6r5g4K&98j>OI[MLW6=n#]9yVTqG#1lx0jie_d[]p]3J,i4>5Clj:Q^n]f4&K.*skg)ztQvL1pD:@>3wV7W!Q<HEZLH&b>NkCiiKFw.K8uy9%;*bHZVF)wBtZ^y|Rz7j2^94swH8tM:hr>fG^lTiNrZbJexi1Nmgkf8tlj^vouNvvse2a_e)aLg.m1j+.%6O8ca098|z@<EVqXp4^6ivQ)4wGwSb%uJelkF(DvxDm.gJgF[>Pwn0m2;O)KR6]?:?G!iGH43Zx]B[TBH2acFbSk8^::^P?HB]cJ*P?r+!CMd6P(g6QQE2ZX&fR3QFtO+dmVVn5^n?QCwDJgbdr:]xH^j?zHn5qA5m[$=G7^kI,geVdV^Qj5|eQppFjpmTeR,+XZ;%Pu7ix.R4mkN|Rpr#^.jsKav!VE|=*(nC@wzoS_;S+?OI)82|4QP3IFE7%!2jzE*2,G@MBbMa<8|mfd+Eubgk(#E5p&;;:+kNyE<*2IBJ>Eb1*RUa2I=G4zA]H|gvb!n%cAc<h=ijEa@MwI0m?Q@98bDvZJHlsXjIe1W^x@7n:?>3l.TFX,1TRDU70B[WHGsWgN%NqYf+KNTwsk+^5J_]o?A5ln+MI+z;>n;XNfv#O$7$ckLOFW;ZpiBU^2I,ksf7JJrFt1k<G:>>^&$oyP<K<F<;s+OK:@s)I@0vtLB[+&FzLlP:?sZ5(tE>W4>].>[5zCTE_J?.g<S;)T_zna=(fr+f=cMG^FS%BRo:_*_VI,.4Cpc8s8X>3l4&m%xE[><BjTJ85;E5QYXrc0EynlVfS$>OeX=gzVI@ofiNJrfN=ySH]WEzBSUfy5I&daLExyZp9_O97]eP%WTg+Z<Pkq|0ki??)APIQU&|f8S*cq4_vP^v)e4UVo,+WCmJ_!:0Q?AxKWjQ2WWo041G4vA+M6Xzui.zsxT8njauTrys?u#&ju(mvHR;M%W6WQI903F<>]ttYYi*1rzK9CrxkNt]EiEZ)zvcO.q)>AiRPbEe=13jR+E4MDfK]*MvAm*NA5j:FSNDxmiH1x+!+ej%!e:203:fs%<cv9p$N@yJBS6Z@JMW)T4hqtJSlV2(Xe+p[Kaj*1|@haQ8m82ZNpwuKF]W2]+]rwEWg7T9G9=NOai+51nv;G%,(lm5ZsXq8E!_0*XBKGumm#_(ak:V>trD,sR?<hxpsX!$2U5yVX@C&_28b;gBerTKo?B%pbkfWXHy&O6c=:M5gf0nI9(G^IQC1;6qrH+^pv8;%HqaLtXh@]>DY<sTDx_pxt)o#qM[fmB)Jq&Z,3((QlGOTdFv=05lRInNDqJ4bHS<eFiYYo0lPv>2$D6&05.1wxs7u8G1!d|K1W89iH9F3.=DfTR!#GhW][lT%?k.JbhaJ(IYdBZS,vN<u9aK+yPJ05ffE!)OU32MoTl1UKr1KX1=V1u8I6Lt:wxHyu(04&ifIOIZ^^)gq&d+S__F&GTjWa3u%YGQqv01+=p#S:=RJ(><:%,mhhF;*.4W;>Wij7,W^N.lp_@Tf|UMhv#IkO0:e(QE2QH]JcB<a2X8S(a2&].)eml=q+vM^ZD)WNt!6$u:0WivoLjmlaW8UEl_C]MJuBGpFDb@i@5X*Y;Sh96q2XYQWNG*bC!V^M9_<L2oRWCG[X*Gar>NB$#Yq;|glh88]dTwOE?dVxqSxXx>!O5Bppku]SV42#$M<X:9*^BuF_th?r_j:O#)V^0bnEvU7h5)rC]9)hK;KZ%tV1n9?M0A>Y|o>2o(%kE$JfaYDVhZ|O4Tf6c!t4ek_O%ChLu1Hjt,T_#oN5W6iw4jan&uMci%@gOJ+wGH>Be2V_mkR^Hs!jaF:00n9|jK@g;dA#p>vsbZN5Gr<BQ+HR>3[4kMt1U#4atAIJ^Ek(;K2dJO+?E?,8b$@n+m(KV>y8EJX|[.x6@3vZiC]mw;)LJ%Ac<FZ_N8U=hfEl]koCwDAO7CQJa0?9$]#P_+X_d@kR_ZR9hY%K>YvS?@I$HSReev;&R;m9hgAqm2Kzk10T4JQ16r[CF!:LWLL#67$TmCi&@7,v<3j&|GI;[ddYaf+<k5yYE.pi,fI=aNL;fo5Zb6kmr]B,r&])j,oi(F%5W;W0.b|55tVMAe<!VtrfRVP%0uXf8ob]_YPW=rh%*9c,rPXOT%+oqHKt%mUL#4+v.Pas+L^97PvY?4jFGfUUQNJz4)^,PwtwmWPEPeu1w)[V4CWT[9oTgv*tr3&<b^H8%GeN)FrtK1g*%3Yn88ZyL^[SFuFvlL1HoFg]o^IK^v^J<,O:Po]i|79F$8O:v5=z_^>YiRlu0@%=8g,vnY?%4Vw3?gDB)OJh6V>x@5yGcuUuu68c(lGXAnEN.IX8).;Gqs*HZ6rDi(tP$$1XM>gw!hl<oUaBvPw38uK36x:_9,G&%gBr8T?4E;!2q#J!#?r+>&[bA*@oj4rw6>xmw^f2l.Q5ao%7H(EF4;e()nr9u*zs*Id.RwSMBhq7&TckOT]u;HHhR^lBnKcPrqI=&a86mn2_Vbhpe][33qP.aI9WWMOU:!JD$l!9T[@*LxBG&u*4BmARyd:?9zH9Qn6&H2Wm^aTiQ4;I>kMNduHbPI%Vqs8Cp*%t=rjl@qAU7?Waj*L$|(d#q$SsUUR&#WPH#J.jS8,$JiDMgKscq2F2|>$9g;@[|8lHE@sRi$x#>?!J<T92]xCP:(^ND0)&F!,:V+WN|gxZd1@WmGDslDAYfS;!7cIq)J)hvRj:vT.Ns%Z+ba@5PA^V:)OBo=!!@NV^$i)nTl?t3|^[;11.]ZYK8]V[N21e)LiIKr]zVBbp5z>5fFq1hWjO+]x=wfHImny:+rS.8Ow!==f86d+Tx7|9Ejm4wKtQvwO:gto>vEZF,ewx&=hA15a!a,uRDV8rE5xKWk>V1j^x7Ei8jNt+1bU5)Yqn%6.LCzq,t|SlG+y[rC!+e2UgaqBE7HCYF01<q3FdNU$u7M@ErA1nTfE++n%slqUDL.AwBkcKxUBu#(u3$J294:IkZBFla|qrV>X3R+v5L(i.VCNR$bt3cvh=I^$7xD12IY]3]L1Frw$WfKuXRyWytQ9J5||Y86|$Ie.[]DG;WY3?>&q:JAWo3IyP?^K7)6=8@N3[w]pphv(]mUA9DrtevC8!>a;cn,A0QO]PcnJb4%MQA(m)hCu|B)e;u3[n4llOM(]=oi.Zo]69:yu2xBhqN&HvY&De;tDYuDc=(6^V4h)N@8%)5DGtt!jW,E*BLmw1kXL(FcG+kZa?#ED(#5O^v!1pu5s4j=e=AESK_jWu:*kz:%>6V4?q0ei_p(^@p&m$EyCQ8SGTkW3i(#cLQ67rm4@>](:#oAZZ3gV49$QwW8v80];Kp@Qe!_dk!sx82fZHCcMA,(MmP4fJ5e0TNg?I]C49VJ]%4!=BX[f)>RqB89?bh80sOhzuE]qB]KgDJlKJm*(!h3m07D%=$Bt;:=!Ve_)5Sqz)tKx=DlG2P+4a2+gA@^B?9Xa);U#bnr(0Y;*5.F3U95A[<<Y7AtPpl:?.A#<#VLbe2!tIc&Za9CB%H5ZLd*;<lqISoIXp.Un]0lLDc5i:6ioLfHQkZOU=.9bwZPxwE!p^l>>#xP,xYe$$p[ttjNQ.=26DbWYW#1?+$UB6rji%!7zI<8,3=pzL+[pXX;1j=d=3!y@3i()4o+YH#4kB8tex^9=gTYb235xZh@D^OGgZAI=u@7_.#aPwJ#f9gDI#L[DG##|Nq_86*yk]QiKGJ?kX+44$<[+SG3luxr6l8L|_Yt66Bw$Y7J#;2;ed?DZcYZ!#I?]9hVYGz]W5j^[7cX+6l3pA4yBD];$1##[Bg5|+:Xg<LGA;s1G36avb>;^t140xrQ)J9srqJ3YN8g2r%iNfhyGAcW3si>a2ChT4nl6oN]evIZh@]Jh3Cfj]m8f]UbOV7w$p5gl=e+hHV2r^|DuKoV^1zZr[jGl.s21%FKm&Rt2iS*&mY8GiF)u#%B5kq]NK%@FD4TGL7@R8:f&c>dN#&^c7eU?HhLC2?uftQsxVVcwA6)kbgwt_7<ns47%<V>(TP==G#J20@v(]jH44xvjJ%%m:h;>2mJ]<N_LGVPyS)5ACiDV^z3mw>Jpu(1kO1#;,UFk8U9kZ@EKjWz#tw]h:%t?@8.:CbzQ9y2%!mZIwLZSzn]93D*T&0^ezvBrQR_JVmU+WN#>uWJAN,xeyH,GLayavs#;TvH)b7PzE<m2P5!e2jgs+;oCFuiu&5MulGHs2;7Io3@vbvRDZ|U$)Fq,p|XSN8ZZ]]?[$X7+uG0c_O&n8Oy^+M11I]^|xfZc(+KnnmX0oUtdiW[S7woWP9=T^1RhJ;F.=e6CXkKXV(96.PB=0c)76V^)yYH#5M47l6gaS?Yd|B08.@6X.K?Z(3jBr,q^(VJ,L<_=2>):K+C[8S[m].+7UJ#Jn_fH@rjP1.qLau*&Vz9.9vpXwfuX&*U!:4<dk+hb1mtskQqKm9,hO5,3pbhQ4TQx#<O]f=5+*SXQ&?kE7g:QI,tr*VamPK$wvO!9ateR_=1WwrF0mbmuVF3$myQ28gI(m;5MhWjxbL2Lk_Q@>6&,zDxDTG^Teu)DJalr*=I4ls0VMc@6ey[FoZNV)oHUg&yo_ZJy!D)rr:!Ih*aMo76!b+jK=P841RF4Q72O9n8$PIbTkz#g7g2S,]b#U!|X@y_:)@IJnS9mCYjy!r%XXB4e.nG1xJO<U+i:n7m93s(?LsL9(kH_kfWE6+;n?WB8cXgZdhr>J4nmYn.Y^1$L].47lxYd@rN*_[fD@Y%eh&X3(oNK?z<CL$G|#X:uAvfSVK,82F9?k&E@I[sz<VgW]NC#,1YohX|T*QNN5TmWrV=PKc_yAXgE7:_Ks9g]r+st>VTdy>2fCm<#5()aNXD3u^(zQv%u_+J)fu>6ZhyKC2J7=jnc!!k5b=Y=KF_0<IYt1hi|)^S<r,1PI:,8B$v_k+KSr.v%cxw@Zv@jjo,kXFJz3]mdt.g&tNOdDs.F*Ph5Jm1@iZME6m>?mMv,fG$7cd7rO>F%8:)nuew:>nLUYM=iIY|n4I.XGeZ>>Sf|a4b*J4vII!y7L_X3Ueyl#Ag&3VFe$@C6A98A^g<Q]ap]J:b0362sHl<o??]YVVdt,PQTy8jh,*Oz==SU,P5qhP=x<Xd&G6lSoF+3M[]Ki^WknRDo9OJ^!3b8p2t$^%1#Z%M+rH]9|uo<r8CGYJ!h]jHH*:*hwKm&8@lJ_T>_>YRQ]vZJO3u@KegsdBI%rb4GGD7|1J@kN=j9>cb9E1X7O86Y[N6u?SDzYo^E|8Dlq7S].6_JD&E2w4aai!&bi$[6<e|lZ86<m3=&FOz2M?v))C*^XW=^zg$[a|D|%(nE(Iaol6[r@z3o4iKSVFt6BsXi$.)O(E$iM|mkV%]vAWK:gJmo@U[vJc4miLby@9Pj;l[;I_&4Ipm#@Y=fdKCz2rWvEU4c5J_jRgn:>B.<hm>:D_7$&Jfzp*zV&LCS]D?+0[S_&=!oS(,5QqaVX&Uvywjh&Spz.zx,rqT<vAqP8iiCbTBs[Gg?q4$eY4oinRU(TFSVRh_n%6]^_Zm;!@Ik<!Tdp=TAPXFa2UT(A>_d,#o@(PDeU#963G]ky@NxKHJEIHSIHqq>|eF#PNuO6Hy5CCv8sD)@uhl)d1EM6=1Kg#?!XQ|?81nDp1y#(tTWL2rw+KEBPgS$=emw_;nH=6k>Y66:m,;(ABSHrLa=m[CAhRTXV.mVxP0N7U7z9K2Ocv|@MTsM^L@>B&*>B%gZLg_e19K2O7:$DO(EwVPXsY^+h|Hlk*;:meqPb$#B)klf2,?b%!K(aSS)sfkY27>))o_x[CZrC+q28?wrLs8Be%SzV$|HXXLELNgL@r$pG>dCX$ZAiL<d4I|]cg(,i4RYJb(?%5@)I8|m0SvDFP!7h?j[>=@k8,z2jQj|V^djl=D#aE?#sWtH<^YHAs9X=*]oe#dkK>OZ<PJILAK]lj3rsL%uhzw>@<j?mEhh#d3+UqWX3OohTd9w%8J4&c8$>468hy3#[8jzT,7x)_>YSM9$+3rScUfM;M.lcCnFjX9&ZCX|$Krsbk$>HP*+<aF[$13&xa;WaUMnH[co;J!_l:gIZXir_|Ty#BsF@]w]D$vhJIcc=820i_AYUwTt#uc>djviSnF>oP&7REi@$@1Izr*R<CxOOQd^G=[a0NB$E^EgX9,9[cTszXkikhHG49MSzOAHupXbt6ZQ56=r>84VB$G92.ZG7E=SR7;US^.89?c|hZGG$4Y@f2Dj5l1VJ[@Mdxf[vW:=0DrfI;y(g:7#MH,_5Hn.*E[x=$kRL#sIL&^b++@eQh@JMe3S]gmmWt]siA<IKnF7p@>P$7*p[yemjuj8X7]g)01W)jn:sz<?Q]]HcSyIwY&HfM[jho[>;v0a9K|G81Sj|jG9?@j#e6[MT=IA!vmKMowhR8*>E9[1*?=.<)+Xwx4Fy)ci;6VT.3:9Klu4^p,#4kEKDT#U8#8_P[Xy187asLJK|C#c?sPhztbpF_rGq08i^OPFtX+WEl$W6xtj5+1]%>PuXmIEEiz7^[IvuguIc?^9XoE5),[1JK_dk]7<4L3Mdl3^M)b.S[V=TLrqTCHS#$1Sw6*bc=dNk0b:#Ss]+8nfFK3IqcGB.v_0N(c,r;=_&YQctdPu?j!cNou:]:*dLBGjeH2nY]AV5>d#dHSV*w4f:E=n$v$x7JW(C]7C(m$te<v?g5[>j!U>OBmxJT83z[YgkcorZX<6[7KY>Ef*^%%>XkO;t+jX+QHMmc3?cL^u*g>SiTdl?_Iamf@zK+%mjz68b_7V__^xSj#N*1_C_!k.Tg>1$Xjr]&Z43HXg^lAU<W;h=apA!t%?D<^jWY,pC_g;qxw:lU!dJ[o<l:H+,18.A@%q7IRT@I9)?B;>p6i^giEq6I)5v:7P3yOZMBJ%p5O8B@Y&+?R5NP](zV]&<|OCdG5bxZFl^?9A_+pChxbr<U;)Do=C7JPL7*ubDZ:!&fTb=ajIq8I@:ET1eYR2=n?pD*N6Q&KAt%lPF)oFDIJ7g>0k>yC:andTooFivN0ZW#y1y=n9c&KrdE12z+UA%.J)p.j>lAVWXFhtqE7$XYM_2O]GcDq!1mq%.[U5gUHX|S!5wQ9ox+wJ5n;s);Xq*vqTuAapJ=EDrs84b<aEG[Cm6S+pJ1Fl4b|B)r&v.mqbgZGhG=p>SZiUN46^Z1Qa>:FmKs0HZj[V36^@uWjg:gy,%ECCl(:tBvkM=[HRiL!U,pgBor4]:fVv#12HC*NlJu5dLnN3z+LU.mm@o$)@Xvt.WKg8n7m:jA!Sk?;1>wWU3n3UBU@0H&T6ik>1_TJEWksbJx9.1X+CowWWrC,B4g5S*.2#NF,1t+[:nAFn6;WRZP>lZsMp$MCj@h>JK0h*<8:F+TNiHyhQYWx|LkM_FBwZ)aVe[FR&,hG22eu0xw1XE6:a;KO^8O7xAX<%X9mSWFhm6EfclDgF?d<cu)hkLCxd:,QRGrP:dpi:)IrL]d2Sj;WanwddxkIFE!KJt51b$PJ7XdIZw2=JD=oP@HVvu8TGJbd%16x!@lvi=7zYO|bJcG$=^pFg*WGKZOAl4GChhcQyq>A70T:=[nbYL7[c]>:$?k;Ht<Q@af|_5MJ10DPwZ%OQ+0?auo3WTvQc,&YR.s#YQVCXA(4$nLxGnG@+0p>?u3_NJb=E9,y&Hyj_%h=UQmt5R1uxulFCXDDb[&*FY1FUw_y+?(CpsxMiFE#1Rv@9.VR<&Hmo+xyOYY[38U@(G6dnI5nAb&kFKD=WPg:>Fsf6)bP$8q68[a*onN,U@DpMkHc@,MH,O:kU#L#%*]pUZzZqvwFQScBhhEC+ixc:MjA&HM_e%Bx)*MM?_H8iIk<Dw17=Ima09biJ(qQeraO;opW2NekrUp]$Y*Ox3F1f8=BrCRx8QbF%LGihmRXf$6l3n5455*_XB1ZcT97(.UJDKC0Th>[85*qul,05Dhq%CFtG5Te3,=a?O%d!A%g.*9g1*e]j^u0VE8HMBtu7yWGTvAE@f?4O>X.8bqSh#aul_5l>+Tt;?VnhvPbbmlXwc|:Wic5OpCPf3K41cA^^Q|A8vfNL,w#8b:RUc@ApMvw?ingx0l^6q_P>!L_Pu!GO:jE[(ubjotJa5@P(U|Iyxy]bS:g$ORPSrKT|J$[q@b.GBbPf@Zf;F,z1ufkOtdU@OYc)ffO2+HQH2)N*xp?$UlG:vXd_3gH;F3;bf2,_,)vg]Sj;vhQmlLP#)Q,vO92+N.+,JnLD@)s*qPm+n:x4F2QL1kE#X0<]RCfMcx(#lY#,RAlcX8AVv<5:e(JL.!Bcrn2d$a@tO^BqyaHOrP4Kk@wFeOCP:(PkSQb<hk*xCxRrV49L6BaJ5<b>4Bc=;,_DqL=ZJbAT%*1rsEHe67$mmkwk)c!7d?7jY(f>fmm6o#5@i1_cP&(]8qDg3h*^AFNEF4S_@z:@e*TmN&G7*<S..D_3lSSq:WF7M*C(h|B_L>_]zbM3[3wXr9J1>oV9MqN640BLs0|x9Y(tPQ3,FFV6BbM8vXQ_Ec^>+PKAqrqT9vl65s:q]pcw2Lp,k#6u|LxM+t+KWmCnw|&:,Tg.BrJEW@)HS0xRxYW(mJGesONE8h69Sn^AiiRAGT04:m(*8ouIt&.YU9eNkB$?Rbx_W$@opCD!eC8GaVkNamB:u)Hh:^g%(]tiTfx1|vf)$j:Te6gb88Kw+*66Lkc]w?imA=llX1D:6iIa7:TT2uFdY;4E.fcU2&Nk!GE[?i0.Dlfr<_)X?,(J)W#;@?hs#](Cpr6TDXqQ]*$!(&BVk=s*1)TH&MDnu[^[GX*#p5R@I;<V01YeTs9sv5uNTJ0q|p$],pA$.kX|gJ>L=VT*q.vG4K$keAl@?vfJ,k71uWv@zMvp*yA8D,%o%KYqS+>=LP4jx,KhhL$u@gLpU*PZ!z(r.Mrm_)X;7c)>44xeK3<?re#QN1uq6]<O@7H<e?NC7<#dZg.(d*wg4vDKj7dF]m_d[7fnswf?CsXr=o*wN0tOrHqrFY>xak1^6po9s:[gGD10s;oDwm2iNc|KCdV29$tU>Kj8zH!Odzg>%rksR]N;C9?:iG)Y]?u^gs<e6APIAMRU,Q2LYwrB4yQp*ULh2GE9Ot3@o^LrVJ1m:.,3s,4<RmxvkZN>;KrLErUwZLS=nZQ$f_DrMaP)%zICHa|b8Tx_ro]d<O$iJ_<OH4xP=uTRl,Va<ZoF13y.]]u$[a.eH!bsng2_]!aZS53A&e(yepwBz_sUNUso9;>*aDB<AcUtRT$uBtb4|J2=(CIypMp3&6<$?VcdB,asUDH^B7(vw4$uBk3;H@o.s3kZazgq4q>jo:h]LJmYQtjj^L!G0H$GL$%85G48rVuBBYMcRS%rA[WOddDUKRWnm^:<o4O_*OS;7?k?reG$!%;A3H|d875QO=[?6]RKa[,B0vW[biso??Upq:<uaoqxH$l0>;_2dopS]6IpNp;d1xvPJID,w&wAC.IULV3wO:0i*3>eO#,Cw*G=KSmpdBnhKiO$@LRui!_:2e:[R>sPH>$HI)lB1Ncv)js.q0*_[A(?<AKM7OlO(vdPEP[:h.tPSox2:8v_MGB?2f[_C@ri_NPa(U=Y2#]#O3%xB@!b!2c9cl@mWK?wVgj3Dxv3EIu+9@FOgXsK]6<y2ch[tCcqEPnZ1,RYq7RmnT4ya#m[$&0K0_g,7gA)igr@,uI9WsmeIh)j;AR]fq?_PSJ1KjAMb%OBvymP!D=YTBMOr#GaI$y?iAVtgf@son[5VAl%JB5IbU8=dW9N5[_#>.<vgnI0I,1D^bLwlxLVrAF4]9Qx=3!y8:eWM&s1!e7c+3.=bp+fMPz].6U_[2OQVbX$g|E<rSRA5MAvtHAtuRnovTo?DC#_Oqc04AB?e)lZfLP;a3R=5sA9XxbN>X*nT8ACvCOjS8vFmvlm>S*#@cJ=S5(aZhNY]3kOn@e;XrkklhgQT_@9x>SAGYDi)9d$fzFeImUUM]2!9bcv$Z[+^MUh|qsPR>x>bZ(^?)x*KRt9Qsw.y%;OEcT4Z]*<>[@(bgK>w0w*yeXN!@*0(pgV_.Ucwxo=^@)ct95guD3U@.KwQ0s[;jjBk;DQOrPeb=Z?3#Kzl02nahp+q&RtN4>^2c_]_PEu2&H:SVovpsz1(D@srEmA|<0vFGn.Dii6:wlpDEJ5+i*Rox.]0h=bV8_GM]:i#SGEG7*XwTX6sU2KDb&8?_WOTx(@.6>3|8XOayUl*YDfDvuLvnclF=%[V+Z:#]prEYRMRuB)[4c3DY;UE0_O3<7XuO%+i1u>I7Qk5J5&*e=a6_3JF(x(..fn@8MS>XGa$w1bN2_T=tS&*?j4a@G%vY#WM|<v:ilb?q(kJ8Q<VMgz[WRfE8vcCObyJDHG&?y@K@.yCNrO?_R8>h+ErnkcURULVI?NHyuk$9$W6XCCry<T]H(CJz5>s0f%2CE]gUAIs0cI#uJqd6@0q.=1A(Lf=>J8+;TrfI6gz_:3lW^F%OT+y!W@Hf5h.[(9F>:Zcjw02gwHUD>RJ>g|(d!|)z1P+d>4>[[i,&oF(?j(mN0ZRg:lMLXv#869_yqVQwm!ttTMJ*.S5sVkBb*raV!4*OKOQHxXL,5[MFr49VbWdrMsEOft?$Qg;a_oxeOEnFGBG,gU1@+|MFP8H>nxurom:_*nUU*29_ik>?=]dSwfXmv5AJFzsv:Gjdvkd_?racK6z6(qkpxv.sNS>yS#diL*Kg@]cdr$K$KFMR7AlaGWBb;$o[Q0(NGl!SV_*b5_ke|sf2l7&@hW(I3mb*&2I6Y=n.<3mvg*0+aya>VrKw$47n5DJh=b<SLGRodVktOO7SBw]_(+ApuXf8N#>:2!5,@$ywNo*Q|2Qn5;k*#jcCktV8gmZ<RC!##PUi3WiHJV2vysc!C^bX=9V;pvpW6KIbyFuS0UGQIUlh11hP,]@U6_%<n#eC=7pU@9a5x&&6hd?kt.Yf3TxvWjAJdBHwsV=:HmjS^.h@sla#Dg85FN+tO5)G.gxI&j^*4(#GU2)^HIk_Xy&@c0Gl^f_)(B(0PmrhhTrq]!z<3_4=(WOA|7Q9m(mKvm)*#wCY7@gH_$pb8!Oy,xVoFr^JaT*d$rM9wkmwcF:5iVx%0QdeQ<6,ab[l%mfq193]z8!QT8WQgvoxy&Ak58kzIPUTylN%wbqs$fe.ONYLbD==vke$,Q]mAdBB0v(j1Al(2TP=nkRbhY8f8!S(qKtWL6d>zwup7rAQ;,eKON:Kc,MgAIDlNV8uobiq?N[E]eT%$;=bh+no#l]l)?%d:9868;rrF)c+!CLE1_ndI:^0&(+cLAS$!<*2a1X_UR]*!|%,#ArKTJ(9kaWk:53xCG7Gg.]ygd6dt!i^U&_ol?Qkx;YchvyfY)MP=7UIjp?KAMd9ih.4ek=PcnRgG3:^LkX0WUNr8Yn2^BcZPdkI!!oViu@=f))bOd3qWxcjMPx;gu9WcP)r!u1qOh.kXKt^ws0Z3Q4Zl&JQTF0!^X?7]3:H9#=;HBE?q+n,JF>@gDyUiG#$:ZGHAzj+*;y4ln<e]EpmD>e[OW_TcLTaB^fB^1uL[SRtKFfJ^revxvv@,UX|uwc?NSZ2B3v@v0rC9f;P1;T%EpiBWBnf+I=N@DEIDjCxjXAuV<|IgrlnOUQ^MUMohqb9PxCa(1+@0ZmmTtC+s1Fa3^)MqPML8C#y?Dp0#NI06l]AfX)3Pr[5D.2]Q<ynKyGnT6@BImWl.q83IL+qDUx@+!rP:M?%zlsky+jr<#YaV0p.NMcMFlq*EE13<vl5)$aj3_W|=D]7,(Q&cSU>KT$NH_rWVyH?a+nHc2m:FQUdqY*6o2%2WKBXOEC4>0F6A]y?;R=n)jokh]>?vKpI4Kl_zf3+P5PuwAoP8|WS[5z_l@%[_W$TMK*mJTHUaEAxwH=e[b|GvP0k&_*HjiS(FywGypmWB:1,_V2$?nHX$J+j.P$gDRo<?FQ5i&TaDmv7,Sa5Bbpe96T+F7?$4GW|[OjJ:Z.:E4OJlvZ0vn&*XE.7KWmul%MS4$)=wL[lvF[c260r[.foY8>FdRaGZE*]gQ^qXmN0Te(@]:=%X2?6Lnp0?aY&Mj|6usj^*C#t<^]<g@Yb(f!%:BIKprUZ[XboDCMZt:|GS*6N&kDJZiDj.egpM_vAu5cJw0Bw]aDGLG*E);+|]J<?Wv4A[um=W|5CSLzQLCj78BnRiXaziWaaPsQa|98tUs[k+C9<Ls]OcTXYCD_]LaD:Vhv4tIFg#AgKnf2@X)V09uUd852t$.pD5&=t)3>Fdc1ZkC+rJ6=#zWdvk[v957>,8uT2;5^0@Oud2Ot3[b=%+[(B^S@j8>Tn|_HjtP57_s080*Sht?Kn;VQ&diOPOlcX&ZmI|lBSx(7MTdO#cYqHb1n)hj0#ipnfXF$Fuq++X]T@<WED7H[C1ETm?3nYH;z.ixfwzgA#Q<arCCt](H!kfy1;i>k7lH8o=vblI&r?kt92rK|8=[S2OIirVrt9^p]7y(0%99?#&?n[srT3+7Qr+[PqlW(Ql.7Kc;Io67Hj><^1Bg8AoE[+X@h)(*8eCRl?j]8UYxBDpV_%+zwDzs!M5|G<_rY5J1BX2PK3iVN7tdn(krE@7H;oBGRcA5v%:?+EImx[_HnKh=.5|j^rd%wKQV[tE31$J4XgB)JQ4Iv+ga]NIkG&Z0qjfzLsd6u|oM:w,Avx!Vw!,=&<ePRba6?NnQ<]=W!M7oKWPvYcG]lk*g+c]R+,N3(Mza7%KrL7kG2SN>KDXy;kxS=9$J75:?h5_$2>5<B0lF&ao$Xxo8Nyq5:czUr]%sRdO+LuaDb0+1(2O<*ttMF8vS,E5e]cAaOF?.eF(^5|*4C3wdcR4zD7|_,.@VIy9=!1f]1Z[KFrj#yBheyl>0]OF!RHjx#Ao6JSVt^H=rrZ2,W,dyCz=fK@Zqw=lyCp2Wm.8.R(Fx$[Y4Xb.f%z=P=2>[3&ycD4;|fIU(g%dq]xfcdb8pi]U27WQZ$GA]lIk@6ad0;EJ4PzLod>Xc<@A4eAu?%oPOk[S_|FRdssr9+r0OktTRPF4_w+vJ8DbU6ew>Su8Jd=1NwiFP)*b9SN]!Cu0E2Z?Ml=AGy.38g1=,i#&4QqP;Oem,ZLVgy(lqT5ggeNjXbF+Wfb[UoL8P96kx^[(%xoJWIT;uMh$!,0X]V9a^Ej?rmfg6:4YG[Du_f^Nlc)[$)rry@|j$S][EUDW%3cs:,e]4A8y=|u[8G:s*3b!>R1l9JbANLNvGVC!+OUpNcHw.oJ2QI==T*)6QEp|U!^Uz@aBss8OH3&G__uMb&I)T?bs?79#PokikKT#hi|f)8QL*,I+Qw^aK7[_$QNe@F#S?sCM&^hAlsJZe=otHNrK,MM7zmGv]t:7N_t]mF]<MBcX9JndoSM>xj)22%[ZDDpLpVu9C%2#E+*f1@^ZqW[ianGo4xN=WA0E6DC,#MK1VV34>%%DdOE*D22a#[hPNgDT$L>nVd<S@Uh(g^:c]$J8qC$C0akS56%Q<Xs%)FAj>#%aH|59rIm+j:C?j+N(HU@f8MEC+&Kgl9g<7lghk(Y!WFfuF[OALnj?9.wWj5SQVJ4;GLEe]L?w?Qy>Ws8SChdvf6f)Cqv]NUk3>gn19d:cfKEJ<IXthQ0nfQ8HwvF1+!7tGV8;0h|mOR>AG<VV+L|n:+sgaioAvT|Uxat?*<eOitkk@*,O7EE@r]iYbsQ!gc])gV>N2yLdce_Zz^8f(#<+99TIzjU_GQR$^p_zqG&iHaf6(rr0nYA]br;z$G<>;&hiJmac>oN=|]f!NDZ]k)s6!R>vXm;lNukJ=+hqLlIln8iI;,Ex])8KT@qPQvu#1ZKEMNC2o(*<0p>89kPf|xZy:U=!@R,djbn6J$n>P>C(;>&mk8_;*tC(:wSqSE6[NCgxz,!ya%=n5PQl8sN+B.BoRq+jbY3[o$dkrq|V_P*S<M=IzAU.ah%k;ZS.:=L5%NVEOo6KQ^,.Y?4>m(f1HsPG43pJUzJ2UIuIlh|7x!ldT_qLd::pB^stTTo]sbhGRSK6Q8BVHDb3?SdA>(k^$EwYRbxSjH4SAozam=gsV#5Eb:C.W1qq7ST7%&>8,z:kC#RM.fek8]UE9GZY2N^RngJu|]L+I1;YhLoo4CqNofHhrpx#sIPJaDh2U:4S)vJGrOMiFLb7lx^Z=17.d>pc@qWxFE1.Rb664H@20!)fVX9;+c#vZhb4OX_Ah^AYNpr,xL16I[SlMjh(ibEL47qzh[gLSw+tiW6iN>(,C1LC+BNGtjYXEbnNBV.E.DE8CcEAiMa^GghZnD_6?a;J;||UPd$Yy4_.%3=.EtN0#1d8hfeC5UtKA!HG%9Sc__7BAGru[0U_!ON%(C_(9)#4EN3(*P]vKA^pq<?[6_rVhY&9Tx;b([,aSfpOIq%;px@Ck.w#F0(>BKVM&!T5ck2[0_S,U<cdsZj>ksVq$^gse_)zAEUe_<1^vTo667#+R0:Zl]xIA^Q5b^AT)bWgf:Z4,v*6#PX0S>N+.g@5%P9l8$[sC;2O=0>2([^i)Dby_OjWKuLO:*sy|jJ2nA8|p+8ft:1Sd:K)4s1S:&Q0C_=)dfFw;4D=bNBGrD_]*=T^?l;d8zEW23)iC^8I)H.:6X]L]8K5uA^8@.l8q72S!,4nB|kK$+xU6@Jd&>PgmL67.h1N;v;dhJacf&b120DP<;%R#Vy|%+pNAAlGr_>0]rSi)tz;!qoP*et;1v]c@n?qME35LAw.TiLJXZ^MCvga4I.Mtx<7eOjGEm?b0VcV;0<_PhFyT28^nVfJ$G6s;8(Z8yHIAl8DMD:&K3<ryk@N3YTVRJg$e&4zsTO1)+TRW4v+Rf@rT_i9Mbq@6mD0m,NQuRZ1+Z3Pwn1Hcbf%ov*&p)y<z<kl_B.YqxUl!+Gy0Ztt+)53c;6^P]rAlWHf:wsL5|Ne1Nx<6GVUY(CkS2wcX<4a$>DU(>XFAqDlFmzy&+_c(.bScU,6w|.M[[FqFF=](!H=%m4tDu1[?RP^n,<wM[LU0]c[0+9g(Ca:2bpD,7YKe1Wo#TFs<yB6g[$KYsH;VhOcD??>]vplY1kXxMSrnmDz)hVqtuNtxlo@n(PpO,D3F)968HwW%l6nDivdT(<nH5uVmb8h^!d&wXV!QJ^k>n5OF)&aMH<;)4+uH4GPJTVf=@InX[QMrD2DaQ>H7AWz.ovZpemNn21<a[]r(mLl,lz]3<M6)tSua=$QKR.sts8@N#0J+ga8RSbm;[9T]JsS(FBt>#XgO5fKLds[kXvIx$PUPNQk_3]Ev|TvGch9|^Kdp9|Z^@ZOfZH2yFr%R=<hX>Z<m^BNxc<RkIs))zh7mmWCh=5(GWEEk22eM1+W[ol;jJ:Olu;zj&D%J$h=(d;rB+RMb$uj_|,RuDVYU;AaYm&R]t0U#)eIdn_1M:OO&$z(pccB#PW8Hzs(lC!IAd_TH:,|O]60(eysU=us<^cLl=th0==4!SVU2>sx8BuG>G?]m!&L?qD#bVp,uC&EYuC+eWhh.y7B#GHLh!0?KB[2op6m+k_TaXY.HmCKY,gjOu)s:5s(iQ^d=X>KpQ=!iPKEf,JSAy<$|m(!Tx+Cq:BMh#3w[cy&w)nNMNtrhoOQchH4e?Im$Ql7OfB8Bua_@W=_TxF$8$&,D.3)m]KIPDNCEyD#5ld:ve+9jnw3j:jPWI0)FrZ9.a>mF|i!V!wTw6Q^?j;;J5:KQ]Sxvcl+)$5i*!$c@m,s!^70hjAD?_u_!78tRC_QNS6>5,a@,K)jAXI=^8tC+X&tZTP:Cj,ipd*ONP[@!TNhCU]#7CQQ>AyTWXn?DyY$|J>6ofR?Si_tH|VFw8m3rijvw:CPK=qmcN3)|Dv^9!0o75,eeq=Qii6B8RaQ_W5^?n(b17h=a|*vG,:F2LcaX&$Ae5*VG<fG_kR,kzC2*4cdv3o2Z:<2(;;b[4Q1jA%kAswl:aKd^oBB_5KhLx^:IiJd8*ka7B#=zjBu:OD2)e|A9^:(hSnaXrUHE4JQ2=?77n48p6xFDV&W0q>L=g(lI+g^CDlYv68HRlh1Slzse<D*GFbHBXPMvwo9U?xHtbrH<W=fp=j9kZeV.:Yl3$D#XV]V%&3RXpMuwN+9x_U:=$$s9G#.&|T,kVx)&l+n.lldl[XZ&Sx6=cgnCAikw:VB2o|_twz*E&q!Ow<1>%CgGV%[&2)o3Me;n>j)W5)rXUZnqLWyutpo_9xWGc7xP:+mo2jiNnaIym3ixb8L_zt2#TE0!keIWgZzj=Qr4MU7uG>+?WQZmn<|=?Umsu*Lu_EL*eG:BjC$v@aB+%u]&ZPReqRdU^cyg&Ms!MpeUC8:;M5&s@ly@C)o*pB*HC=(O9n#CcbM^.g@^Ik7LI34@j(i@$:FvTtpD_J!>8J.lv9j8qp[|N_C<bOvlF=FDFa%2L>l=5+FB&==keP2TlpZxrhpV.upjgm@r8<voT?J6|Tz:b6Cv&t_T4k[]l%^<f$@hgdUmbsaKD(Ug<:eHm!:lO<frGUrT*u7Bi$*vwE[(1i<[C$To,9uJ?G#Bp>Hts;3Gd59$WEXgp^Ja4s2qynkP%xS[s$vS9S]%R2M5+X<P!eHjeEr*P+Z,s?nOh#sjA,4I7#0ZlagIzs8F6|<Y4eTSmZ>A:ZN.BVib1kg7m$E4%%Jc:P)hPX^3*elNO7>MwM>A[a:BH=vdR7K<XXs<F.D|s8@b)agrxc&|)y)u=9;Dnm,e$M&U1orXo[Ax3sUmQ$,YLuV?9<M6sw%%P$<cg@+l07732:$;$tcc[IevjfjJM%D5APMv2u;j5H_>;wznqVgw1Wh86hKuL^]|C:<a=UbQfMqX[9S>G8gu!8q7H@o$C6_g!6#NiDFAH2+Uzo?fhSaNRM]kj]fWnEvT$5:d3Ex52<fWRb^XcHw#h0bLxiKU?@g,jwyJ;lL_%wHob_Web;uWb<@qZCT;^N.L_K=2BwgTIx>00%kY*!Hv6AG[Vfp7ua_UA]&!xeXM*f[JnN%?S!9<%oYWyGS*=Gnd0iLjxHowpXeSPqQ4yv7c:v4OAlz?^U;e@.UvL95u5qUZjKX%bDMZBXZhe9RcnVicl[EyHb)j$a8zD0=4JSE9o|LJ7,VGEP[JS+=zmACB5F[r+ZOUJ$#9Q1DQ9G#dOMemN7wBGC5x3B=|Dh+af%j6RuEV;m8PXeUTRT1UHojnb8=*SOi;2)LC,x]f=AAEWr&@,2i3.5X3wk0;JYkGWr.mMpFc.=6mMTf@aSNk<Wlb^K0;<,uS[JjpX]_qu$Df:?bfH0Jzg3plhQxyG4(w>d;EJ%=AOfj_Ri6gBh0b2rj?$JoQ+P5+fHZDRKp8>V9mC%P:%BqHCnn*KI,;+Ly=0$GssJam<WJ@^[peGpF$ehd)%NlmNBWagDoMO@VnIQev$N:Qb?#hBI8U@NG?QZ!|2Nw9:tx647)Gu)hZ0Nop:;l48#SiOKt#S@OOyARHLp6A^ZtLpFn<R5#y|JfvnH+G&xn0!(3qEF87Zm?DX(Vw@sOsl&W5<?3vj^dSKwPS!eZUNmf8bva8ZBPy?wlLBjd0qL![IRHNjtrY*+tJ$w|Mp|8Dmt0V5,6:91j;Ev$sq#bEgGl|zBc,zP:Qm^5h<%.+gB%uoYWkKu=Vtx<4>LY>$>KU0]F&pp_;+L5,)w(Pw+xAG3Cg+aU!i359q;8!hYzKuOku^>La2BRZCT6R%<eGJ7aC|OEbpG>9*ZtACkC:u$^C@)$#D*[;?K^Tar*WQBLS7T8koi@SO0l<|TLE2pSnj(%=TyT&I#em?em8#|pn$uBBIqi;>ox=nHNDwep[X9(1mJ<8XcGLhIRhSeLB?HUrQ;u7adH3o](oxdoj:IBpPv^vsShDqURqn41(_#e!l?MgjLutT85_P>sYmjMT6;:E[4#8.L!1=O8+!o*U($^eBc2Q:sLr3x!AZpDiF&9I)#pmA)qqviGd2Fnh03vL=!04O6WnBwizREveX[OgcdEDippCy8S)G7(u!n@k[nC49IvzxPE=@oQ1>nu[sf[[E0K7nx;W=eU>$!TZ>:SYZ[a>EE]&!^9u39juYw409rZ+8nFU586c_@F9Lmz<q^^pl),A6=j&F^SSe9$^v4P;K]WFp4I!:6oKgByDKk=2zGxOB[>^Ekw88esMFCYsXFbqGA1#upmEWq%S^v|ow7xWGr<xP;96Zd2qq)iGE#6!FQfaqo9^kn]F&dRqzxS7lCJ98@@24C5h4BLX=E$j4J15at|9U)K]:<MIxkNv34.IoYBTudJdEHB@D^i0C0I0dog+8WvVKq2Gi:lkmynnB:V3Dy;EFc]ocE:^)K(G8xC>3yHo=*_]j7cfF3f<)UaZl6&WLw2QZV2H<grCF[j&Un_WKYaVPDG)5T0<(2VUAu_8Kk1+0WT#xO5>0[Cz[hT:yRWZ_gUH>p8G;[!:v0@&U$pk+!Bhy:uw)UlZB2p<gk<YdDAzWS?&(pQ!hf;q(tIIzgB^fuC^o_y(a+JLJ,9j.l[ne.n*H.*6cQrHy]0Vvt.k%):s)opTk1CSGr|J*|MGBXq_53L7Ab<kT)uf8ZBYBbh_]tyP$96[o48N>[,=q$+8GLor3.esO1*)#KptQ4*$J>)4Z[vLpa>pM:7ic$dUGVrijL+OT0^?&?G4Oly33w4:<_&]qXl5mY?3u0qBaBYvI]BLmMo9swP$_#e@!wm@H2zdnt0?T%2GuqdFnN#c[_Iow2pZB^YkBiLof<w@;%l37,KE#ZCVO#AN#Nk2DS8b$UGI!wR.RN+x64dShULaSLvSy$rb0nIM!H)4kdeohnL^0tqC|wYESlQHLSFbyew*pIM4FUPc#TUP<$.y6QXzLc1v?dYe1iZ,Q%Y0ctT=.hxtE0aLOc#_GJ)g5sD03uGy?#EX4y|2LkmTllw+Em88Pakc8pl)b+1lSj7e,m%Zgi&wFKMi5d,Iz]LFAFE>Zt[HI&S)VxH7J!qet=uek[a_;Z^L(|0XzTufExZ*!#8MwxZu=hklL:U3!zLed)4)t4a|Ua(31A,I1P8I:?s0UyhHZo*FKsG5=aa<Of09#SW+aVbQopCY7De?%mZ4MAxa[*kjq:^?Q]4.YL^+p$u<uO,b>6yUJ?6Uzl|KWDu!ElK_NBgoAOb<X1o0a8EVCp!ZZ18Eu56v_(bqj,cGE_AO6);ERUNeqRXU@mjPj|cnw_(Idf>iM5W(KGpWnCZc6h*<+QDaf&AVie@x3tqx8u5q4pG#kv4d6$(?mAJJw(nu*$16Kpd8>bpe>^gmYZdzi8eNhI2I[ZcG*|wl#[,)WnUW?8l5*CC(jPgzQVqMHu3%5E3g5^)h(wkgTo|ZV4I|mwG>q|ULPaV?BsMJYF]#y_ZUO)DS9dtdMN5|=CfEEq9V|^o;8=i9$k.Wu3[pm8?LOk+tCe@[3f]dyq9^:dOBu2NEqqq0n9lBGeV(%u8fB0iz=]TI2[K[(M[nxog8Y[PxU$Y+c97<P%j?S[]ZvhB2<((D3;pI9bxUwZ=VAL#AV,gMv6cq!6i+dmttC^]&LNIoMSP2wbL5y)li2^VJsUKnCYwBC+(df8(,qYrYR=e.uNFc2W0%7u|*P$6osGS,v7+r8yU_)VkwM=t[*Q,L%Xy9CE7N:k1RcJd2>dvD1_OSC9*S!r@;V$.PFDp,O&o)WYk]@yD<bR+0#9Se]k8j>PUa$IOck31|RUR%dxn+?$WbaIc<1IIea7zpcjSex,,g)e.E!I;0W(C#ldUaJl*D|&|^*|F&Qt:;AHJB&kTs[>((sQu[qpv0^<_7V?!R9ll3xg3|e>#H*g@ZhvquYm:twjLrc@W]Oo=LRNrOaj)E]OCEL)tn5gf)vae69qr=^Qllv7V]=6wD2eG=Yh7?AIF4*8aSkwj|<&J>6K1ds;dmTjiKjOf;k4K6RS@Y:#sv]l6se!>;s*(q:NkTpRWcu*TTk7mi7d?t_nAkQHICW+nx8y!CzrTf=WY+_NhN3hk@U$wokFhQhuVI|VJ9^IMf%V((tTmIi,SDxU3<&F&ZG]0Fnbh0!:=iO>5um[R)IWg3c|tul()lHX0aX<h1waG3CLD3GnqqlckyIi1m(3L#0Z0Z,$NN5UV(JT.X+o<>V]o<1OM]%52fk232Et2hbp<($1bvIX<3nM0.>YPDy1Jz6^!4Te.lBq9:X]Jke)*;cu!u?lw&pl%)^Ak]&pLnVEP?i.(8x&R[XLQcF;x8GvU]b=3ketV+hAbHyJ>Ee=EBkqljv*Ji+i?RQ=hi:Aq7D85t[IgiGpp*!&f|M%RE)+m]F2DRWnE*=@o07@u+MEA@lTgcWWa2EMM2j8Yq+]xw(YC]9OWTt!m,IZ.v9c,.pv@n>wtX4%8RM58ETVag?Oi(5FR9:7TpBK$G17d%PJ+OEac=u9cz]d9*qUqPE,qW]aRxe(Jbhc#U2&4Ffqg|a6J[uv?bF&Ge]h4d_a(ujNd2%1LW).f(a5zyLcwic8r3nwk=b4vMpk>S5@NyMTd(LjP:w_tLmF^aEdphQMCMc=js$jM<2GmSw*n6Uni5bu6yVgSWERbM]+>8ADg2|IvUxkUEg4wi^rS[Ei!LYHJ;KX+@!K(mj;AGEVvM]w3S&a[B2<,j2Ta9J^vnMSa=1!D_]qmmuP+EzWABn.mt<dhitJ[X,tc[aR)(94NazDtib;Fa3:W(tkHiJa^ZpAeJRoy&B<U]ubTp94R@R6Rkz,>^32<FwEFzs?CF5S)t1_RBwFgzBcEVw,P:[OwA+)E:jm_<^COTF*Wl+W2g+SJ[.;fnI9rB[L]:l[xwShm5XtX.xn|Dn[HB4,Kd_!HkiJ8Lgv+_mpEs4H<1|)+Cy&;geU2..d%%<8hr|R1mu]FVRc(3$g2vc1jgY@wK%v5X]&Kr96U5bceN@Yf:Pe&*,.,JjDwt+MgFw(]]d.)E+9I(;KnE(A)1u4S%,DFYzxw|)VFxj:^UfBB34a_k*c)FHm(kv;(Jr@WGct:PjBlC4O4vlKXk70HFZ![Y&E|i^&+>7&ZOH^]TpN),Hf!yRguU&M(=mQVv!^sSYS^iO9?F:a,,vwm)S)K<<72fqiqQ*h4Ql1Vt;.MOfK2g*TstJIL4x6Gr,YNiWHJ]bN&t*DKxAQp<Bei%d%*Cv.!I7:H_M2^xar(;TOFl>(S_Lnms^1)fIl?gvYHL&t)HK.o=cy)b4]^Ac.tqOM4vz,@]]po)^Oo*<N__.6?7qVUX?o009%c6L91;S19NE2T*!3F,JcnsHmJkmuU?8inmE]1shIMsp!y6*bcX8pvDK>$?Pvd:7:r(XNN_=BC&I+A0ksL$*X:Lq4!sfcT?d7Vy$0af^j?K2?V=19IpFUjocFZ8R,K+WN[GO@dmLN|VMum6zEyKq>rs=*TmPo4=xaPz0C:k(ud9dhZ(#S&>@s*GvG<sVTG8kUo@V<,9=NGq)6U7.q9Tp+QYYa2ht:ByG,xm|_M8FjMMl2z$];B](R?XVJo>R6#49UIYLUNv|5],%4o#8p7AEp^vEdJ:Lv4LjDGxc3&qKrzlcO&(:8;NP@QbW+,Wb=V+QqQ6db7_VH9fk?dH@L,t($oYaiS.,0sH_Br11]]8Wm(i:e$h6EoWy[PpdJWhj(XvKt7!^+h)!7lF##c[c+ZC|wg|r9awvR$o4W:w*3P1Q)Eg6Ml>GWISdH]+Y=W.|jH+WUi8|s@$u8J&I0puOI!@rWk5Zg$j&08)2al)hegAVAYlNX7[1O4ntLBN?9)A|:k|6L]ovTF*TDrPteKT9yf,?[JmA9:X9Po)&88KKD_=Hf==If1W*i&@+XTHwk@Y^w#uCw:e4%^)!@t$KHv(o4DWuNO1i[ToJcu,t.7lQRu9)<kDBkaV(e%D)z^PJ_I?i)v(<V|)daSf.SHqDpkRhN=Hh.v]i?]c2u4M2eCDIsvrfGif,_rm,wrZAABH6LnZs(o4L!|ZFg?g_1oJ?cdF?*RU8hIf&|ZAy*2ue%S9&Vsfv0>ltFq>uR@?e:%t1SKW9<75MBsEJ=zUJ>VoU6vu&El=)Bb]S6>O4;H(4?7n04k&FEgovb]iB0mdlr?B%:neqBV7cpQ9|QHZBIoJLscnd!&A<W0T],N,,5zB,I*ziSbh#3Anu*W>+W$mbigRpH)E(U]vR_?9%ftPNFSFyE9Phyg=_Q^IJ3Rf+?a8=h#fkXEqzSsO<|i4PxX;Un1oQ@mMutm>!KJv>q,x]9)wWw.LZWmxs(q,@Tak>DwkqgVcpJ:;P&JYj!VXaziY.Y]c4&d4lr,Te@ne1NR!>VPfKrHt(e6)+]7)[zEaw749L#;zHc)vBl%GL02SN_Jq%dtE7L_:#<j9YL:=)k^9Ec4LECbN$1+)YLWBxOYu<E=:Za&<9$GK|3i3+QGNHM&g:z_S8?He>,0th##4Cw=Bv,.]qHAC6XkXqF?$9TlTn_kRl!>,vs#yUb+M#GvNh1C,KMMgSwI23k#mxmSV=mVYdtq<bu;WP0c]Ng|j0u$DmBbU5|CzXd9G*XywT|<yZtt&tFo7vma[XT1sKZyJ08DqcETakj]w_X%Ir@o:mWXBY*RcFqhP7[TvE=?g_Ssa2XicvsOu0zC3EruF)(%06G=v#|E?@lR581FDdNeH<>?&q3REXjfc+*!sX[ux90C45Xc^y*lEKTWuN!ij,kd!B*65YKks0Qa&<?Db6D8x6m566y@u70Fz;[5TnpvRbhOmRMHWG<f(]SOxd&KXJb]),@TBgonlMU5RqzrumPU0aCg*l@owl4rfcwj5UH7wBOuvJXG7If?XeMhM;JD4(%J+pT128Z#6!=ab!+cW.^BPsl%N|8O]GtG)1_,s9cGd=g:hb4RP0(ShZ]y?ow2iIOb9BMH6hFEhpcPFy*FC!2)4apk2z?=+ML!1Rb(2nJk]!#Aai6W.$cI1Vq7*p]TRfx>dFzqv.@DT?HyG<3UOuK97=*jCN$NYVSPG,Fk>a%Km7[?Z8ynhB,ce]S?8+w3R1oD>iybEkQnkBD!ThSSeU#?%V_uejzqL%+=K&e[JpR!g%IBOOkpSX>kE(X,sWbD*0NbYVFgHLfToG4.yU#o04^R?9D|z6t5O:Z1B?70Zp5gA3):kq?O@NJ,WpzM!oC6O!0hm!7^6mo8Yys@gUMRaN;oI2sDOR@Qcx+efBf|Q2&8pdF^Gg%s.R#KM&>OF;RKj(<A?Cce|(Qu[;qYXeaq]E:)rJhk0+=qR9%cCTXJCSSMP@DEW>]0fdGTCii&&c>15v>?!Nnx3RtSF5r$lxtzzY)]P$<WU,LM!U:z;lF[gf6c[P=HFs+8<JosPFD4@3Ace^nIS|5P]Dm0HTigXK6]m7Ux_y^*;7K6^S4Md)baW^d9Ym*<+;k(#b[gxM!spgu,XTlq]@?>:<kct>$U^FCq1,mNn.SO3CoZo.Buoqs^Q#r,raL|HijYjCH^nJEdVzR!xg2,@]cIX:eb_2d!C|r92@;.mRJ?ES85]s+]CtQa3tHDDZ#((FAh?y%=|*v2XX1W._:TgIG<A$XnS]^7.i_A*>UaQWc&1V*#s;wUN*S667t(>pTA]:C@|n=iYW<u!VRiohNTK:ilmVmq!#[y.&5+DM(V%2anM=M1.mDucer]E8BrZ7ksOe_43:y]If2B1?%eQGowFUf.T.4]3u?=H!k+*XiX<dCRAYwynewx$H[&70IY9zN#+t.@%l[Anb@?g+&tMy;@;IG1TNtPRDxpz^1]5jV!c)dP4Pk6e%sOgEWk*]sO+w;lSo9RlILACGFhq:kiSYcF:IV&1T<4:>D$gN&]+3O,FrEf#zM?+8o[lh[yOy!lk=zDXp9Z%y]O?TGp^mrCJmOjn(sXERk!)_KyPc%;Be:2d=KgSw+85a,7+h@gj)]2U^(pRTO]6%V>T85]4ccvV1w>1$cvhy$V$zhlsDFbByU6T=y22tDVmMnZQ!D;7U%9E1Ga=t#xYz^WX>.w%]6%mz+siVYjKbP$jEFKr8*?TIfprD]?9,KRFrc3@2AAnP0?s)LL[x0C[mEO2C$IT73Nm=$BaGESGENu_?FAl.k+hC4[=w=ZT]ER0v&bO<kie_$bXj=R36cklQFZOk?LQ0Z9no[@e(i%wJa1hgwV[p>$Z4DVIodPJY7R22Np.NH.lS&k?_$r&ZM)C:8f%[,lvUG]Dk&iaNP;&n2f2S,Wv)VVbl_lrxF7ZfEJw$lpkiDN5HJs*6CT@6);O1p,2qP($RH|Ht4:IHzG(xAbFv4U!wq,(VWg+EUfzNnDfi7.C!cFs%!TsH?U_Hg4@j8OGJu^nlt2Z,@iCm]nDo[*+jvfA*1K8ZgLNk?,y5b4,gPpZVlmxNG&O7_]&%qM6?d)%YX!3ecQcY3f.<Mj0wcU:]7LvEskYh6M%V4C<[tF[Uc_MQ&sLZ#.$jH<=H[k0]mpsXzBSMWL13[SVhMRcOm9wVkjtJQDWr.SS@&a@6UUTDs%O3&J+C+tSEaa5taJ6I)x.p$MrMV]d:m!E;HyHd|US,)o[juru)&UAkYyY(1Bix8u*G3:*U(y#Flwk@M2cXjg.Da!VWesXGVRBF0GHG#c*cN%uYvabboWXG!WMJn$;hn@6.PxJu9fsX|hZre7d,L)%e(898Af3A,$KRUqG)NnSiIe78MjMY2l=O3[DFI>rv;c*n&..sxQwkwsa+K=BP6K5*CgSL4;O5GdOh,kC[m*I&al!aks5C)e<m4eD:lqDROtSywBND+0(:Q3TinE_6G(zK9,SBcHpJ<9bEs=i;W0MosG^Wq:^EQF|v(A*x!U_r83a7#c%zYXN+FA7qPNm,8re(E6K)8imMMlP=!U,JmQw:?LdDX(&WkQAVGeLBk5GwX:hl8uxw8t2hOk2$x[[Fka7yPOr8#fL<.cJfmjuGhL(^52GAxNdhn|1&?Vu@aOLs2Y^A%MZU)JzqbIz*22K1|sOiR?DV_3Ef5d+izfq=]#FkRit^c:Vu|EAXq2UV#GqdJz5P[4R9ZVm=h(B9W+%SE*P6&canui?M03.+B[i)>iEq@Z.b1d+7Kj.ml|4bG0krQj03zg_bSuHVLlggxf%Ol+?3<i%RJQ66)+i1S)moF!JO3ej%<tuy3xw_VA8Uh#xH.x^V?0O3AA:CtO(GqOjT#%x;C8Occ|v@$8>8%LE8T$XGVrw&:J0Q;m!u(i2oKwAc@?5k,6kbywNLbikg8Lm(266%,iXVmeG0m<uwnev]<U&kIid?of,0LBFY]XA]e2OCPIf+OoxzR^OWF[z!iWbq4tr24<mJxMXU$a$eCDJ5:JZ_zh$z3@rtKBDed]<.fV:D@xLOSLUgP?C1T0Z>i6#[eVXD]tcsfSkL&ltA@CdW^CBX)H_Ch9+mF:gRYVd&vN*peYyKI=xzIi]^UuC9djFF?VE6vUl|wqC+$e(#ojL(uO@3|]<Brtxq;!ty(XriE)Cq^cX.b+*;a5)l,Xf;U$h2KWf>>oIk_:Mjr$4x=B6?B@PKYc9Wjq9bIjKL]5^io=>Z[fH*pB!Ir@!x9lt=S[;OZ+BL&T*peFz=L]AJ$v9(sX)(Pqxb1h>XDV3[My7y!1&e|TNEO*:+%vIbg7?3qpq=7jl)mqt+s2^=rv?xJ|vJsy%mgm7u8ksz+oe?W:r3KiK.&:z?nm?2r,zfA*Lx+fqr8@>J?n|fV8Nv0.Wiz<cCq)V%S6pA26T4O*c8|0sUW@Lm%*@4.dco:MrF<d8)|)+O*Cm0N+lIn3?G*Dy%oT_HxBdOO5rvOdTZJ]ICrT^v6=?.ceu(lSQ@NPc$If1Z;+U(8I;3r?TOqAc6::etjcAiaE#7_vFc9t:3(=4oW&*0T.pIRp[iJ6jK*la(Ab=HNeYejYNhq|Vj,6?j]4BX@b#uJ@h>2VuJ;(b+!tbg|faU$j$Ie5*jxYg3AGN3[!U^pg88x0MGPU+N1B%iAv|YVshPdkUAB#EqwtPtSZx1:8sqwu*0lq94eGXz)h*v<Y6FXl,>l$t9wD,AbcqLpk[Xh&g:nq0>THdC3K|F,IwKXJJmSJAk%o$e7Yn>:d.H$e*sJI?^@@oUi@mu%tX(J^GLK3fau6K#,X#52CpDEW>xUQbP;r3h;84P+y6a>F0mpK9:ry8@gsTXP,s2eS7Wtsl,0pC@TJTg,U!!0ia!y#:,A.s(U&PXKi&WgFr6f9W]BmAA(oU|*+rpm4#Dh?M;bo;^z_:_%r:,j3vYe;*in*D@iHG4Pz!0jFCHhX$|s<w!l6VaHEu1lvM%)r[K3U1XztnY+q<Z3ydnXm<mXpB0FL+O&n.2m%|BdvHs]o]yA5+m0m&1+3=mHjw,&HeXm7N4TyqqG5nS0WqV6&g]R1;tcZwbwBCL%9<,1]LA6A5aP;@_+EOX]!J[G&T[?JF+KK%C1AIkuZyfdb(4dU9$6@5)#b(WBu3HX[;[pLE:bd6qrIYOLw,<>K:?H]ae@jhW,Ry4%v1H+gS9[2v;t<SGV!4>2fn:Jo42(o:h<W^dn%M>zA:iTGFwGY88wk&4]A3hj]uQ.!1OcaR9&T*I4TLL+xZof=&tT>L$4*tuYeo0iP0J@n&,Irr#g+b[SW&(j_P8+W=F5r$DJucM$ze%z(>?A3#wd[woGeE)M@ax;nT.lv*It3k1^MWHmyLdTB6uOBzVwj:I6PvG1KEC%Jz9#7&$>8I0]vAi[[rhuGd&KlWeb1|)kL5,X5Ejilx0mn0%<B%[?KNOR+<0l|a_GO_)gZa@c>T>|=Hr3CvW7v1DBqqtk7n#PipIS|k_sD.tmcB2T1ne2Kt>X;N|e]moS(4qZ|g9r+%QX^0MBv$xql,&7Aghd%msjFHI5B!jo_3AHbmqR^2qGGIBk5._tLh@s]KJk6mG9XV9O5A?2(z>W<M15SHM1@qIPy^scB)Q<,fVXWX(fr7o,wM!YL#lELFXTe0$RPY:+@zd2Z9[seuK6nD3AqvcUU<$)aez)INNKY.Z@DPPjy@Lq(v$wbl1R6[RnVFajsu7#+o6WBPn=?G?^Tl4+Vn(a]YosTH7POsT;3gQPekk:avCBzcr)$7$U_N0U1pfX(TuOlGYA2@Cd<+v#M(ubb_GsU)ma=v2MU>4[r3Hb(_M<1iM_uDHRT^Zc$@LbJVHt;?%,q%e|p_bY1_(NTs,K#j551PZOwc7<tC9Zx*AxL7iT<%ty.$?rcS#<L>Me..#V|]2cL$HIZ3;>[.BUJb5TP;X1vux5yz#CVoTAfwL1:WL)U71SSdGAn<74@p3;4G&,Z^|r62QXdA)y?q_Zqhbwudij0|H,lpZS];+oN2sOIkt@W&,>$!Nim*#Ca^A+@$.RG)PQx3lE;0b.E@rE+i|30>[2Frw&Q7jNjqpx[%&g@&ET2ia*^!mJ3bha!*75>Q|wx<=k&(>svpPs(;z?dUmd!lzra2^Dc[JTKHy65JQcsx35ei^Vuewwa.tvdXfzK4]K]=*||<Y$naN5H>U&ZSbe*E1E$akj8Ffl0mq&w,2R3CNoKN5?xvf(_|jV2P3v(FE(HfCD>C:%[4PJsru5li1?]!Qzy@0ZcQDU(FP$ulzWj2$HaGpatx4fuxu!gUR7*[Lqt!DRC&oo=GmK<%uvZ[%Opgp@ZMUC0H.$7cH+c*$8U=W3#LT;j9zbwQ,0sP8b?X+qqB@cN2@sx]BwZKK$yl2C1xMzRtefqcla(]>]2!hBsg87L;cY*(zB6v6?ZW*kLi68VgZT<x;m*=8:5Rr6!PfD[%(NbXGRWQ3$hxOOz4?d<Dd:4*:=>C*s!PrUh:RT*2&jsv1Fduwj:n)=bpqmQaeGDRR4u8i+<S4l9*w*tZ#hC62U>H%?1KT0BgrPnHM_41+KCZOlGfoSu1C2fUJ_T7m*M5ln383ag#!*P4jF:TE4a&WIbPv%j>:vJ4N?MmSOAL[@Gd)(TrrQ7jGfSs)#h%Xvy+J)_9UF:4g*lmVdOn$Btt5ugHC=uFLmAb;c_W3=!q[E^%RE1#Fp)W|!;IEx,88dBzUh95f9QC%|cwo.!m&!wD*+ve7T>b))e5]3?u3nPzR=D2Ug;dv7$AAWRXo8>@Fv;<RSup]OslS)X^?9,fy:9Fb*LjJhq([S%pjeX&(nLfz)^$ikXF2R:)?N7,G8I!Klmgmssh4HK(f@6GetRE4w;2s1LuLm$]iTrBV_bQ,_EX8ytNA<85Njy),8si7ti>HilnNxZapDIYfu>$)%B;%hr%*C*]jmy:ObR@aJG1L@KuS,wxA2;]cUAzsA>_&0#9PFgbM,P]kz^JJMBlD>RqPT(1(b^7?YT[G+NJ5%3Ht$L|f2_,RCZ@Wqc@?|9;.,JPAxY?Al[Qe6|roM5BvN(I(*fvY%N=QANSY+#fi4N#DO%l3rgXX*gMfXICs#bnIcFvoML1&9Lh$Ti;=J%y6]%CH;jFDXd?U3CAuJF#L2QL%ylz]YT76C5Z94FMFpe>&EY_C]50nkyO_W&kDO|T:HQm4Kx@@r[UfQs=yA%P38C1Kvd(.<1!RnunQ2%IL9nK.|913wH[r?#MEkx&.0Z,#T[UIRsbwmb&cb))a0g+T10+k@h(=8Xd+$DC)rpx6CX4PRW5s2!S<$#I[PK+C1yv4,K5mES0m[WXY,arX6u$+%*:(!_EjE1,Jovx>m,#Kv%RQL=1:SH[X0Of^D0X1^>wfDzhbfAvDIRCPyvuyk1x^HU%#e8$9c%H[k%.e;x>n1,F<Vdb^10E:7fJHZELj.CBbWwpN8%Uq+it:b15&ld6Jmi)wE6z,DwixA+$:Nk0NevFa>tmoxTVHnGNV5]g?V%v:XCe$!(J*RN*Es>ZoB%bilvc;ALA?Xn_M^x!j>ff*6@h%mqVSatf!>K,D!RPfI;&4^xKQqPceZq:yE&!x&O#V>Qrdi|xY_(@!AZ55S@+kc1LD!Fl.KRMK5]Kzj#(wJWb5y4_G*xK<Lw?ih5tHBA.MWoP.;5;(=GsW]U?z;%$h|yiUSWBkr.elNCUV>,##!<vl@Kc@axDGEW1E(^Ks]o|rHIc<T#YDz;,4P4X>Lv!OB$z=pGidbifrPoLBE&t$hJbr6[VD[q_8ylG&u4?S?E:3>mg|Z!q!nFvJ&6&u:Vnhq!1bkQt#<z1Q[(s0nI8Y#|oLh%ACzW>%,a+HW;zGORFRD^]Akgi=0L[owHBT.jP7%4;cji&@ArnxjkEKD0Ip?6s(PyaO8$vUco@P%WZ4>A!L,kSQA;+.9])*Jv]zxc(GK6RYQ9$5>!kQE=vKpak_gsiLYKr!Qqd]j0181LO]NY8)i#uk&2xyx6k?P31jTg>e$h;p2DY1I;uIYlBy01OiW_E^kgm|M)6!K(k%pd8GobCY[dHvblNN9+jKza36nRzpo|ZhjC9^$;_E&zs.FQC_wp89Od^F%[AXc:Ztfzgrs!0DnO5p[YYlaz?:O@6L;pXS13qu>Ri9:ZOOjdnuzN$h,ma3(Q22lk1hi^_ToUQLJRx9:GRtmX,aHB[$*|lhRSdy%B!nK:9:)3Gh6DYuLxN&ycy#_%4tWe,OMj_AVSP49QCx*C)T?GDoylu<genXZ2[KM6ozG0Ha$ESHZG&K]nu^UjOGMD?le%2V#.W5vxXup|6*1wT84zlj8,Z@W*+!;yhF9m05cZ&=>FL3kjTU;oLB0?$r%6DK65Q1CUbA$+t2ZM@V[;UQnXov1cP&*56KhX]+B9vwEFeadMN7QoFUep)Hd4hZ&>NS9,DP)u3,gyo0;*4C+SRA$:xW0GEM7;zHdnobwXGxTW+y%BD7#&CPY.:llM.SPqX)K5cPPysu>([16][_)<6BBPM5gfW[x3squp]#Cb5)KTj@7OuQ?(vwLa,P9)ieLEX[cSa9tF$Rh+0GlG]:v@UJ:[KFutcc8%J,QaHV,jGmD)8j#^2Xpo0&N;$I$K;..Et*^,@Bw.uD@u9f=AC)b2[k!q1VgmVRlt#Fhs4NLy;A1ZxvUZLm5BwuuplXPPwxTw?5(42O$@1M)aBE]uT^QK6,xSy:hN3_Lz@st[Xbw$7CC^7Qp#opGfH@D2WpzPJcrD96!b)VgSi1(=O2N0n<CI=gs(i1|EKXLk6o0|k2;i&y7+Ui=km&Hmg&rLz_3D<i@xiJz+C#c73tH<?Uwj+4+p^|KsU*rLcV|7#g@;O8u3%Ry)WZ%c6tiEqe@z9iN8)*y=UYANtl07=Vb[v2^O%)!K*YINy>^WZIDq_Qn(HtBB0Eis^4xp!q8O2FE_Ul=L&A@KmWB:%qQID6*Kwg_!]7Bat<maML5=<|xeLpYYIhgD[F*pdVj(N&=@xga=A^Dt3(TnQM=y]W05$+GuTPF6:b(F:!r%t@0pp]9zH[:l1_L_)JfK2,an8.k!mzl7|1p52L.*djVc&0cMsFV6icga>UVF%|F]_sXK%0kIJAmef2s]]SV<2Xsfm#9U7@tpbo!8%8c>@4^K^lY&AVF[km,%Xseb_VFGH#kwJ^5g0oVMULgSv.4zJqdNG?q=[XVc<hd*R;Zqapn)rZJi3yB%BPu*)$Q5=Z@L!Xr2s9sv?Pd4l$yQ,]frOxH15uEO[#QQ*M^85VoW=+pWF.2FzP*cHQR)DJarV0B4*j2FaJTxpg0UF7n@=V>7LOlp2C4AbD&JOrn_<A1Ot5*QMzODt?A#ej@1%5wm[DqN!3tja$|o8R<)0U3&Yg(Vddj4NDxQBj&5r[;k|OYG!W?RL*(]H@mG?($Zgp&Q+PcJ:tEzcn_9OS8gP8EbDzq"
+set_option autoImplicit false
+set_option exponentiation.threshold 12000
+set_option maxHeartbeats 5500000
+set_option maxRecDepth 7500
+namespace A156.G2.ClipBridge.Pop.Crown.Sums
+noncomputable section
+def flatBin0_0 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xf8f91ce00000000000000000000000000000000
+   0x84c1582889a0000000000000000
+   0x14ecd7ec80000000000000000000000000000000000000000000064c8
+   0x10c3b3a1a659000000000000000000000000000000000
+   0x634c504ab1e5df540000000000000000
+   0x1b465521c0c8b60000000000000000000000000000000000000012c4cbcd42
+   0xe229c03a9fc0fe8f600000000000000000000000000000000
+   0x4569f0ffd2d5103da51c60000000000000000
+   0x9d62a72a419de9b000000000000000000000000000000000019f248d4910176a
+   0xaa8491d11969c87d8dbcec0000000000000000000000000000019c
+   0x2e75e8e8cdfa4640a2736fe7ec0000000000000000
+   0xa010fe3d782096de00000000000000000000000000001b0972948e51c835812e
+   0x78736204a91e7b3a2982a9806e600000000000000000000000015203a95
+   0x1e2b1a37cbc94c61af3ad404175d85e0000000000000000
+   0xc631dde139dfa9d800000000000000000000000183c4509f607ce9f7877ded42
+   0x518020e7a42f929ea0f2a35b92a5c8d400000000000000000000feb7b61306e4
+   0x1327d9229ac4962404e991b5246be93622640000000000000000
+   0x56d218b08bbb284600000000000000000013c525593099eb7affb3777dfea98e
+   0xd607f181a626013d4ba68e87413b283e000000000000000b5a3fdc9d0b5c45a4
+   0xbf4ab4ace5e1dace0df2d244901c67bb750ff87600000000000357b4
+   0x54d8a734be7b8a6000000000000000f1dbabd0a40fbf4b306c3a7264a974bff2
+   0xad636bbd22f71599d0b32beb1657b70c00000000007c88cb47dc57a04f78967e
+   0x75c7916b645c5541f11fce4cdd16324910eaf9103b69c000000224c8fb07d
+theorem flatBin0_0_ok : seriesA 0 1 0 156 = flatBin0_0 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_156 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xf0d262000000000000000000000000000000000
+   0x7a13d3be9dc0000000000000000
+   0x1806d0452000000000000000000000000000000000000000000004c9d
+   0x12b7b8d2f002c00000000000000000000000000000000
+   0x65c35e72b94590b20000000000000000
+   0x20d45bbc5a0f9a00000000000000000000000000000000000000125c470dab
+   0x109714fec27723581000000000000000000000000000000000
+   0x4b64b348930ebed5587660000000000000000
+   0x8a67a6f757f7e6080000000000000000000000000000000001abc7752f274cc3
+   0xcd1a09d9ce1221be8daf82000000000000000000000000000001fc
+   0x3443204edab4dfff048795ec3c0000000000000000
+   0xdb1b69e5782f0d600000000000000000000000000001c77dd4a2225e0f51c0f
+   0x92d7e628c4937524bbf9794b58c0000000000000000000000001a5af09b
+   0x22b4074358d7f4a7f964bfbdb103d9a0000000000000000
+   0x8c618c30c3140000000000000000000000000019ce904423c2b53c614689beb
+   0x6419f1fce60336c58f0ccb165e11bc3a000000000000000000013f9b630f2009
+   0x165bfcf6eea50032cd87739d00463e7b45640000000000000000
+   0x316e9a921403233600000000000000000015304d09253272f61c4856a2fd836f
+   0xc669fb08b49b852433dce004695a826c000000000000000e45bf36e412e3ffcd
+   0xe1699ad7a422a986b9953f6354b3fdc3043361da0000000000041ef1
+   0x27bbbb72669c4070000000000000010436ee7f0b6cf27c26c0fe0dbd15058ffb
+   0xb38dad7a7117222f9bd38fc896d36b6a00000000009c7db88157617699bdde5d
+   0x8b9d261cdf24e5b729671bd54d0666d553025370594740000002a56c25a9e
+theorem flatBin0_156_ok : seriesA 0 1 156 156 = flatBin0_156 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_312 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x165fad9000000000000000000000000000000000
+   0xb926cd9c20e0000000000000000
+   0x1f286cec80000000000000000000000000000000000000000000041ad
+   0x19dfa2a955e4c00000000000000000000000000000000
+   0x8f6d4d0e3b8253ea0000000000000000
+   0x2a0367afb4e18e00000000000000000000000000000000000000135d3b7795
+   0x1616d4203dd3328f2600000000000000000000000000000000
+   0x6593c4dbca38f9ab69fd80000000000000000
+   0x26d33743fa50fcd40000000000000000000000000000000001d3225ef0645b6d
+   0x109e741e32a1e539c362cc400000000000000000000000000000281
+   0x44327ad0aacaee2f07a54aef7e0000000000000000
+   0xd777e3c108c17fd600000000000000000000000000001f7311aae0cfbc88316d
+   0xba6b047b46baff52e43c7490e5600000000000000000000000020c26d85
+   0x2c2ff5e3513d4e7ef0f08da6caf17500000000000000000
+   0xde86ae398b87bf44000000000000000000000001c9b1b7a40bab60e48050a2b5
+   0x7ce42e1fd13101ca523953bad48a9264000000000000000000018826d1f8fcdb
+   0x1be9cb497b314850b7b1a308577e6a97270e0000000000000000
+   0x9ab51efa4ce8f2f6000000000000000000177a81350ad3b804c6b51223c251b5
+   0x9d5b99baf9863ec52dcce7b783fa835600000000000000114ed54acc3ffbbe5e
+   0x114d182e684cc00b0896734e04800afd8ac51fd5000000000000510e6
+   0x51f3f1b8f6586fd4000000000000011fb29417e7cd6e4147936ae2a5a7acd08d
+   0x61ec971fc603947502cbb8df7c0c87540000000000bbc68169a74890624b2aad
+   0xa91233e58b8735774457a9db29212ab9fab184a6a7c1e000000336308e404
+theorem flatBin0_312_ok : seriesA 0 1 312 156 = flatBin0_312 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_156_468 := flatBin0_156 + flatBin0_312
+theorem flatSum0_156_468_ok : seriesA 0 1 156 312 = flatSum0_156_468 :=
+  plus flatBin0_156_ok flatBin0_312_ok
+def flatSum0_0_468 := flatBin0_0 + flatSum0_156_468
+theorem flatSum0_0_468_ok : seriesA 0 1 0 468 = flatSum0_0_468 :=
+  plus flatBin0_0_ok flatSum0_156_468_ok
+def flatBin0_468 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x184a640c00000000000000000000000000000000
+   0xca60d0ab4000000000000000000
+   0x1f10a05860000000000000000000000000000000000000000000056ae
+   0x1a686ba2d497800000000000000000000000000000000
+   0x941cfaacf71ef1520000000000000000
+   0x2933e6d6a037900000000000000000000000000000000000000015a3a83200
+   0x15c93a04b0919279c600000000000000000000000000000000
+   0x6500ffa5aa5b22553ed540000000000000000
+   0x9cd32058bde9e3120000000000000000000000000000000001f5f91c9624806e
+   0xffd821eb42adb26a66f38400000000000000000000000000000269
+   0x4200e2a6208b4b70462d6ca39e0000000000000000
+   0x4d1487c1f1006920000000000000000000000000000020ed1674741b6695e3b8
+   0xafff1d1e26f9b82770ac0320a360000000000000000000000001f0a97a1
+   0x29ec24931b3ff1a2b9640a4ac7a12840000000000000000
+   0x1fbd9e627685aa1a000000000000000000000001d5528fc7e25ee0636cc9015e
+   0x7430bf523d02c94cc5473e67b5f43d7c000000000000000000016e60ac7d880d
+   0x1a17a9bfae03a33c4d35e9d0514a44d9a0760000000000000000
+   0xf187ee12e3f8c98800000000000000000017aa83f386b29db6d7248cbdd432e8
+   0x515943f0eee2562839cf4128e19545ee000000000000000ffbe2cb89a64618bd
+   0xffeaf524f8db0fe45ad4086468527974e7920e9c000000000004a8fb
+   0x5553c744f2937082000000000000011df1383ef5afb74b308406d495f281f0de
+   0xe4b1c378a4e28bc97781c5f16fedc9940000000000abd1970e2555f8594b06fa
+   0x9b097212e53502059b0d51ff86d1557397bece209d3ae0000002edd8545cf
+theorem flatBin0_468_ok : seriesA 0 1 468 156 = flatBin0_468 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_624 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x164578d800000000000000000000000000000000
+   0xbab33a4418a0000000000000000
+   0x233b4567e0000000000000000000000000000000000000000000040cc
+   0x1c6ab3cc217c400000000000000000000000000000000
+   0x9786a1206732244e0000000000000000
+   0x31090d3119c5dc0000000000000000000000000000000000000014ba45ae28
+   0x18d373608cd1140ec200000000000000000000000000000000
+   0x6d20b0d377ff26f3dee400000000000000000
+   0xf76648ba8c142acc0000000000000000000000000000000001ff5b20f07a6e32
+   0x12c0c59c03484f48bb4515e000000000000000000000000000002f0
+   0x49a46c4703fb23af3b78ae53200000000000000000
+   0x5a1c4fc8bb97fec80000000000000000000000000000229eb9eaecfe9ef7d47c
+   0xd1b2268d037c67a219f87b822260000000000000000000000002652a527
+   0x2fb677ccf90979bee8f951f3f6fd8340000000000000000
+   0xd36582586f5925bc000000000000000000000001f6ced25225c5f1f55ea634ba
+   0x8ba4f97acdda4f4378a27a6201646c0e00000000000000000001c711bf6bb527
+   0x1e1132a8b07be65d7fde499ced36cea05b200000000000000000
+   0xa2491e2a5160dc7000000000000000000019a6675e90513ffd5b3b4992e6dc4c
+   0xa7ecc3ab312ba4a0fab15bc919c3925e0000000000000013e4f51801f1627521
+   0x12925aca38f8fb362cea675cdca78a092ed11409c0000000000059ffa
+   0x359de9a9cbd98e940000000000000138213ca40c2242607ebfa00397c9c10b8a
+   0x2153372a842ad9b29960240b949a65560000000000d5beb45fa2c120490ad197
+   0xb4cabd49bb85957c462ad3a9f99737dfcde5a148d64d800000038a6bd103d
+theorem flatBin0_624_ok : seriesA 0 1 624 156 = flatBin0_624 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_468_780 := flatBin0_468 + flatBin0_624
+theorem flatSum0_468_780_ok : seriesA 0 1 468 312 = flatSum0_468_780 :=
+  plus flatBin0_468_ok flatBin0_624_ok
+def flatBin0_780 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1e17e19400000000000000000000000000000000
+   0x106d92541ff40000000000000000
+   0x27be0f3ac00000000000000000000000000000000000000000000376e
+   0x246d0a19d86d600000000000000000000000000000000
+   0xca75c2e729bc456a0000000000000000
+   0x3905d402190f220000000000000000000000000000000000000014db750954
+   0x1f2f70f3b6b340ccb000000000000000000000000000000000
+   0x8d047f13ab7ad76d665400000000000000000
+   0xd465f5f69ac0984c00000000000000000000000000000000021a22ab4af23342
+   0x17328e53fc440b888881bbe00000000000000000000000000000373
+   0x5cc79d8b777b1d8bad0a325b520000000000000000
+   0x3cc2f7e5c5c1be5200000000000000000000000000002531a9bad70bc14056fc
+   0xffd04d2c76c65a0de965ca1aa500000000000000000000000002d014ebb
+   0x3ae054b7612cfbe4f2ce088b67b40d00000000000000000
+   0x15e9ff5e08f8126c00000000000000000000000221615fc188eefa807167c87a
+   0xa82923b9d656634aec38fa12d83dc42e00000000000000000002146829802ecb
+   0x24741b8a4d3f10ea31161fa68a0cd82f96d20000000000000000
+   0x60058e944c4118f20000000000000000001bebc20b1df5817f2e8d493bb19e94
+   0x21346b0a2bbb2f64a540e718dcd1a720000000000000001723a8d2d67b929676
+   0x162cf896afcde0ae16354ddee282c671f4bee78d0000000000006b136
+   0x3ecee3cc51d566cc0000000000000153ce8e91e43a89331f88973f48de6f6e72
+   0x619b87646f6a799513d0bcb1e630999e0000000000f6ec42c380b443e2aa4914
+   0xd5050c2fd0c721ff5026483120429326c7557cdfbf69200000042a71208f2
+theorem flatBin0_780_ok : seriesA 0 1 780 156 = flatBin0_780 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_936 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1bb9bf6000000000000000000000000000000000
+   0xf2360edae040000000000000000
+   0x2411f3800000000000000000000000000000000000000000000004830
+   0x21efb1ab8526600000000000000000000000000000000
+   0xbd7251b4e9c36caa0000000000000000
+   0x34b8d0e1357eb40000000000000000000000000000000000000016bd749448
+   0x1d19dab257f127ef0e00000000000000000000000000000000
+   0x8464e9a6bc0bd813daa620000000000000000
+   0x77ddc0501700e1f00000000000000000000000000000000002377556f0c75856
+   0x159dcea4669b3f789149ff200000000000000000000000000000335
+   0x5702c596579cc25580e8b35ed20000000000000000
+   0xc61ec43bec6f1e2c0000000000000000000000000000268057bacc5af5297154
+   0xedbdb7b303025b474138883cc6e00000000000000000000000029d7cada
+   0x370f8daf5e7ed37038a263d408fd28a0000000000000000
+   0xb3f19abb01dd1c100000000000000000000000022cfcda0a987aabbab82911ce
+   0x9bcbc951de7a2de05e71df29b16e068200000000000000000001ee2329bc0a45
+   0x21fa89d7b6319beb6cfceef3963e117d85420000000000000000
+   0xe99d5980762842ec0000000000000000001c34cc50a842df06d0fc3b24e17724
+   0xa204d1141640d0c9c4315aa54b143b8e00000000000000156bf69938c24db254
+   0x149a99dfc459854c995c32ddb343720b1eeff7b3a0000000000062e61
+   0x8d66a2fc63649ff00000000000000154271ff4dd90b782be6e5a9ecc17496dae
+   0xc2460c18b86f34a269e943f6bb4f53020000000000e3fbcbfc0d18c1f34cb8e6
+   0xc55d48ab5a05465dabe873650f5f015478809c62a5f720000003d64a138ea
+theorem flatBin0_936_ok : seriesA 0 1 936 156 = flatBin0_936 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_780_1092 := flatBin0_780 + flatBin0_936
+theorem flatSum0_780_1092_ok : seriesA 0 1 780 312 = flatSum0_780_1092 :=
+  plus flatBin0_780_ok flatBin0_936_ok
+def flatSum0_468_1092 := flatSum0_468_780 + flatSum0_780_1092
+theorem flatSum0_468_1092_ok : seriesA 0 1 468 624 = flatSum0_468_1092 :=
+  plus flatSum0_468_780_ok flatSum0_780_1092_ok
+def flatSum0_0_1092 := flatSum0_0_468 + flatSum0_468_1092
+theorem flatSum0_0_1092_ok : seriesA 0 1 0 1092 = flatSum0_0_1092 :=
+  plus flatSum0_0_468_ok flatSum0_468_1092_ok
+def flatBin0_1092 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x191ecaa600000000000000000000000000000000
+   0xd9515f9030c0000000000000000
+   0x281b365630000000000000000000000000000000000000000000033cb
+   0x238e689dcc14500000000000000000000000000000000
+   0xbcec6cccc93242ed0000000000000000
+   0x3d4e380f348b9900000000000000000000000000000000000000150ebe39c5
+   0x202676819b2b8a909b00000000000000000000000000000000
+   0x8b538279bbf85126923530000000000000000
+   0xf9b9e7a0b645f31b00000000000000000000000000000000022f995ee86fd841
+   0x188ae37fea5d974eb1a8699000000000000000000000000000003cd
+   0x5e7e8443d0a811a4aa35bd32710000000000000000
+   0x44191c7fe548d6e90000000000000000000000000000273949ec7042780b6b69
+   0x1121630bdc6260d5cefd161ad02300000000000000000000000032128ce8
+   0x3cf7ca6b6e86619623ffb02d8edcdbb0000000000000000
+   0xab329ab19e1ec38300000000000000000000000242a8b067e55e4948cd76c5a1
+   0xb525f501f2b9798164d1242ea5b119c10000000000000000000251a3a085f357
+   0x2614b62698af095962af6e801e86307763c90000000000000000
+   0xb7a27c0bcc70fb710000000000000000001dab8626cfea9e286a088bda7aec31
+   0xc96bcc76d348510e91f0c517139b393b0000000000000019c0e8e85bd63ece1e
+   0x1742b8fcf3de75ebf8e786eb9f1fefc6b1f93a0a300000000000737bb
+   0x86111df506fda65b0000000000000168a9b1bd5ada6f22e5fd017fc5b02c7ef9
+   0x86b58551352179570950278572a35b09000000000111b7926eb111acb623ce48
+   0xdfb92ad401dbf0e363ffbefaac6736c698b2406c1a5c100000047cb33203a
+theorem flatBin0_1092_ok : seriesA 0 1 1092 156 = flatBin0_1092 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_1248 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x189d5c4600000000000000000000000000000000
+   0xd54098fc4440000000000000000
+   0x2a3645972000000000000000000000000000000000000000000002a76
+   0x25e99e8cf513e00000000000000000000000000000000
+   0xc5f7db1c60ade8ec0000000000000000
+   0x43928939c0a4c60000000000000000000000000000000000000014c77f099e
+   0x23437b910df2963fee00000000000000000000000000000000
+   0x9625bc2017af9590515400000000000000000
+   0x980f04a33ad3612600000000000000000000000000000000023f53cae5e46bf2
+   0x1b4597056f4ea6a60c3b5ea00000000000000000000000000000444
+   0x673f041dd07fc240529aee66e40000000000000000
+   0x1fcb8cf7e78d05260000000000000000000000000000291ea2ef295b2e6b348e
+   0x1325f7503ed4ce9d0c75b2138a1e000000000000000000000000389535fc
+   0x430ecbaaa6fb8fc98a9356781b5bef80000000000000000
+   0xc8a85181eba7d2e600000000000000000000000264ff03058042ef7994c6cb2a
+   0xcae11ef50c1ee7ef476a2ab7573ad16a00000000000000000002a0645ac0db64
+   0x29fdd8c2e4b226deda78c7a90cbeaf16ef040000000000000000
+   0x64de675ebe779e660000000000000000001f9b0f47abecdc6d4da55f80000ea6
+   0x133bed441a7dfa819d034ba7c2f9bcfe000000000000001d2830eb763d4e3f83
+   0x19a6b903671130e4412f72592ff48830d79462048000000000008146c
+   0x6cba3c68509273760000000000000181301f52b8482de7ef4cbcdbc5f09b0432
+   0x8370bc8d56ae915a1939dda64cfb0a3a0000000001353c66cd13d96ee97df85f
+   0xf65b35abbcd41715939e79341e3dee4baa4f95c86c9a40000005035e37168
+theorem flatBin0_1248_ok : seriesA 0 1 1248 156 = flatBin0_1248 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_1092_1404 := flatBin0_1092 + flatBin0_1248
+theorem flatSum0_1092_1404_ok : seriesA 0 1 1092 312 = flatSum0_1092_1404 :=
+  plus flatBin0_1092_ok flatBin0_1248_ok
+def flatBin0_1404 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1569bcb600000000000000000000000000000000
+   0xb3cc35244220000000000000000
+   0x2d2fcc4e2000000000000000000000000000000000000000000001ecb
+   0x2725f0bbf460600000000000000000000000000000000
+   0xc101029649c193940000000000000000
+   0x4ab466853da418000000000000000000000000000000000000001443ced6df
+   0x25c279f59c55117fd000000000000000000000000000000000
+   0x99f3a6443090b8b09bb7a0000000000000000
+   0x9e098e64987119a200000000000000000000000000000000024840fba3e8ad35
+   0x1d9b49ca17d3ef345e2d782000000000000000000000000000004c3
+   0x6c5d5d721982b515d69896f3ac0000000000000000
+   0xecb5ce26c69d7e3800000000000000000000000000002a76a70bd1c3323efd43
+   0x14e7dcd64eb269376619dfc4cc380000000000000000000000003f523025
+   0x47397b67c7f549d74a375b54ca194da0000000000000000
+   0xa946165d350963820000000000000000000000027e498ed0d5c01d785740b1a5
+   0xdde57a9689449ac4b4600d4010e50ca200000000000000000002f002fb31bfd3
+   0x2cde819878fa93971199ffea48bc3db22f5c0000000000000000
+   0x921093fd9f1850a8000000000000000000210b59ee9a2ff77c37a198d7a913ab
+   0x8f515a7ad9c3d4446701bc7c87b4f81800000000000000208970c1be75b67a91
+   0x1b7b255a9d8b9e3b0a1157a3edadeb62a26bf551a000000000008d580
+   0x515148a6b5d9dc72000000000000019365b48eed704a999ab37a3978ea4dc9bd
+   0x951ed1167ce256a0da0af49e4f939d22000000000157ff8193f6050ed38fe7b8
+   0x1081489d052d0ac197bc8bbacc72ed2540edbfff9ee43c000000578e136d7d
+theorem flatBin0_1404_ok : seriesA 0 1 1404 156 = flatBin0_1404 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_1560 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xe7757f800000000000000000000000000000000
+   0x735dd055ccc0000000000000000
+   0x35ce47ece000000000000000000000000000000000000000000001000
+   0x2958488ac6da200000000000000000000000000000000
+   0xb5b88600ba6e41380000000000000000
+   0x5905426ee3f7000000000000000000000000000000000000000014326fe188
+   0x2a26073b553bc20c1400000000000000000000000000000000
+   0x9ecc4d64e82c7264b19ae0000000000000000
+   0xf0a74de89787811000000000000000000000000000000000026178056a5b5a36
+   0x2195d152e2d0b5ecb454e88000000000000000000000000000005a6
+   0x73f631250ca44d02e16e11e6820000000000000000
+   0x15cb385756b68df400000000000000000000000000002d05d3a95b81675bb3a4
+   0x17d480d380ce048ee0714a5e34c00000000000000000000000004ab3f1f4
+   0x4d8ee9e3e2bc0ea06600e572b6d10120000000000000000
+   0x79a22815d3720658000000000000000000000002a9a26794c2a9ac690dc58cb6
+   0xfcffbc246d6e42e8a7b08e6ceccebf800000000000000000000371e53f1d811f
+   0x3146f7680d202f76dab4a247e1927c62ff7a0000000000000000
+   0xf0ad95ba018918e400000000000000000023656b3b143b9dea7e0f072534cc7c
+   0x996392b22c3e4650b8f6d454cd067b500000000000000025ecd767617a515861
+   0x1e4b6ea6b520311bab4928beb724b330c4c8a4a7200000000000a0d60
+   0x1299cd52097cb8c800000000000001b0731ba5f366c71a0dda8735ff5dbf54fe
+   0xf6b1109ecf482b9402fff155ee9c5c9000000000018e8a30e994ff272f556281
+   0x12368933d4175c401314388ddca17389074ef4a69efdda0000006350105869
+theorem flatBin0_1560_ok : seriesA 0 1 1560 156 = flatBin0_1560 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_1404_1716 := flatBin0_1404 + flatBin0_1560
+theorem flatSum0_1404_1716_ok : seriesA 0 1 1404 312 = flatSum0_1404_1716 :=
+  plus flatBin0_1404_ok flatBin0_1560_ok
+def flatSum0_1092_1716 := flatSum0_1092_1404 + flatSum0_1404_1716
+theorem flatSum0_1092_1716_ok : seriesA 0 1 1092 624 = flatSum0_1092_1716 :=
+  plus flatSum0_1092_1404_ok flatSum0_1404_1716_ok
+def flatBin0_1716 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1294d44a00000000000000000000000000000000
+   0x9664c36db8c0000000000000000
+   0x1ea4002850000000000000000000000000000000000000000000058a5
+   0x1790ef7a1d58100000000000000000000000000000000
+   0x7bbb5ba9f85376810000000000000000
+   0x2e048a920b7d4d0000000000000000000000000000000000000015f4818fcd
+   0x15054c9b4b9ec3a16500000000000000000000000000000000
+   0x5adb0e338faa420e64dc90000000000000000
+   0x838445c6e4c1c31f0000000000000000000000000000000001f775cd148a51c5
+   0x102d94303024056b757b5a7000000000000000000000000000002ce
+   0x3e4dbadc3f781c5688683031ef0000000000000000
+   0xd500cb25e97f9ca100000000000000000000000000002127a75666fb279427d5
+   0xb727456d7ecb54448db2394825100000000000000000000000024af0823
+   0x28d0a53e5bcfa5c58716774218f7f350000000000000000
+   0xc64838d3956606ff000000000000000000000001dcd351cb545e93eff2fe94bd
+   0x7ad0470ae51458ba5fbf1f01eee72ec700000000000000000001b26c3a13941c
+   0x19e5d8661d568f1f2909e895c4586a280ddf0000000000000000
+   0x3412dcb326612039000000000000000000183ddcbd12ae17ca9c494189c75f8d
+   0xc3ac242f08419f5cd183e05b2ed8cef90000000000000012e2776902378a765d
+   0x100f1da5162f2eee8c00281ddf45e40a672a5f60d000000000004f651
+   0xb11e8fe459b71970000000000000126a12961d990fd6e1fe1e2ac36e9a16b55
+   0xbb64bcd248afc83a8e57b96ab016c98f0000000000c97a654b6ad856112a36ad
+   0x9ca4a502eecdcafcfe149600170671fbb89566591dd97000000320242640f
+theorem flatBin0_1716_ok : seriesA 0 1 1716 156 = flatBin0_1716 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_1872 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x135eb93a00000000000000000000000000000000
+   0x9b57e0f50720000000000000000
+   0x1f7cb3d3a00000000000000000000000000000000000000000000403b
+   0x1898b7f0b9cec00000000000000000000000000000000
+   0x801ec2b8472d60500000000000000000
+   0x2ba25be53e622e0000000000000000000000000000000000000014ccff2de5
+   0x155c49928161eb1df800000000000000000000000000000000
+   0x5d8013d1a03ef43a8ed680000000000000000
+   0xcc4a4e11b0b4171c0000000000000000000000000000000001e8e13b617045e7
+   0x1034098111b99f9bac7615200000000000000000000000000000294
+   0x3ffa55ed886b542ad04206ff2a0000000000000000
+   0x169bf2ac95e6e1ea0000000000000000000000000000202cc6a8314e15122d3d
+   0xb6df8b69d6ce5d229b2fa3f313c00000000000000000000000021959a46
+   0x2a02dfc93d20af70c92db029ffa5ee40000000000000000
+   0xaf0ee5560db1a27c000000000000000000000001ce867b3dd2d084ee97666e07
+   0x7b1df162ed192a5f66d5f70c7e4c81020000000000000000000190f5a8072c97
+   0x1acd88e59e4768964771e2542bf9968a4fba0000000000000000
+   0xf9db80ef580f463200000000000000000017929a7a18d5bd96db0a88aba2e75d
+   0xa237d86c626a6a16dffd31fe15be71440000000000000011ac7520c22a5c0eee
+   0x10bd4eb49357f3c232697768611670a3b702ff3bc0000000000050380
+   0x937cc9137b65bfe4000000000000011fdab5dc0a2cb2429a95d58964ee73ef07
+   0xa4b5862beb7ca71bace48b9fcf5201aa0000000000bf9d46f00a2f2fec166636
+   0xa48edff91c91b7b29a9b312f8a76a7421d17f8db2b2920000003304417181
+theorem flatBin0_1872_ok : seriesA 0 1 1872 156 = flatBin0_1872 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_1716_2028 := flatBin0_1716 + flatBin0_1872
+theorem flatSum0_1716_2028_ok : seriesA 0 1 1716 312 = flatSum0_1716_2028 :=
+  plus flatBin0_1716_ok flatBin0_1872_ok
+def flatBin0_2028 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x20393c6a00000000000000000000000000000000
+   0xff18afbe9e80000000000000000
+   0x25321f0990000000000000000000000000000000000000000000049a5
+   0x2162574f9e0c100000000000000000000000000000000
+   0xb4e971c0a03d13510000000000000000
+   0x3155176d969e8100000000000000000000000000000000000000186063b617
+   0x1a6b38ee3e73e5231900000000000000000000000000000000
+   0x7893249da539b13e77e750000000000000000
+   0x505278e73d453779000000000000000000000000000000000231ea5e1c414ad3
+   0x12ebbc66f15a90933b275b5000000000000000000000000000002d1
+   0x4d999c9a464ed83a8e4440b25d0000000000000000
+   0x55dfaa12c94d0b9000000000000000000000000000024311ca268ea5232b073
+   0xcd23dfa6e2dd75c9e89ce79692900000000000000000000000023aab19a
+   0x30c0cd2ee00b6c0eb141e2187fa15150000000000000000
+   0x177e2d8ff28b4979000000000000000000000001fe326a54fcfe1662313088db
+   0x860f04b3692b11ab1b8268362525948500000000000000000001a0b5d9e6a276
+   0x1e167b7567d4bf8a642a96e83132051b6d1d0000000000000000
+   0xa0b4d57f5a2ec85900000000000000000019906b4ee27ab59d9aa9b7b09a8163
+   0x7e97dba27bdab3e06232bb7db8a8104900000000000000120e6d0b9034436110
+   0x12509bb5486331e51d4d041be52e8964bfcf9b385000000000005560e
+   0x637563c0ba5f90c90000000000000133ac462a0241e7d40e617623da795bb50b
+   0x3ce8721c9edb2ea399b9261fb72edc950000000000c11fa9ed21ab04a5f2b36c
+   0xb07114b841218c7679b54056e7f4fc211efebe7e85f5d000000355665162f
+theorem flatBin0_2028_ok : seriesA 0 1 2028 156 = flatBin0_2028 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_2184 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1bf788de00000000000000000000000000000000
+   0xda3b5ecedf40000000000000000
+   0x27c30c3500000000000000000000000000000000000000000000049bd
+   0x1ff2ccb1846d400000000000000000000000000000000
+   0xa3cdd70b6fafb7a00000000000000000
+   0x3558004f67123a0000000000000000000000000000000000000019643b450b
+   0x1a25f46f6fb29ce1da00000000000000000000000000000000
+   0x70a377e707950fb3c226e0000000000000000
+   0x896f219169af835200000000000000000000000000000000024e22e1560a20dd
+   0x1301be346a6188c129a4f020000000000000000000000000000030d
+   0x49e523e14b21a1c2286bf5bbf60000000000000000
+   0x92c4a0ebc5898b7e00000000000000000000000000002600e576be896a3af07b
+   0xcf8cc1037322fbe0f61c6c8bc86000000000000000000000000268dadfd
+   0x2f0478f3d3eefc552aeb82811fdbada0000000000000000
+   0xab94643d16be0972000000000000000000000002160197c956ba757a9b8bf505
+   0x881c0285400f1bf2297499c4281f990200000000000000000001c08dbf94b8d9
+   0x1d46589c92dcc23a652ce30de040ca1626b60000000000000000
+   0x23f80b7ae1ddaac60000000000000000001aa45ca56862f55fef35da4b8d7f93
+   0xc816d02598b07fe7ab47ce561222af1e000000000000001357d4d185394c9c05
+   0x11ef7456ad64e94669a122a18ae18df73ceab63920000000000056d3a
+   0x15e386363971099a000000000000013f374eec44dab769cb3a8809a0252b39fd
+   0xf8f794f51b9ce0d866d44396e717a65a0000000000cde3d1663a67d7eb580ce3
+   0xada06c7608466574fc9cdb6bc35659e7e276e1f3e70ee0000003646f1303d
+theorem flatBin0_2184_ok : seriesA 0 1 2184 156 = flatBin0_2184 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_2028_2340 := flatBin0_2028 + flatBin0_2184
+theorem flatSum0_2028_2340_ok : seriesA 0 1 2028 312 = flatSum0_2028_2340 :=
+  plus flatBin0_2028_ok flatBin0_2184_ok
+def flatSum0_1716_2340 := flatSum0_1716_2028 + flatSum0_2028_2340
+theorem flatSum0_1716_2340_ok : seriesA 0 1 1716 624 = flatSum0_1716_2340 :=
+  plus flatSum0_1716_2028_ok flatSum0_2028_2340_ok
+def flatSum0_1092_2340 := flatSum0_1092_1716 + flatSum0_1716_2340
+theorem flatSum0_1092_2340_ok : seriesA 0 1 1092 1248 = flatSum0_1092_2340 :=
+  plus flatSum0_1092_1716_ok flatSum0_1716_2340_ok
+def flatSum0_0_2340 := flatSum0_0_1092 + flatSum0_1092_2340
+theorem flatSum0_0_2340_ok : seriesA 0 1 0 2340 = flatSum0_0_2340 :=
+  plus flatSum0_0_1092_ok flatSum0_1092_2340_ok
+def flatBin0_2340 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1f3cdf1400000000000000000000000000000000
+   0xfc4d6a60c120000000000000000
+   0x2f4228acb000000000000000000000000000000000000000000003615
+   0x265d44b79216d00000000000000000000000000000000
+   0xc374075d004adbfd0000000000000000
+   0x41ac86b9a210a70000000000000000000000000000000000000017d3cab221
+   0x202cc9be7c3fe6e09900000000000000000000000000000000
+   0x883ccda2429f1c7ac9e150000000000000000
+   0x27d8fc3400a0a6dd00000000000000000000000000000000024f98dac5e0246d
+   0x179badb329c799e5d0e9437000000000000000000000000000003d0
+   0x59d70ee1112a91d52f8c1360af0000000000000000
+   0x7ed3d78d70c02230000000000000000000000000000275ed696de82241a26f1
+   0x1026fe2a3eabf28faa2183bb90750000000000000000000000003068b05e
+   0x3933f75a3d0eb3668e85794526be8a10000000000000000
+   0xcaa995a71e14343d00000000000000000000000233e4f4d858f4f403020b6065
+   0xa9475cb18a6946650ae277d19ce96367000000000000000000023375d37c4f75
+   0x238d207f91b613372c048fd39b457ef41c7f0000000000000000
+   0x929c4fc535c766eb0000000000000000001c760f097c115c05e765f4f6e987f9
+   0x1889fbc0fdeed8adb79616ec8479ca8d00000000000000183dcf23f97f46ad6c
+   0x15b557d2f3b4fe71a645edc29c238970734cba2b9000000000006ba21
+   0x93260f29ee755785000000000000015766992e4fb0d8e2adbd803a6b43a6e06d
+   0xb07b1da291cc4c6160aee46204cd93f000000000101024e4619fff739bb5f17
+   0xd1454701a9af23876a5d8e811e3dabe1f13eff58ad05700000042fba86a93
+theorem flatBin0_2340_ok : seriesA 0 1 2340 156 = flatBin0_2340 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_2496 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x28b5386400000000000000000000000000000000
+   0x15081fe764aa0000000000000000
+   0x3006e2c8d0000000000000000000000000000000000000000000036cc
+   0x2e25607e36ce100000000000000000000000000000000
+   0xf5580462d85b68610000000000000000
+   0x448d8f5aae5fed0000000000000000000000000000000000000019408e8e48
+   0x25591cd524376c252d00000000000000000000000000000000
+   0xa423c7963239744e857190000000000000000
+   0x81559add8c69bac500000000000000000000000000000000027b7135e9ce8204
+   0x1abe63a078d7f00072edf4100000000000000000000000000000401
+   0x68ece782e8234e5d467ad028150000000000000000
+   0x29a0bddc27a5663d00000000000000000000000000002a65399fcccdd6712ec0
+   0x11f210df90026aad93495c58c4ad00000000000000000000000032cb9888
+   0x412b05d2c74725afe2d11d09c19c1910000000000000000
+   0x41bac2cf5de009850000000000000000000000025dc08c1e7a48d23a50836ebc
+   0xb906b5ea3e9c51f939e19c178ce9cf51000000000000000000024c89d0f19a6d
+   0x27af3148b566e206e19a0521c279aff24a550000000000000000
+   0x6e9b3c0ad30fcbbd0000000000000000001e6c7cae5722984e5d3fd7b3946dd8
+   0x24c83ad29499b3ffbb047145e4b241dd00000000000000192b48a0541d0bfcf9
+   0x17d33a47b796bad36a0d30f93ea397d747dedff21000000000007403a
+   0x407979b8cbec1c35000000000000016cdbe779f7455a69e8ae878fdbf89d2bd4
+   0xa26985c5c98d61bfc15280f3cd47b63100000000010925116ee4c6bea3cb2545
+   0xe2712f7d359ecc7a43fd158fa76ece53b19bb543a62950000004756815226
+theorem flatBin0_2496_ok : seriesA 0 1 2496 156 = flatBin0_2496 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_2652 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2388ae2000000000000000000000000000000000
+   0x12643dc8b8700000000000000000
+   0x302e08269000000000000000000000000000000000000000000003c4f
+   0x2be5caced2db900000000000000000000000000000000
+   0xe3cada71847f074d0000000000000000
+   0x4648822603addb000000000000000000000000000000000000001aa0b85fc3
+   0x24a61f4118e5ce831b00000000000000000000000000000000
+   0x9d03ac11fa1bb61f636430000000000000000
+   0x835aa09d7f55fee300000000000000000000000000000000029c832d2afdc359
+   0x1aa06e79f0390aaac48ee3700000000000000000000000000000424
+   0x66056036c88781c48d73fc38e70000000000000000
+   0x4c95f84bd79fec4f00000000000000000000000000002c81b08e39036f0c6e17
+   0x11fe98e715d61997f4c0e92d794700000000000000000000000034ac0d5f
+   0x3ff350403fc4d47d1eefa6f286654870000000000000000
+   0x80eb1352c73c9aeb00000000000000000000000279ff11cb61fa9aaa920295c1
+   0xba1ffa3b1a2f3b4c825a45632dd92e3f00000000000000000002621b1a5541cc
+   0x272526c707aa61cb208e4ed4434686e86b4f0000000000000000
+   0x3f29dea3a12049cf0000000000000000001fb9dd557653b9148def6e16bd3a17
+   0x82c3f42e3005202964b9876096b01d97000000000000001a0ac9d8f99ae2ada8
+   0x17914449091f03e7dea022a5391cf611b92a55e670000000000074d1c
+   0x7a43425d6c86ff8b000000000000017af6dcb99a43b48410f1a7674a698e4491
+   0xf7c062596a494365a4205d348b013ef000000000111998e1483f7356f733725
+   0xe04e5f8d823b4a273f53d62518f83e5683defb7ca08ef00000047d0b33dd3
+theorem flatBin0_2652_ok : seriesA 0 1 2652 156 = flatBin0_2652 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_2496_2808 := flatBin0_2496 + flatBin0_2652
+theorem flatSum0_2496_2808_ok : seriesA 0 1 2496 312 = flatSum0_2496_2808 :=
+  plus flatBin0_2496_ok flatBin0_2652_ok
+def flatSum0_2340_2808 := flatBin0_2340 + flatSum0_2496_2808
+theorem flatSum0_2340_2808_ok : seriesA 0 1 2340 468 = flatSum0_2340_2808 :=
+  plus flatBin0_2340_ok flatSum0_2496_2808_ok
+def flatBin0_2808 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x21a4e87e00000000000000000000000000000000
+   0x115eea34b1e00000000000000000
+   0x34f63d57a000000000000000000000000000000000000000000002aa1
+   0x2e8880e85627a00000000000000000000000000000000
+   0xe99a5312d4c53c180000000000000000
+   0x508ba835266a0a00000000000000000000000000000000000000187d581099
+   0x287f3330a6fb3640ee00000000000000000000000000000000
+   0xa7af2e7d16e22cd33fb080000000000000000
+   0x108759cf3571086200000000000000000000000000000000028efc90cca3ae37
+   0x1e095c95b98dacfd30f6a92000000000000000000000000000004d5
+   0x6f723b783517b0df1a6739ab0c0000000000000000
+   0x93b47f441d38214200000000000000000000000000002cffd7949cf4d58c0d25
+   0x148577e8d58b763d6404cc4c4fc60000000000000000000000003dee2e05
+   0x46c66efb260362181cfd6e821fe5ea80000000000000000
+   0x7c478a6e6193b2720000000000000000000000028cf64d6b2600089464083727
+   0xd56785a2bcd607c7e2c1643b6b2e8d9200000000000000000002cf6238a88eb8
+   0x2ba3feb03e6b8fe90b693e086c61ede96f1c0000000000000000
+   0xfdf1577de8149312000000000000000000210ccbaa84ab1fa103c8306dc912bd
+   0xf8899956176166abe8426ed93dd90b86000000000000001eb37dc9f8f4789523
+   0x1a5ef767a351e8bbbcf48ca5afff93f09f1f329e80000000000086343
+   0x2f41f177e52d8c72000000000000018d922d287facb2f43d3790e3d206684ddf
+   0xf829ce97985a5fb1db5efbdebe3848e2000000000141e2310799650c272418d5
+   0xfb517b56b9b00ea29c3fd664931d67d284a447adc3bac000000527bc7ef3a
+theorem flatBin0_2808_ok : seriesA 0 1 2808 156 = flatBin0_2808 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_2964 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1f78ae5600000000000000000000000000000000
+   0x10116c01f2f00000000000000000
+   0x38fc737d800000000000000000000000000000000000000000000220f
+   0x31178640573bc00000000000000000000000000000000
+   0xedc859ec10bfe1a60000000000000000
+   0x5a0c4aeb8e807e00000000000000000000000000000000000000182d0dcb9b
+   0x2c45a89626737ce7ae00000000000000000000000000000000
+   0xb193af721959ace3ef3180000000000000000
+   0xf084b01d9500f96e0000000000000000000000000000000002a35bc60a46930d
+   0x2159bb648e82e092e8ee6aa0000000000000000000000000000057b
+   0x7859bdfd2b3c6c6d4ac0f168e40000000000000000
+   0x830e36d2adedbcba00000000000000000000000000002f544f95c85d4d17b937
+   0x16f24db9dfdfed83afd06700816a00000000000000000000000046b63448
+   0x4d31d311e48d2c8e482b458c88248540000000000000000
+   0xee39ebe7c11057e6000000000000000000000002b5f6f1cc833f7fd1e4badc8d
+   0xef3a1bf5921bcd9da2171fc071909a320000000000000000000336b0a2d90061
+   0x2fd20050b94008c0cdc0a853a271a8deda6c0000000000000000
+   0x2ffbb90dae5763aa000000000000000000235109f9754b88eceb1a46f5c2deaf
+   0x89b6a6e6eee3b07d0398c1c8c470aea0000000000000023135520ab9d2d57d7
+   0x1cf05ec2b821c5231de401c8a786081bb54f2e03400000000000966bf
+   0x3dc4b5a05590ddc600000000000001a9dcf5489928bde0e3e7845979930aeaf5
+   0x7843cf3f64d2d7602069518a5e6255e200000000016ed0358be549ebcb5721c9
+   0x113a6e84a1aa8911727266d0b8849835e3729c2238505c0000005c49261c36
+theorem flatBin0_2964_ok : seriesA 0 1 2964 156 = flatBin0_2964 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_2808_3120 := flatBin0_2808 + flatBin0_2964
+theorem flatSum0_2808_3120_ok : seriesA 0 1 2808 312 = flatSum0_2808_3120 :=
+  plus flatBin0_2808_ok flatBin0_2964_ok
+def flatBin0_3120 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1754ce3000000000000000000000000000000000
+   0xb7c23fbebca0000000000000000
+   0x41803f0b400000000000000000000000000000000000000000000151d
+   0x30b6b9cfdbe8000000000000000000000000000000000
+   0xd848124eeb693f600000000000000000
+   0x6ae3dd0dabe4280000000000000000000000000000000000000017dbce5419
+   0x2f2ded17a96d1882a800000000000000000000000000000000
+   0xb023846f55838fff832600000000000000000
+   0x83859db8f54d7a6a0000000000000000000000000000000002c21fb03739aa19
+   0x24ae8a2d6053caae1a1346a00000000000000000000000000000694
+   0x7cae38ac1610753d2b5cebae920000000000000000
+   0x988e221ca4ec66d4000000000000000000000000000032b2cc6cb4325afd0749
+   0x19a6bc22ab38a01a75fb635abb6c000000000000000000000000550d2376
+   0x51f7f6ceb85cdfc96db22f242a7cf640000000000000000
+   0xa30d40ca7c6976ba000000000000000000000002f071408e8468b68a8f72f5c9
+   0xdad57412dca4ff5cf65f61a322ff5ba00000000000000000003dc13d278d2d1
+   0x33861485b8370fcd5776bf1a859dd5f4d3920000000000000001
+   0x2392d101ba238c3c0000000000000000002687877545e5aeabebe1d5a60d1e89
+   0xcd9d54fcaf3bb3a8f50a701cbfa37ea40000000000000029f9c5eba04772d59f
+   0x1f72a2966e7166df850d2fa6064b6686e5ecf86ac00000000000aa36f
+   0xe82d3c5576d67a200000000000001d1dbe24cda3efc95474bfb2030841fd799
+   0x6b7ba0e48508e9cdfd0278039d156bd20000000001b4da1cefb6158f2127d6a8
+   0x12cf4ca66500c2af49c0fa42c97740310ed6651f32213a0000006886c2049d
+theorem flatBin0_3120_ok : seriesA 0 1 3120 156 = flatBin0_3120 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_3276 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x11503f2e00000000000000000000000000000000
+   0x87e89391d2a0000000000000000
+   0x369348c73000000000000000000000000000000000000000000003aad
+   0x2537fb8c42d9f00000000000000000000000000000000
+   0xa2b3f6756dcbac6d0000000000000000
+   0x528da280a2a715000000000000000000000000000000000000001982045319
+   0x233c84e1a6a1ad56bd00000000000000000000000000000000
+   0x839e62c151497682427630000000000000000
+   0xa39e958538057dc700000000000000000000000000000000028a8ced86697aeb
+   0x1afd78ea875fe60c7cdb5ff000000000000000000000000000004e6
+   0x5cc63a73aad8e19c029a11bd7d0000000000000000
+   0x59e7641a4464318d00000000000000000000000000002bcf60df930e5d2e30e5
+   0x12bb141b396ae86cc8431e19fd4d0000000000000000000000003e2d2f52
+   0x3cf060b084de6b4126e858033622b430000000000000000
+   0x755c0df40f585edf00000000000000000000000275ac19482e4cd7173bed4fcb
+   0xc4657caa312c7a6b4300eef6d57b83d700000000000000000002cbd4be664493
+   0x265dbf19f6be11b8355a48e3a5dfc2c6f8850000000000000000
+   0x34c6a2b0e7e389650000000000000000001fbad6174de4781c6eb734bae2b22d
+   0x136a04325f05ab90d7d48c68996017d5000000000000001e4ee4f9fe0e613f8d
+   0x177eab07af0a786e1a96cd929030223c47141abfb000000000007c094
+   0xcbb89c12b474ff87000000000000017cec4afd2e9b490dc2fabd6201e4da9d03
+   0xf8e89e34cd79276ee1766f92ddaec52f00000000013b7d6205755db8cbd47d76
+   0xe1dc2485c54312d578e0bdec7a308c05fc1a9efcaec2d0000004c619a28a7
+theorem flatBin0_3276_ok : seriesA 0 1 3276 156 = flatBin0_3276 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_3120_3432 := flatBin0_3120 + flatBin0_3276
+theorem flatSum0_3120_3432_ok : seriesA 0 1 3120 312 = flatSum0_3120_3432 :=
+  plus flatBin0_3120_ok flatBin0_3276_ok
+def flatSum0_2808_3432 := flatSum0_2808_3120 + flatSum0_3120_3432
+theorem flatSum0_2808_3432_ok : seriesA 0 1 2808 624 = flatSum0_2808_3432 :=
+  plus flatSum0_2808_3120_ok flatSum0_3120_3432_ok
+def flatSum0_2340_3432 := flatSum0_2340_2808 + flatSum0_2808_3432
+theorem flatSum0_2340_3432_ok : seriesA 0 1 2340 1092 = flatSum0_2340_3432 :=
+  plus flatSum0_2340_2808_ok flatSum0_2808_3432_ok
+def flatBin0_3432 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1a4c6bb600000000000000000000000000000000
+   0xddef080196e0000000000000000
+   0x26d00b979000000000000000000000000000000000000000000003a3a
+   0x21c805da03b9300000000000000000000000000000000
+   0xb0877aade9bb8f730000000000000000
+   0x387ae221d92aad0000000000000000000000000000000000000017124ff422
+   0x1c6047485889c0dbc700000000000000000000000000000000
+   0x7b3fd167362a5de6b8f470000000000000000
+   0xc24ef711fe01f15000000000000000000000000000000000236978c2d21db84
+   0x14c4db5bf6a1e94165b2a1b00000000000000000000000000000346
+   0x5157ca2c7f796c9d1ca65a54730000000000000000
+   0xa9950c69ababa64d000000000000000000000000000025174d9f1e8e65185fd6
+   0xe3b4ed717894b378b043172b06f000000000000000000000000297bc87f
+   0x33f0441cea96bd21c550d1e59a4e6cf0000000000000000
+   0xb5f8d71fc52e211d0000000000000000000000020e7405c11d0cda480cbfbaec
+   0x95d5c73488feea5ad28fa7ae2cb8cd5300000000000000000001e45b045ef900
+   0x2069790ec49cf7f6b537bc8e02e4049a345b0000000000000000
+   0x91f41466801160250000000000000000001a8342723e8643ba8540f86d88cb36
+   0x1f08cd6d84127de66eeedaaf58cc33470000000000000014f81cde2292e388ae
+   0x13e221461ccf7b847886024f87cb1f57a85c9e3f7000000000005fd88
+   0x40fad7cf97ff1e5000000000000014073be7046a111af4f41af51cb27d6ad0c
+   0x470179fa5fd160837c397856508f58bb0000000000e005b90c8d4e11bf2c0d85
+   0xc0953feaf3d1ab29c934fbdde32cac9856aecd8c69af30000003c08d61c80
+theorem flatBin0_3432_ok : seriesA 0 1 3432 156 = flatBin0_3432 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_3588 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2170973800000000000000000000000000000000
+   0x10c062cc61140000000000000000
+   0x27f19f6f700000000000000000000000000000000000000000000514f
+   0x2505c3f2a688b00000000000000000000000000000000
+   0xc0f5aac417b8613b0000000000000000
+   0x37c81d68a0ce45000000000000000000000000000000000000001c2ee7dfa1
+   0x1cdebc2e6d722fc4d500000000000000000000000000000000
+   0x7ea5aef4107e7f2b0c7a10000000000000000
+   0x482cc9ad0ca5c10f000000000000000000000000000000000287ba7d08c17f05
+   0x14327bb0d0600a89dc66ca300000000000000000000000000000321
+   0x5033199060ce8dceb9f8f3d3470000000000000000
+   0x2b6f7636b89f2ed50000000000000000000000000000288111d4d0ff31bd1105
+   0xd6cea8f4692d89c9fdb12395c7500000000000000000000000026b1d207
+   0x31be65ffacec1fb26ee900558ef63790000000000000000
+   0x7d9fd10734ea3d2f0000000000000000000000022bcb7cbfce713f739461a735
+   0x8a59e286745160e9b1fea75f30a5d4d300000000000000000001bb51a33923ea
+   0x1e66a6a7520633c5760bd9da93c42f55d4770000000000000000
+   0x316fbbbb4947d1d50000000000000000001b46872d762ccbeb04fe3c11346abd
+   0xf1e39bde1f17ba3dd650fa5f73b06c50000000000000012eb264951bea997d0
+   0x125e594580d7172b58c2fd8f71fbb145f3cc6fe390000000000057264
+   0x5858fb922c2f1c2f0000000000000143204cc8c307b2a89ead6a13f195ebf9ed
+   0x52cbf58d45eb55b99692495b0f0802c30000000000c7f39a080c4f7d1ac6d0a5
+   0xaff457e15df4d2326545ed1fbab471a052b0fb1bc2cd700000035fca3a702
+theorem flatBin0_3588_ok : seriesA 0 1 3588 156 = flatBin0_3588 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_3432_3744 := flatBin0_3432 + flatBin0_3588
+theorem flatSum0_3432_3744_ok : seriesA 0 1 3432 312 = flatSum0_3432_3744 :=
+  plus flatBin0_3432_ok flatBin0_3588_ok
+def flatBin0_3744 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x220141e600000000000000000000000000000000
+   0x1102b53089560000000000000000
+   0x2fa218f67000000000000000000000000000000000000000000003da6
+   0x29bbfe847941d00000000000000000000000000000000
+   0xd06644fa6ba064850000000000000000
+   0x4474ecd85750a1000000000000000000000000000000000000001b03df8afa
+   0x21e7dcd3e27e78aa9f00000000000000000000000000000000
+   0x8d96064e2a853e477296b0000000000000000
+   0x880449c17a64f173000000000000000000000000000000000297d60bf7705bec
+   0x182800833dfd4695ce86fbd000000000000000000000000000003e1
+   0x5b7b58c75ee286bbfc32c0829d0000000000000000
+   0xf1838eca738c192100000000000000000000000000002ab3a4c4e10477ce953e
+   0x10308f4fe4f6190af4acafc29417000000000000000000000000301e3cb5
+   0x396beac8dfc1b7e6984d5a0a0e0a1530000000000000000
+   0xad003d49c5c0190b00000000000000000000000252a5d9285ce1bb59168bd61c
+   0xa75667f5fde31933cb5984b43b8ec2250000000000000000000226d4ba3639e1
+   0x23559f4a055641c4d3747d3d9748fdf8d8f50000000000000000
+   0x2fa659f7c27357c90000000000000000001d6be46b7ddc40a67748237673b226
+   0x97408e29742394a74833f93a13a1a8ff0000000000000017701ad26bef9eca4c
+   0x156ce009ecbf8747cf844a29594e4831f2f9ca3eb0000000000069685
+   0xc9da3515a89fe3e3000000000000015e1a481430e3bcff806dd35b048a1d4ff4
+   0xbf6c50f39e5acebd41ae845d4638171d0000000000f6b03ce24ab85f8e5f81ce
+   0xcd814f97a788e347effbc5405ca6d47a313a233bfbe1d000000412d7d020d
+theorem flatBin0_3744_ok : seriesA 0 1 3744 156 = flatBin0_3744 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_3900 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x27b951d400000000000000000000000000000000
+   0x14791b6989580000000000000000
+   0x37d40ad34000000000000000000000000000000000000000000003044
+   0x31f8a8fbfdd7400000000000000000000000000000000
+   0xf9bc3c9fdc0cd1280000000000000000
+   0x528427a8dcba9c000000000000000000000000000000000000001a099a8cf4
+   0x28cd90de0aa75fab2800000000000000000000000000000000
+   0xa887ce8198a39aa79fa8c0000000000000000
+   0x49273ab5c259a6e80000000000000000000000000000000002a699252327f6f8
+   0x1d024b2e8191583026fe778000000000000000000000000000004b6
+   0x6c0e7ad9e333d9e0562ca5ceec0000000000000000
+   0x51a42dc5bac0860c00000000000000000000000000002cc02c2d1ea45f637594
+   0x1357f05071d1098ee5b7f1cf25a80000000000000000000000003a613f2a
+   0x434b04fd786741cd960357f2b352bcc0000000000000000
+   0x116a7b454c83384000000000000000000000000276d2925d27d3684484059428
+   0xc6aa3d6fdafd6cfc872f75e53296685000000000000000000002997125915db1
+   0x2917b230c73c73aee585260eff0d5882c2b40000000000000000
+   0x5b12a34e596289b40000000000000000001f65310aecc64a5e9e737e20ad98a4
+   0xfec33b7add5b9dc3c529489753ae03b0000000000000001c254548e4457c3d74
+   0x18bc7926734aaa8c94e1f3ffed39db108b1758044000000000007c49b
+   0xf951ae6ec2bf1d080000000000000176741ea918dafc9d81c13e58218c038988
+   0xab459c2ce99fa3df02be7bdcf721961800000000012641852ee16787acfd4732
+   0xeba79c93d6ceb5d4883be1b4cd0b616c0c6ba23cc44ac0000004c538b421e
+theorem flatBin0_3900_ok : seriesA 0 1 3900 156 = flatBin0_3900 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_3744_4056 := flatBin0_3744 + flatBin0_3900
+theorem flatSum0_3744_4056_ok : seriesA 0 1 3744 312 = flatSum0_3744_4056 :=
+  plus flatBin0_3744_ok flatBin0_3900_ok
+def flatSum0_3432_4056 := flatSum0_3432_3744 + flatSum0_3744_4056
+theorem flatSum0_3432_4056_ok : seriesA 0 1 3432 624 = flatSum0_3432_4056 :=
+  plus flatSum0_3432_3744_ok flatSum0_3744_4056_ok
+def flatBin0_4056 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2cad229e00000000000000000000000000000000
+   0x1762a373686a0000000000000000
+   0x3afb4ddb3000000000000000000000000000000000000000000002dcf
+   0x387b1b0ec0ed300000000000000000000000000000000
+   0x11bbfded9e34291970000000000000000
+   0x5a2c03f1b86dd7000000000000000000000000000000000000001afd85e70f
+   0x2e0db303c2c0b06ec700000000000000000000000000000000
+   0xbdece1714b72439d5df1f0000000000000000
+   0x35758bfbc2a941730000000000000000000000000000000002d429fb393f5c0b
+   0x208ff7e130c269fb47c13af00000000000000000000000000000534
+   0x78a426adfcf170c4c5bb5886cb0000000000000000
+   0x2cd3018704de359700000000000000000000000000003042e57f23a1443f90ef
+   0x158ddfbc8530ae2f6cbc4f6119cf000000000000000000000000408bae6f
+   0x4a6b3eae4df99b045f441c33fd453170000000000000000
+   0x2c0b8ddcdd0b4d3b000000000000000000000002aa27d2c2f563781f5627a1fb
+   0xdb976fe2fa6fb70b2426990e2085def700000000000000000002dd5dfe2ced26
+   0x2d07b3df3164bc86d7b356a53e7a092236830000000000000000
+   0x890e65d383bdfb1f00000000000000000021e85ad86ef0d5f4a7f0cef1bf0aaf
+   0xce974319d24b5bdc5447915f00141f47000000000000001edab0ddc7ac73f316
+   0x1ae068cd9d290ad2bd30b007b30d5c5b082d004bf0000000000088446
+   0x110c4d93fa64903300000000000001930e3118be9b7715320d60d481fb9ec9db
+   0xde352ae612f2f1e403737158ec43375f000000000140925ee7181577ae7fd67a
+   0xfe106ac43499008a71362438091b90d703dee4a39dd9b0000005307ea9353
+theorem flatBin0_4056_ok : seriesA 0 1 4056 156 = flatBin0_4056 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_4212 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2b3c985600000000000000000000000000000000
+   0x16ee27b3f1fa0000000000000000
+   0x3aa2b438b000000000000000000000000000000000000000000002f23
+   0x3964ccbb3a14500000000000000000000000000000000
+   0x1205d00064da8fc3f0000000000000000
+   0x5cbff7582b13e9000000000000000000000000000000000000001bdcdfa015
+   0x2fae1901b38908048300000000000000000000000000000000
+   0xc405e8094fee052085a610000000000000000
+   0x201e2ccf02db1b050000000000000000000000000000000002f4490d018e3a65
+   0x21f33fe81f3324c0af50c530000000000000000000000000000056d
+   0x7d46eee5ac5516f0dc34e43bd10000000000000000
+   0xc36a54468f7cef5d0000000000000000000000000000329f1d8bd6bfdbbff3b9
+   0x16838213ebedc5e05bfc6008fb7f00000000000000000000000043a7750f
+   0x4d62d23b4d9428e5be66aac7bb893850000000000000000
+   0x3a5037f6c9818e55000000000000000000000002cbefe2a5d8b772d7c78e5b25
+   0xe527c46e40869a75b76efc4dcad4397300000000000000000003017d394dccae
+   0x2ec5dae1ea0d9ba6bd5fdf17520ad55ff7010000000000000000
+   0x8de5249df07c5295000000000000000000238884186a45227774c191efa9f3f1
+   0xb2e42382c832deb4fc3c42e046bc05700000000000000205547a284d8d31a50
+   0x1bd9528d97fb08aa515ebd3c1c2291e828bc4cbdd000000000008ddc5
+   0x862d2d99eae41bd00000000000001a53aa5d561a0a1425ad0b7fb8d8713986d
+   0xd24baaf080396e736de9cc401d77bb9b00000000014f155a18db17abd2c2bb70
+   0x1067443f1d6f58e67d695e3173b1a7585ed22f065375a9000000562acc8c9f
+theorem flatBin0_4212_ok : seriesA 0 1 4212 156 = flatBin0_4212 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_4056_4368 := flatBin0_4056 + flatBin0_4212
+theorem flatSum0_4056_4368_ok : seriesA 0 1 4056 312 = flatSum0_4056_4368 :=
+  plus flatBin0_4056_ok flatBin0_4212_ok
+def flatBin0_4368 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x25bd459c00000000000000000000000000000000
+   0x13e67373b4a60000000000000000
+   0x406b1b0bb0000000000000000000000000000000000000000000024ab
+   0x39f999e9a1e0300000000000000000000000000000000
+   0x1171c4e26d1df63b50000000000000000
+   0x69092f76b54f57000000000000000000000000000000000000001b49e3c5f9
+   0x32c1a040df3ae341ff00000000000000000000000000000000
+   0xc804c80416af92c59acd90000000000000000
+   0xe68caba1e2e0ab550000000000000000000000000000000003089c48c5f4bec9
+   0x250a7ddd33fa9fb6215387100000000000000000000000000000639
+   0x83918256b13f8bdbc423047cc70000000000000000
+   0xa3beb0b51ce78e8b0000000000000000000000000000350cbabacde060a29b3d
+   0x18e0549eae55efeab78c6184a43b0000000000000000000000004e065004
+   0x52a163b5b894a45f62be025234f07dd0000000000000000
+   0x7ac75671fdf0b2dd000000000000000000000002f6209add05b675056cbd8c51
+   0xfeca91b6c0d5d362ec44df262d672fe900000000000000000003784453dcae87
+   0x326ae30ec8d784002e334b8433b4d6e248ef0000000000000000
+   0xdd305d060215afcb00000000000000000025d4c161ea44e321426082d98bd03d
+   0x80464dc02f5929407c459bd4d973263b0000000000000025440914619b236519
+   0x1e2bbbcbf0dbec1fcf3c27cd2539d2863a18b647d000000000009e1cc
+   0xfbebba24c3b4059d00000000000001c18c3a4350408e20dcd6dba8b76c33b7c1
+   0xbe6edf52ffdc9a03ccc015492908650900000000018100047acfc5e9689bf14e
+   0x11cf6ca485e506b443c00e8955dfd5a8c4c2666b46f60f000000600a0208b9
+theorem flatBin0_4368_ok : seriesA 0 1 4368 156 = flatBin0_4368 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_4524 := pages
+   0x81000000000000000000000000000000000000000000000000
+   0x1a1bc9c100000000000000000000000000000000
+   0xd466c3136870000000000000000
+   0x3d48177f20000000000000000000000000000000000000000000012b9
+   0x316ac6acbd00400000000000000000000000000000000
+   0xdd5db308b3f045dc0000000000000000
+   0x648940cf62733e0000000000000000000000000000000000000015867c6d75
+   0x2d89e83e4748330cc000000000000000000000000000000000
+   0xa96ff6389162eea3b1d240000000000000000
+   0x484586fcf0ae030600000000000000000000000000000000028ae11bb3232771
+   0x21e3468f4054874a4d2ff4c000000000000000000000000000005f8
+   0x7309b8584cd0561db352017e500000000000000000
+   0x73e792c1aeff28b600000000000000000000000000002d8b5e81eadaf67e353d
+   0x16f322b15f869186b6d46ec64c600000000000000000000000004ab95cb6
+   0x4978e7b1fd176b0283728210fc2ce8c0000000000000000
+   0xc6fb5212eecf19ee00000000000000000000000292aaa53c4269b208328abdc9
+   0xebcc0f01d1e33840d1556fb8cbd86274000000000000000000035059728d4c28
+   0x2d3c4e9584fffefdbccb5b5960794e477d880000000000000000
+   0x9518e4e0d0e8268e00000000000000000021125c0eb1aa32b6c327afb8e52235
+   0xe8dd9b2298f08cd8a737f4c2a2d537c8000000000000002375bfd5b9c903051c
+   0x1b3118ef6ab6580a2686227a878503925cdef2d9400000000000925da
+   0x92886b0966655aa6000000000000018a24ac27a0e40e2e0e7a5277dc06cda781
+   0xd19db211e15b29c374d4b82181a19bfc00000000016cc9230db9dd4101c952df
+   0x1014432b24500abeb5eb8508c0f00e501693141bd58d3000000058c7502466
+theorem flatBin0_4524_ok : seriesA 0 1 4524 129 = flatBin0_4524 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_4368_4653 := flatBin0_4368 + flatBin0_4524
+theorem flatSum0_4368_4653_ok : seriesA 0 1 4368 285 = flatSum0_4368_4653 :=
+  plus flatBin0_4368_ok flatBin0_4524_ok
+def flatSum0_4056_4653 := flatSum0_4056_4368 + flatSum0_4368_4653
+theorem flatSum0_4056_4653_ok : seriesA 0 1 4056 597 = flatSum0_4056_4653 :=
+  plus flatSum0_4056_4368_ok flatSum0_4368_4653_ok
+def flatSum0_3432_4653 := flatSum0_3432_4056 + flatSum0_4056_4653
+theorem flatSum0_3432_4653_ok : seriesA 0 1 3432 1221 = flatSum0_3432_4653 :=
+  plus flatSum0_3432_4056_ok flatSum0_4056_4653_ok
+def flatSum0_2340_4653 := flatSum0_2340_3432 + flatSum0_3432_4653
+theorem flatSum0_2340_4653_ok : seriesA 0 1 2340 2313 = flatSum0_2340_4653 :=
+  plus flatSum0_2340_3432_ok flatSum0_3432_4653_ok
+def flatSum0_0_4653 := flatSum0_0_2340 + flatSum0_2340_4653
+theorem flatSum0_0_4653_ok : seriesA 0 1 0 4653 = flatSum0_0_4653 :=
+  plus flatSum0_0_2340_ok flatSum0_2340_4653_ok
+def half00 := flatSum0_0_4653
+theorem result00 : seriesA 0 1 0 4653 = half00 := flatSum0_0_4653_ok
+def flatBin0_4653 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1413716200000000000000000000000000000000
+   0xa02ef5799a60000000000000000
+   0x49615fda60000000000000000000000000000000000000000000029bd
+   0x315fcf4742d2800000000000000000000000000000000
+   0xcec75fd73556e42e0000000000000000
+   0x766a272616f366000000000000000000000000000000000000001ab8929461
+   0x2fce7b70837a68ab9000000000000000000000000000000000
+   0xa8c89a8e3b692247a8e720000000000000000
+   0x9b9e8520af8471600000000000000000000000000000000002f48a26a5ba2be9
+   0x244dbfb5eb70b77d49a47d2000000000000000000000000000006fb
+   0x763222ccc5e83991a6ee9afcdc0000000000000000
+   0xad44d2fdf0981b9a0000000000000000000000000000341247bb018e4b9c8659
+   0x18da8cb576052fc6c4ee0e5ae87400000000000000000000000056e9f542
+   0x4ce60c14630caefe2507ed04b6c072e0000000000000000
+   0x98a0ffd948616e10000000000000000000000002ec8d93e0c5798b20d5630491
+   0x115daf3d45f54f0af6fe07375d9370200000000000000000003d61ff8d5add0
+   0x2ff028282fb3def8d18527263a2f3ff2a36c0000000000000001
+   0x7633f45354a713b2000000000000000000258479b7b1570af191a9c0be7f7a21
+   0xc0c71901a6943baac01b97f46b6e166c0000000000000028e46cfff49cf34a0b
+   0x1d139d72599ffb8180944ec03951f72d3f761acb600000000000a0504
+   0xbf0e11314fb7d0c800000000000001bf3e6c0ae805d0cb701e0a53c21c78cb59
+   0xd6d55ca049bcd3f5e2ba3c2355c811a0000000001a34dfffb211690c22f1331
+   0x114faf95ae539553b27229ae1775200e730a70a2cbbfd4000000618fa91b71
+theorem flatBin0_4653_ok : seriesA 0 1 4653 156 = flatBin0_4653 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_4809 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1dfb7a8200000000000000000000000000000000
+   0x104e740793200000000000000000
+   0x298c068ea000000000000000000000000000000000000000000003cc6
+   0x2874d2221673a00000000000000000000000000000000
+   0xd3bcfbf2b82eb7060000000000000000
+   0x411611a5cff24e000000000000000000000000000000000000001a38aeef3a
+   0x219de4810981020cae00000000000000000000000000000000
+   0x90cf4e70624e9489a029a0000000000000000
+   0xa89ae01fa984f3b400000000000000000000000000000000028d5368a51aeecc
+   0x1800783bbe6bb3e91a8849c000000000000000000000000000003c4
+   0x5d1b373a023b062db1f24711e40000000000000000
+   0x66e48611e999cd2a00000000000000000000000000002a321a91cf71ccc06c96
+   0x100d670f3f6691c4ed1ec90395da0000000000000000000000002eec88c2
+   0x3a17f24e91966a83c1281eb991bd93e0000000000000000
+   0xcf804b562b727cb40000000000000000000000024b26683f440dd7bd805a97ac
+   0xa59d7132c2171debfe347c6e4f4713fc0000000000000000000219c66a3ed812
+   0x2393fddbe5192dd47cb989bb2cb5027779240000000000000000
+   0xc800db4c421356120000000000000000001d088f3589bc3116ee9cba27d583ce
+   0x75321a3998c0035172191a4c6924f1e20000000000000016e8f3d5920db5c208
+   0x157fa016dd2bf4a607078a66e0cca23409c29415600000000000683a9
+   0xa5bf651abf63247c0000000000000159a2ddcb6a2dd25c46267ce2ef43ef5164
+   0x96e0cb560d67b1251e8936e45361cce40000000000f186500cc74e0aac9b9854
+   0xcdb3c409a78c9a5cfdeaa6dfa7cde54933deece4cce1c000000406facf40e
+theorem flatBin0_4809_ok : seriesA 0 1 4809 156 = flatBin0_4809 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_4965 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x21adb59600000000000000000000000000000000
+   0x11439dea7f100000000000000000
+   0x2cdc76117000000000000000000000000000000000000000000004542
+   0x2b3c49706665100000000000000000000000000000000
+   0xd94faf511f7163550000000000000000
+   0x44fa625c58ee1f000000000000000000000000000000000000001e03e10054
+   0x22dfc6a0f5029bbcd100000000000000000000000000000000
+   0x91c9c18f8c808f85627350000000000000000
+   0xf0873481d3033810000000000000000000000000000000002de346be6f7eabe
+   0x1866216fd6b67d525ea235f000000000000000000000000000003e9
+   0x5c823f88d78b8e64b86536103f0000000000000000
+   0x3c988b1ba03700ab00000000000000000000000000002e47b382643b9cd0f98c
+   0x101429fdea47f8799f6c0c55ef350000000000000000000000002fdc6059
+   0x392c67fbc7cadd323696eaf81d16da10000000000000000
+   0x439fb8493f6d6a6900000000000000000000000276f2951ff860288b99c7a7f6
+   0xa40d2b5277dd00e7802bf46210d05a07000000000000000000021cea4c3fb6c8
+   0x22c4ae5ef4b4cf0d3dfd67fa935775c7cf270000000000000000
+   0x9fc1d9b62a6cc4eb0000000000000000001eae95edef996e4216962b9f979294
+   0x61e456811338261791beaa40e097c6e50000000000000016c9446892159be25a
+   0x14e610e8f5c324b8446e43be661ac613e0ddf91a100000000000665eb
+   0xbb5fa936d4ae7ca90000000000000168563e453128af043f4d872181fa0507be
+   0xebc4aad30ee5259b9d04072d139231770000000000ee1135d9999039746c68bb
+   0xc72d716f31903306cb8557d3ea3c198bd71b1ecf1fbc70000003edffb3fd7
+theorem flatBin0_4965_ok : seriesA 0 1 4965 156 = flatBin0_4965 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_4809_5121 := flatBin0_4809 + flatBin0_4965
+theorem flatSum0_4809_5121_ok : seriesA 0 1 4809 312 = flatSum0_4809_5121 :=
+  plus flatBin0_4809_ok flatBin0_4965_ok
+def flatSum0_4653_5121 := flatBin0_4653 + flatSum0_4809_5121
+theorem flatSum0_4653_5121_ok : seriesA 0 1 4653 468 = flatSum0_4653_5121 :=
+  plus flatBin0_4653_ok flatSum0_4809_5121_ok
+def flatBin0_5121 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2453a70c00000000000000000000000000000000
+   0x12be61830a7c0000000000000000
+   0x35537853800000000000000000000000000000000000000000000366e
+   0x319767b7bb26000000000000000000000000000000000
+   0xf347520f25be42e40000000000000000
+   0x545656029565ca000000000000000000000000000000000000001ccd1de8fc
+   0x2908f5aa1054248b0600000000000000000000000000000000
+   0xa5dfcc411a991eef4f8fa0000000000000000
+   0x933011bd7c7ed00c0000000000000000000000000000000002f19794ee7888be
+   0x1cf8963083777ac0a302270000000000000000000000000000004cf
+   0x6a17f2519f3057f3df912561980000000000000000
+   0x12e4bbb668473202000000000000000000000000000030b6450aed021014a1dc
+   0x13234aea6b5e768b467feef2cee60000000000000000000000003ad6c0f1
+   0x41cc75463fa4afcfd45a31d66794b120000000000000000
+   0x666cc832c80877ac0000000000000000000000029fedae600b76f97646060c8e
+   0xc3195880cadd558331bab3421ae76b700000000000000000000296a260defef2
+   0x280c7151570baff97a170f106bcf3cae29680000000000000000
+   0xa2e1e2fa6b709c6200000000000000000020dd1b2431561fe6127045b468cbbc
+   0xfe53224958ba413cd3196b6482bfbc76000000000000001bc6e4ecddf160e8af
+   0x180e0594f9d3fd32bf7c3bc87980b7f0ca770a7c200000000000796dc
+   0xb78e8cdbfe18898c0000000000000182f6ffc279e62a204f5b2522b4288021ee
+   0x3fc7f7748825aa2b9fc08b8110aadf2000000000012098a97d0a9047e059c239
+   0xe4d98ee2bcc33f67a61e146ab2f256d391a76e2450f180000004a50b989d2
+theorem flatBin0_5121_ok : seriesA 0 1 5121 156 = flatBin0_5121 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_5277 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x29f8810800000000000000000000000000000000
+   0x163b0b7e598c0000000000000000
+   0x3c417cf88000000000000000000000000000000000000000000002dac
+   0x3a2841323a51600000000000000000000000000000000
+   0x11e1a9438dd3b37020000000000000000
+   0x623759b92a7692000000000000000000000000000000000000001c96f44886
+   0x302a277a2f67f0fc0c00000000000000000000000000000000
+   0xc13126de6ef0fea95527c0000000000000000
+   0xdc83365973f2cc5c000000000000000000000000000000000314a5c82dfcb664
+   0x21d2b9140064ac390bfff6e000000000000000000000000000005a3
+   0x7a58afed159e6ffdeaad326d220000000000000000
+   0x1db7d3bb8a8fbd3a000000000000000000000000000033f2eab18749f214d656
+   0x162df8d6cff9ec182eee8f74afdc00000000000000000000000044dad0dc
+   0x4b291d13c2c859eb1d62a62203d3c3c0000000000000000
+   0xb970ad886916e354000000000000000000000002d1b880f0929e45f1bf4b359c
+   0xe051625c3f4f1786e237abf9bfa35c1600000000000000000003037591c1081b
+   0x2d57c87206ff59091b705ac7731a2663115a0000000000000000
+   0x8d9e51206d9f2362000000000000000000235dca1506661a376e603de3dccbce
+   0xc3fe9d3f7f94c348db01d02adfdbc564000000000000002020783aa8bbd21048
+   0x1b0391529edd23fff8bf0da94358378fe8b5d5334000000000008a831
+   0x9690d8a5e22d711c00000000000001a0153d9882d2e4d2c9f71981d57cbf83e4
+   0xb18c71df1ecb03c5c70a25b7d19f27be00000000014b6e70d5386b0ad1643a89
+   0xff1b59fff9a67ae57a3df86e280a7feec5c356d51d0f20000005420f0c4c7
+theorem flatBin0_5277_ok : seriesA 0 1 5277 156 = flatBin0_5277 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_5121_5433 := flatBin0_5121 + flatBin0_5277
+theorem flatSum0_5121_5433_ok : seriesA 0 1 5121 312 = flatSum0_5121_5433 :=
+  plus flatBin0_5121_ok flatBin0_5277_ok
+def flatBin0_5433 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2c99001600000000000000000000000000000000
+   0x1819cdecf4280000000000000000
+   0x3f9f0aec20000000000000000000000000000000000000000000028cb
+   0x3fd6e7207ce2a00000000000000000000000000000000
+   0x13a7f7dea45501ca80000000000000000
+   0x6ba132f44e449e000000000000000000000000000000000000001cace21f3f
+   0x3581cdc5e213a743aa00000000000000000000000000000000
+   0xd51437d92e7dab488af1c0000000000000000
+   0xcbe3ece15140e734000000000000000000000000000000000337649977428645
+   0x25a096ddc95d083cb6a936c00000000000000000000000000000642
+   0x86a9703e5c2ce80e2b22817da20000000000000000
+   0x1af34766067e02ca0000000000000000000000000000370bc9555b9b17cd5f5b
+   0x189a511ceb575cb5078211d9a1e60000000000000000000000004ca1dcfc
+   0x525ba3e42c190375684ad53618e83a80000000000000000
+   0x80b3ead1abaa431400000000000000000000000300aef61c9b642a5b1033a7cd
+   0xf79e02ef46b8cc6ddd8cb1eeef09853c0000000000000000000358fd7f793c8c
+   0x3169d53d58e3f5a4cc32ea4a31565e9d24c20000000000000000
+   0xe62288e3e10a74c200000000000000000025b1160a16f4f7ac4b15792b71c99b
+   0xd021c7f4d49e79b91da55959cb7935ce00000000000000238ab3248e255d23e5
+   0x1d44fa7ba38a9730ea91fed4abc820335c49329200000000000098065
+   0x98bdb60044fa429c00000000000001baa6dd5f0be369221ab3adb64fe513931d
+   0x6bd1b3731ec48af4355c22fbab663cd400000000016cc02072a6b06f312c64e1
+   0x112d760105d8726dd77e32f4e3adcd7d4f7cc3e1269d4a0000005bc9134789
+theorem flatBin0_5433_ok : seriesA 0 1 5433 156 = flatBin0_5433 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_5589 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2c2a966200000000000000000000000000000000
+   0x17ed76fca08c0000000000000000
+   0x4455e243f000000000000000000000000000000000000000000002099
+   0x4426a84c5456b00000000000000000000000000000000
+   0x14a344897be48f40d0000000000000000
+   0x77b5f5dbb8929b000000000000000000000000000000000000001c21569887
+   0x3ae0a70fe96dd49fab00000000000000000000000000000000
+   0xe5c0b08dbdc57315109090000000000000000
+   0xba3f359fe13d5f030000000000000000000000000000000003541e57a0a37737
+   0x29dbb96dd01bc5caa5afa730000000000000000000000000000070e
+   0x92e6f08503587a96c6338e127d0000000000000000
+   0x61d98a4ab77c062b00000000000000000000000000003a2be558423aa519c893
+   0x1b7384238ddd7c774153709a74c300000000000000000000000056b830b5
+   0x5a3ad4a279835629113756cd5e117410000000000000000
+   0xff3a1b6787c1f03300000000000000000000000333cbed2e604414dee3d5e1ef
+   0x1405a612bb58bd78a2e07b24ffd45ac300000000000000000003c9537d18481f
+   0x3626ab4cb36777e8a7018faae2c0210bfd8d0000000000000001
+   0x7f75007382442e0b0000000000000000002857e90188876c197ce85d615c8733
+   0x2d4015d46ded4d32e96cff26fc9f1c5300000000000000281598089f73a8e3b4
+   0x20030a77347426496c9e932c9f22e6abcda55171100000000000a8f04
+   0x85b4a416e59908300000000000001da04792d39e54541af0ffd14fce5a6075f
+   0xd0829948607eb776b960450a5012e6a30000000001999ceb94a49d01eedb4eb3
+   0x12b9eada95832a12fe1d8df429a46cc056e48f05d1978d00000065900bd9e9
+theorem flatBin0_5589_ok : seriesA 0 1 5589 156 = flatBin0_5589 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_5433_5745 := flatBin0_5433 + flatBin0_5589
+theorem flatSum0_5433_5745_ok : seriesA 0 1 5433 312 = flatSum0_5433_5745 :=
+  plus flatBin0_5433_ok flatBin0_5589_ok
+def flatSum0_5121_5745 := flatSum0_5121_5433 + flatSum0_5433_5745
+theorem flatSum0_5121_5745_ok : seriesA 0 1 5121 624 = flatSum0_5121_5745 :=
+  plus flatSum0_5121_5433_ok flatSum0_5433_5745_ok
+def flatSum0_4653_5745 := flatSum0_4653_5121 + flatSum0_5121_5745
+theorem flatSum0_4653_5745_ok : seriesA 0 1 4653 1092 = flatSum0_4653_5745 :=
+  plus flatSum0_4653_5121_ok flatSum0_5121_5745_ok
+def flatBin0_5745 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x23f5a3f800000000000000000000000000000000
+   0x1339934881740000000000000000
+   0x51e9dc281000000000000000000000000000000000000000000001234
+   0x4524e8aa2437d00000000000000000000000000000000
+   0x13a6c054c1875de330000000000000000
+   0x9359dd4f5ebd730000000000000000000000000000000000000019cd943386
+   0x40bd97a66cd6f6599f00000000000000000000000000000000
+   0xed14b6567f473ece818fd0000000000000000
+   0xeee2c0b4cc865d3d00000000000000000000000000000000035b32b417db8216
+   0x2fb91dd4feb71023c65ee3d000000000000000000000000000008cd
+   0x9e1f320c0782eaaf07f8cecbb30000000000000000
+   0x6a2b3e84273b301300000000000000000000000000003d10110a0174c2f0fa5a
+   0x1fe138c17f0d38f9edb70ff557d70000000000000000000000006ca9c11f
+   0x637b526d162b306e7ffe87d60713a750000000000000000
+   0xa65631b34786e5fd0000000000000000000000036ecf34073f9123e8cc953546
+   0x438f4dea59ec3e43c8dbe0c83d5f4a4d00000000000000000004be4fb08d67f5
+   0x3c896be78b4c98d5b0ff66b226fbaca33d830000000000000001
+   0x9d53c595633305b30000000000000000002bc4785ed3d89809cae24774b7d0e2
+   0xd4d3ebfa7251488b55ffce0e26bad51700000000000000321024f25666c2533c
+   0x240f97ea59913ab2a820dc34a7afd40d3c1769ad500000000000c6d29
+   0xda6221d4828799fd0000000000000205b425af814f6769f3f3907914c800ed1e
+   0x9e7036baca1eb03ff0d0326564cccad0000000001fd1f62e95117298bf46095
+   0x152bd0fd38da7a3c26299751588b52f7f313a79d401443000000779928c9c9
+theorem flatBin0_5745_ok : seriesA 0 1 5745 156 = flatBin0_5745 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_5901 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x15dbd46000000000000000000000000000000000
+   0xb37f6bf0a840000000000000000
+   0x4bbd120780000000000000000000000000000000000000000000030f3
+   0x3483972bffdd400000000000000000000000000000000
+   0xe01f36f575df29580000000000000000
+   0x804c8b5354f7f6000000000000000000000000000000000000001eac46e34f
+   0x331b54bccaf4efae5200000000000000000000000000000000
+   0xb3d882b4ddd7ede9c56560000000000000000
+   0x31754a9f3e69f7900000000000000000000000000000000003636194fd4c9743
+   0x262e67a14e6e276fcef48dc0000000000000000000000000000077d
+   0x7b6b305a3036a5aa5479fa684c0000000000000000
+   0x12cd3c6dbcc1712600000000000000000000000000003a65cbb73e9ca085677f
+   0x19ac494067be824bd7522d1167720000000000000000000000005b44db88
+   0x4ef40162729c909471748ed6e5ba7de0000000000000000
+   0x8c5ff0831b95b4100000000000000000000000033290381f08385d6ad5ecec8b
+   0x5b2c0132474636455d1f394f7941dac00000000000000000003f3f41e0d90d9
+   0x3099c4573b99e1682fe5e8d3391e165a0a3c0000000000000001
+   0x668bc561d3ab81f6000000000000000000282a99a9e1914c2c54c0f6f1d6e157
+   0xdf6039ba76b65dca7b8f1b7ba02f7e12000000000000002984d63750c67bcaa6
+   0x1d357cc2b8755efeb15d1a1d36512a2477d3f5eae00000000000a1664
+   0x31a57600be8c69d000000000000001d7190383715a62ce8730e7ec30cb9576b3
+   0xc35a93b315f9895f9e0fe47a7c5177fc0000000001a5143344ca68babe7b0a2c
+   0x11467178a7e4146925301c2e65205f6358c0251204981c000000616d43eed8
+theorem flatBin0_5901_ok : seriesA 0 1 5901 156 = flatBin0_5901 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_5745_6057 := flatBin0_5745 + flatBin0_5901
+theorem flatSum0_5745_6057_ok : seriesA 0 1 5745 312 = flatSum0_5745_6057 :=
+  plus flatBin0_5745_ok flatBin0_5901_ok
+def flatBin0_6057 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1da4950400000000000000000000000000000000
+   0x104948557e720000000000000000
+   0x3124082980000000000000000000000000000000000000000000030bf
+   0x2f8f12fbc86b400000000000000000000000000000000
+   0xefc65d7d872670480000000000000000
+   0x531956e36a3144000000000000000000000000000000000000001af3e5eea5
+   0x29624648155ae2820000000000000000000000000000000000
+   0xaa217933da2aa11883a700000000000000000
+   0xccc023b0cd36d2fc0000000000000000000000000000000002d1f06de2b694ad
+   0x1dc194db03cb438bc98bc50000000000000000000000000000004dc
+   0x6e30b26e53f4ade2ebe22719e00000000000000000
+   0xd407c8d258dd278400000000000000000000000000002f7c9441179888268ca9
+   0x13c5a6ba3840bc5afbe76d1c0b100000000000000000000000003c07060e
+   0x448c18eed44f0dd968e0fa3efa08bb80000000000000000
+   0x775d3fe06a80206400000000000000000000000294931d591e309a757c91b9dd
+   0xc9e15b1fb150c5c500125a256254ac9800000000000000000002a63113bc7178
+   0x29b804d3c4f609139b49a82bc0e1418b63080000000000000000
+   0x899db45e129d4cbc00000000000000000020751ff6523566797e364832eaa8c1
+   0x826ccf27f453f92c376b225578804e28000000000000001c7810182764ae31c5
+   0x1908ab1c75443a332a15ddd6412a3edd394cf70e0000000000007dae3
+   0x5aaafbdb889a898c000000000000017f78af1fedc4532da2f5a51f5755e45dd5
+   0x63acb27d31859f632344f58efb002a400000000001281346f8e6c1dfa221562d
+   0xede31823e067ac6113a55631f057ac99149c6dc64b2600000004ce83ca211
+theorem flatBin0_6057_ok : seriesA 0 1 6057 156 = flatBin0_6057 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_6213 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2729c68400000000000000000000000000000000
+   0x146bc313d0ae0000000000000000
+   0x374a96f29000000000000000000000000000000000000000000002de1
+   0x3a1072edcb40500000000000000000000000000000000
+   0x11c2f54725ed03a850000000000000000
+   0x5df100bbfc53cb000000000000000000000000000000000000001cc3055cef
+   0x301dbc82a71a016e4b00000000000000000000000000000000
+   0xc209c61ad51a41d19a85f0000000000000000
+   0xbc5288446147dc6f0000000000000000000000000000000003189f06a29924ff
+   0x217f277081a94735030bb8300000000000000000000000000000565
+   0x7a5d1450b9dacdf8b7353cca4f0000000000000000
+   0xc513137bd22b0c47000000000000000000000000000033d1c408a55de9c67383
+   0x15bfe1a1e10073f6fc79a6c801a70000000000000000000000004177dfa5
+   0x4aa2b140374e86f39b949c97a19a1d30000000000000000
+   0x15443f7089707d1f000000000000000000000002c92c6933b2f96da17c8287bf
+   0xda3893196111b493fa1372f8b9985d6300000000000000000002d8ac27ce4845
+   0x2cbdb0efa748d4e1768eef555f76232cc19f0000000000000000
+   0x3ff8cc16e3b92f2f00000000000000000022aae9256d7fcf2f8e6b95240e37bb
+   0x29f1c32bf6c40e12f6cae29797c6359f000000000000001e34b40dbc86188c32
+   0x1a872caa21e62f2869074b74cc82ffc277e13396b000000000008600f
+   0x832bf47e4311db7000000000000019594fdd9131cb4d0bd2039e1ccf2593b67
+   0x300b967a9fcbfe147d36586cb42063eb000000000136d9bfe076b571ef7a9871
+   0xf9ad7b57adde65562356682ab40f961bc082f93fe4c47000000511b4362d5
+theorem flatBin0_6213_ok : seriesA 0 1 6213 156 = flatBin0_6213 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_6057_6369 := flatBin0_6057 + flatBin0_6213
+theorem flatSum0_6057_6369_ok : seriesA 0 1 6057 312 = flatSum0_6057_6369 :=
+  plus flatBin0_6057_ok flatBin0_6213_ok
+def flatSum0_5745_6369 := flatSum0_5745_6057 + flatSum0_6057_6369
+theorem flatSum0_5745_6369_ok : seriesA 0 1 5745 624 = flatSum0_5745_6369 :=
+  plus flatSum0_5745_6057_ok flatSum0_6057_6369_ok
+def flatBin0_6369 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2a653c9600000000000000000000000000000000
+   0x1677ba2b59960000000000000000
+   0x3cbaac234000000000000000000000000000000000000000000002ecd
+   0x40482588b155c00000000000000000000000000000000
+   0x1380438963e3d22a80000000000000000
+   0x6a9f30c8f5aed0000000000000000000000000000000000000001e81873e4b
+   0x35a8d8b6418ff191a800000000000000000000000000000000
+   0xd41e09d390fa820648bd40000000000000000
+   0xa65f6632f60542de000000000000000000000000000000000360e29c56c6bfdb
+   0x253a62feecaa26e1b9589be00000000000000000000000000000627
+   0x84f2400cfcf98390905f91d2ce0000000000000000
+   0xa04a9758a3187afc000000000000000000000000000038bbb82d909feda2406f
+   0x1805506e24f77ebe53c91be9fa240000000000000000000000004a5c22c5
+   0x509324ef30ef7890b50b89c7c9d27680000000000000000
+   0xcc25779ac7d7023e0000000000000000000000030a07c7ec8cb44c9c95907c1b
+   0xef5555366ee09e7ff0bd7feebf9daf0e00000000000000000003362e86dfe632
+   0x3001c7135a1a9f01f3fffaf540d6a506b07e0000000000000000
+   0x234c160bcc80de64000000000000000000259b0ac02dcb4dfeef03d01b784c87
+   0xedbebd7e8cdd558cd0fd3e9149a9209c0000000000000021d4302aa1b3433773
+   0x1c4dd0b2ab7c46e382d260f08e4e2cf85dba0fb100000000000091f55
+   0xf91e73edf1c513c600000000000001b52d6646ef7586834d859857eb6d804523
+   0xc5f950bcb9e28a6bc69397b892b0b3c6000000000159858b7440e5be60c2f42e
+   0x10907342c8e82e5f9c82b28ab0330aa033abaa96495a2600000057c55f8381
+theorem flatBin0_6369_ok : seriesA 0 1 6369 156 = flatBin0_6369 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_6525 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2a4c3bd200000000000000000000000000000000
+   0x16fd49f8048a0000000000000000
+   0x44f7cb610000000000000000000000000000000000000000000002487
+   0x45a1d47b6440400000000000000000000000000000000
+   0x14dc7327b9729d7400000000000000000
+   0x7f04531d149e18000000000000000000000000000000000000001d45974f8f
+   0x3cb08d841a528d010000000000000000000000000000000000
+   0xe8bf101d6277b2b7d553c0000000000000000
+   0x532473487554d3a400000000000000000000000000000000038335ddc3a1f523
+   0x2ad2ac5607546e0abdad7a800000000000000000000000000000774
+   0x939e0c1b76136bf81dd05d65ec0000000000000000
+   0x539cb3ea13366b000000000000000000000000000003ccdf4c15ff107e65e77
+   0x1bcc0f881bf819b74eedb2d6f1680000000000000000000000005a55b9ff
+   0x59eb9191c2399957c88eebf77b5de440000000000000000
+   0xc18b576458b1ed4c0000000000000000000000034cb9b9c6705342b4d0d51ad3
+   0x15279ff5994e5039dd83406b863f500000000000000000000003e458821e95c3
+   0x35a539d0cd75bfae6d3cd10bd70fb2b142c40000000000000001
+   0xb658b88a639d7428000000000000000000290bfaf93566add9491e41ca27a2c7
+   0xe6ad04875eb7d53eae4141aa90372b00000000000000028c8115faeb39c23b4
+   0x1f99e1bf3a92a748f97840a418d8eb285650a98ec00000000000a8a88
+   0x154f36ae9717529400000000000001ddc7f434261ad88e704b539cbafb73d8d3
+   0x55fbba43d73e584e670f16ec24f11f5800000000019dc6af260bbee0545e8215
+   0x1274553d6a09ef4bf80fdcbdb65b11551c1191d9a2bafc000000650a70b0ff
+theorem flatBin0_6525_ok : seriesA 0 1 6525 156 = flatBin0_6525 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_6369_6681 := flatBin0_6369 + flatBin0_6525
+theorem flatSum0_6369_6681_ok : seriesA 0 1 6369 312 = flatSum0_6369_6681 :=
+  plus flatBin0_6369_ok flatBin0_6525_ok
+def flatBin0_6681 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2b40d9ee00000000000000000000000000000000
+   0x17c1d4fe07ca0000000000000000
+   0x49fe0d03a000000000000000000000000000000000000000000001944
+   0x4c408569db59a00000000000000000000000000000000
+   0x16b4ee9b05c93d9a60000000000000000
+   0x8dba1081cecb20000000000000000000000000000000000000001b98957ddc
+   0x449a3a86415444731c00000000000000000000000000000000
+   0x103cb9ed91cf23d4172a840000000000000000
+   0xbf5bbc8c6bbf649c0000000000000000000000000000000003979d97b3faf3ae
+   0x30ccd66e2db4f7f0c66e6480000000000000000000000000000086c
+   0xa621a4f7f7ad1cdee32d3c71bc0000000000000000
+   0x39750daf3d85c28c00000000000000000000000000003ff6b75fc6a530cdb4e8
+   0x1fa9b0b71125670f87fc7f1e43b00000000000000000000000006650ebd4
+   0x65422df5e79c44ae0de7a5c529707d80000000000000000
+   0x231de89e5a1bcabc00000000000000000000000382c3f0e29e5d82d0dc29fc66
+   0x3a6315f9ddc9ebffc46170321e26d75800000000000000000004660745b2db0d
+   0x3c38390243bd0877c01e5e8d6f0e7f98cc2c0000000000000001
+   0x5d65a410ae4ad1a40000000000000000002bdb379304748d95dfb181e3faeb58
+   0xf8df4f71ab63f00896daf668ef2a45a8000000000000002de3847ce20001e60d
+   0x234b8a9fd313c85f3f54526c0169203d524dc3b1000000000000be2eb
+   0xf4f147160ec9375400000000000001feb2d436dcc55773fc9514f28af74c0006
+   0xa5817669a34e110c513d05a5dde164b00000000001cf08423aa8579943c9de0a
+   0x147d6839c7bc809dec31e2a801a5c0ce7b91d3c6089a44000000712c27d45a
+theorem flatBin0_6681_ok : seriesA 0 1 6681 156 = flatBin0_6681 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_6837 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1c1fdfe400000000000000000000000000000000
+   0xed3281fe9c80000000000000000
+   0x64eeba929000000000000000000000000000000000000000000000ca5
+   0x48a374e634baf00000000000000000000000000000000
+   0x13392ed6d830c60370000000000000000
+   0xc438c1f775cc430000000000000000000000000000000000000019142c81b3
+   0x4b7612621799efab8100000000000000000000000000000000
+   0xfe672bb41c9f75b6ceecd0000000000000000
+   0xfdc43656c9e474d50000000000000000000000000000000003b5bbf74993f8b7
+   0x38f1b04dd65f16a11d5edbb00000000000000000000000000000bbc
+   0xaedf1c8eac09a53c4d129743fb0000000000000000
+   0x596e3afe8c35607b0000000000000000000000000000458013d5c18de19ebbb7
+   0x2607531e466b4999b7c3e8c2c4f90000000000000000000000008e574086
+   0x6efa4eb8e847535aab9601744a4dde50000000000000000
+   0x4673a72a81adbe9d000000000000000000000003e8feb0a80cb9d967f71d2577
+   0x7f264a9fa091a347f625ffacd3a873930000000000000000000615d5d49c29ac
+   0x43954baf5a88bfca4fe6a6a819dc47b83fe30000000000000001
+   0x1edbd7df16b53a03000000000000000000317d0a831efa62cc4c1247793d9c2f
+   0x961b93fa34136c34df3102ca5ffc5651000000000000003efc0b542ffb9a4626
+   0x28297f357f944f13f6879b2dec1de06295714f82d00000000000e94fc
+   0xc0eb323eebdf127500000000000002441f76507a384ffc54b4a59c136859d1af
+   0xec37d405836438b31763c6a0870e94fb00000000027591c1744384f81933c79a
+   0x177dcacb59c38b85416fd561e4bcc67db99891a9cb693b0000008b1093b406
+theorem flatBin0_6837_ok : seriesA 0 1 6837 156 = flatBin0_6837 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_6681_6993 := flatBin0_6681 + flatBin0_6837
+theorem flatSum0_6681_6993_ok : seriesA 0 1 6681 312 = flatSum0_6681_6993 :=
+  plus flatBin0_6681_ok flatBin0_6837_ok
+def flatSum0_6369_6993 := flatSum0_6369_6681 + flatSum0_6681_6993
+theorem flatSum0_6369_6993_ok : seriesA 0 1 6369 624 = flatSum0_6369_6993 :=
+  plus flatSum0_6369_6681_ok flatSum0_6681_6993_ok
+def flatSum0_5745_6993 := flatSum0_5745_6369 + flatSum0_6369_6993
+theorem flatSum0_5745_6993_ok : seriesA 0 1 5745 1248 = flatSum0_5745_6993 :=
+  plus flatSum0_5745_6369_ok flatSum0_6369_6993_ok
+def flatSum0_4653_6993 := flatSum0_4653_5745 + flatSum0_5745_6993
+theorem flatSum0_4653_6993_ok : seriesA 0 1 4653 2340 = flatSum0_4653_6993 :=
+  plus flatSum0_4653_5745_ok flatSum0_5745_6993_ok
+def flatBin0_6993 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1b9204d000000000000000000000000000000000
+   0xf10a322bbb60000000000000000
+   0x30fd34f03000000000000000000000000000000000000000000003812
+   0x320131432d74900000000000000000000000000000000
+   0xf82b7ed00384a0b70000000000000000
+   0x534b7e211c5683000000000000000000000000000000000000002063d66db6
+   0x2b24e9dd24f815968500000000000000000000000000000000
+   0xb16e43d2ee0237117619b0000000000000000
+   0x738214bec846c6290000000000000000000000000000000003370f7a3927d778
+   0x1e84b50bc5293a75bc0ec97000000000000000000000000000004db
+   0x71a3429e89792063bdd4aa158d0000000000000000
+   0x4f52c9986a788fdf000000000000000000000000000034b32885ac0e99ca04da
+   0x13ed5eaf71123e97d209610dd3510000000000000000000000003b64ca97
+   0x459de52eb143a800514ba1435a0d5270000000000000000
+   0x8079f185c52cbe21000000000000000000000002cd2830d8d62cf69441153610
+   0xc83cf8bbe32973854b4901131156406f0000000000000000000297474393b5d2
+   0x29c0146405df5ff220d1a2e69e34abf263a50000000000000000
+   0x24738e2b331c386f0000000000000000002290746743bb703fb8cf1fd0b6dcda
+   0xd815084504d7ef37fe9e87ccd3280621000000000000001b8922bcb34c804b6f
+   0x18bd3c1031695b09fea7f54f933e8c6df183de5d7000000000007aff1
+   0x62ce25f61a9774e10000000000000191b191bdf562a31e7bae5310f4c65ac350
+   0xec805d8f1ed87618247f50e4d9c241af00000000011bacb4e5aa7c4a55cebd7d
+   0xe8b3494ba9b0097418bfd7dda9c8596f7bed43ac5ebe50000004a764c26f6
+theorem flatBin0_6993_ok : seriesA 0 1 6993 156 = flatBin0_6993 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_7149 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x2085367000000000000000000000000000000000
+   0x10ebd0a0cc8c0000000000000000
+   0x399e97289000000000000000000000000000000000000000000002b95
+   0x3acfe43e0650300000000000000000000000000000000
+   0x115ebf2cfff0f19710000000000000000
+   0x6885693c0a9c89000000000000000000000000000000000000001edb9f5057
+   0x333afd77cf1e8a43ef00000000000000000000000000000000
+   0xc7b36774170d28943a7b90000000000000000
+   0x288a828aaebd3acb0000000000000000000000000000000003642ffba338f7b7
+   0x243944f3b69a7880f8c38d500000000000000000000000000000617
+   0x8035fdc490a3915cc2725a808f0000000000000000
+   0xd0ce9c3b8defe025000000000000000000000000000038e997478dc8becedfbb
+   0x179211502ad9f3c5922d1d61af3b00000000000000000000000049d33411
+   0x4e967f2efe07a002ffc9d928f12c6dd0000000000000000
+   0x9de313e87b72aefb0000000000000000000000030b590ffed60a88d406ea8e6f
+   0xebc214e3962ecdbe49219ffe3a2108e500000000000000000003306548c2152c
+   0x2f19663d823c72044b837fe210d4f76c581f0000000000000000
+   0x81d7d2b33b3c23fd00000000000000000025964b881ffc03f1a74f169eb57e1b
+   0x664fa28b2a9fff78f80f9ce86f9ec5130000000000000021918eaa0d118634ef
+   0x1bde200b61e676c113f47717e10e01e90f5543ba50000000000090153
+   0x815f517cc9cedda300000000000001b427ce8449280c41dcb4d91812263efe9f
+   0xe168e9ec6df373e788127fa3bde66b2d000000000156b224f01ac7037e74fbcf
+   0x105990494e986979bdec4450910661d6ccd4e6ee7bb73700000056c61c92f3
+theorem flatBin0_7149_ok : seriesA 0 1 7149 156 = flatBin0_7149 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_7305 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x260d839000000000000000000000000000000000
+   0x13ffad8df8760000000000000000
+   0x42877708d0000000000000000000000000000000000000000000022db
+   0x45f926759fcd900000000000000000000000000000000
+   0x146bce8c5753573550000000000000000
+   0x7f8ef886a21a8b000000000000000000000000000000000000001de66e213d
+   0x3d82dc70a89357626f00000000000000000000000000000000
+   0xe97c552ce019b9ae4e38b0000000000000000
+   0x2a568c88a30ac7d000000000000000000000000000000000399f89f401b0a7b
+   0x2b4c6d85cc7477777139a1d00000000000000000000000000000779
+   0x94c146215aa47e7684221931b90000000000000000
+   0x30e9a4f9f035ffab00000000000000000000000000003df7c293d8e6eda93efd
+   0x1bf3cb47a1b75c9b64d7800313470000000000000000000000005a09da7c
+   0x5a7667ddaba2970463bf8f83e2ce7830000000000000000
+   0x3549e7604081ca2d000000000000000000000003566c1bf52aa71d2e2f98b613
+   0x152d0e55a1bfe8b0e026308e20aad32d00000000000000000003daf807226318
+   0x35ce06584f1f141a3604af0333bd5b164e890000000000000001
+   0x6da9218e019c4cfb000000000000000000293945481fc0c3c977fb36e264aeb5
+   0x1be2587e19f7ebe141e0b588c957f7670000000000000028330d7d7bc9d31155
+   0x1f9b9ca74a32dd43c1eda95224126aefd1808564300000000000a7f27
+   0x2bfd7c9ffb84c1ed00000000000001dd2f9314f4f3255106b18334911bf1d17b
+   0x17087068c45e1c49bb87300b473a67dd0000000001968baedde2e1de380ed766
+   0x126bb7f1b04c5813c07f972f79f308a69059f1c834ed790000006451d4d339
+theorem flatBin0_7305_ok : seriesA 0 1 7305 156 = flatBin0_7305 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_7149_7461 := flatBin0_7149 + flatBin0_7305
+theorem flatSum0_7149_7461_ok : seriesA 0 1 7149 312 = flatSum0_7149_7461 :=
+  plus flatBin0_7149_ok flatBin0_7305_ok
+def flatSum0_6993_7461 := flatBin0_6993 + flatSum0_7149_7461
+theorem flatSum0_6993_7461_ok : seriesA 0 1 6993 468 = flatSum0_6993_7461 :=
+  plus flatBin0_6993_ok flatSum0_7149_7461_ok
+def flatBin0_7461 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x25679d2000000000000000000000000000000000
+   0x144e43e5cc2c0000000000000000
+   0x4941b5b75000000000000000000000000000000000000000000001d54
+   0x49b2ca1a4887b00000000000000000000000000000000
+   0x158198b003fc256430000000000000000
+   0x9410007f8022b3000000000000000000000000000000000000001d88fec804
+   0x43ad563d7d81e386e500000000000000000000000000000000
+   0xfb6dcd8e3def7a4b76f5d0000000000000000
+   0xff6a8f4c899532790000000000000000000000000000000003d74c1c44d31cd2
+   0x3050429e678547acd607203000000000000000000000000000008ce
+   0xa17761d818c846e35a7192a3570000000000000000
+   0x7026d61366d1590b000000000000000000000000000043b02b81b4302adbfd30
+   0x1f4993da457229740256452d74650000000000000000000000006a38989d
+   0x625bed7976a94c08ea9a4cb29a686650000000000000000
+   0x11fa7f3680c31c41000000000000000000000003abe5d35016922463acd1fad2
+   0x35c6f38ebb77d618bb37e125224e2c0b0000000000000000000487346302da6c
+   0x3a6d5734b30329dc623cacbac4621d3fbf6f0000000000000001
+   0x85ee890288d3e0a30000000000000000002d5ea8542e05a1ba1c3aa7f939c6e8
+   0xd1381421f75696b3dbca3867a17976d000000000000002ee654b648ff92117e
+   0x223a9fa55761e56c5664bf39e5ab14e3053250e0d00000000000bb010
+   0x928deb55dfde7a49000000000000020bce45c8429e565abf89a1cec9bbc3ad5a
+   0xb8eed6858a25b27c17aab2f6940567230000000001d6ad7b14a0d0ddaa0452bc
+   0x13e12d69c838b373bea4639619986fbc1f5ecb2a1342870000006f2c2faa88
+theorem flatBin0_7461_ok : seriesA 0 1 7461 156 = flatBin0_7461 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_7617 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x251e91f600000000000000000000000000000000
+   0x1414ad8138040000000000000000
+   0x57afa28fd000000000000000000000000000000000000000000000d84
+   0x52a801b7e5da500000000000000000000000000000000
+   0x1765f2a8829343c410000000000000000
+   0xbca2ad897c419900000000000000000000000000000000000000194d9031dc
+   0x51f8080c33b5f2ed7900000000000000000000000000000000
+   0x122c7142e2a33f11e78ca10000000000000000
+   0x7c0ca403fa2ee92d0000000000000000000000000000000003e5c1ee7584fe6e
+   0x3c0fc8472cb3aa61dfc4c1500000000000000000000000000000b70
+   0xbfa7bde872cbcae9c2fecbd0f50000000000000000
+   0xc40f7439d0a27eb1000000000000000000000000000048cb4cc871cbe339db00
+   0x27313af6f003aa79409559247f510000000000000000000000008a47d73d
+   0x75f132065fd892f0992e3c6bea0c6110000000000000000
+   0x1b173b7303373a50000000000000000000000040c87deae1562399a632157ae
+   0x83d17e4bca01089fc686f9d8df7e0a5d00000000000000000005deca9c989b4e
+   0x4636a6a62916b724cc8c2501fd29e8a73a1d0000000000000001
+   0xe42f1c692b257d9000000000000000000329e866d778db5113ec5caa8d885f8
+   0x317f2cbc0b472a72cf07ddc1af696f89000000000000003c5a8c7264889fd41d
+   0x290ad4546147e40dea6631df6b64d3b7560dec0d900000000000e8fe3
+   0xa5bc0fab1ec0a66d000000000000024b22428567823fe166cc23ebab77f35f06
+   0x85e2f7d53da80589919701f0a147449500000000025833565ebab97ff9bc4450
+   0x17b937f66d95c5b2d302947a591a97a2c52916669e49e50000008987de5dcd
+theorem flatBin0_7617_ok : seriesA 0 1 7617 156 = flatBin0_7617 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_7461_7773 := flatBin0_7461 + flatBin0_7617
+theorem flatSum0_7461_7773_ok : seriesA 0 1 7461 312 = flatSum0_7461_7773 :=
+  plus flatBin0_7461_ok flatBin0_7617_ok
+def flatBin0_7773 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1520cd6000000000000000000000000000000000
+   0xb01b0e739580000000000000000
+   0x4d77d213100000000000000000000000000000000000000000000265c
+   0x39f6b958bc9af00000000000000000000000000000000
+   0xfda0e412efe32e710000000000000000
+   0x9354355a67faef00000000000000000000000000000000000000220f62b86a
+   0x3a627b9ed96246e69100000000000000000000000000000000
+   0xcfee82e1f2ae3efc01af70000000000000000
+   0x52d7c5aa145122e10000000000000000000000000000000003e9ef695ee136aa
+   0x2b6b9cb91eb77a48514f38b000000000000000000000000000008ae
+   0x8d042134d99b17baabafc3f5ad0000000000000000
+   0xbe93299f09713d9f0000000000000000000000000000435f278d875aba271e0e
+   0x1cb55b6a65ca84617dbfbfd52929000000000000000000000000683f80a1
+   0x5873c7c06b1d5ad3910ad638878ed9f0000000000000000
+   0xa52d8ef3bcf7eba1000000000000000000000003a0ecdeb53620e06a759d5562
+   0x1f6c302eb2ecb39f8d81cec04bd5d4db000000000000000000046d00337e2e2c
+   0x356fbe5759dbefe50099e5d20c6abd5b58bd0000000000000001
+   0x58d9c1b8856dc6f0000000000000000002cafbf3f8151484de139a3f2a20d4e
+   0x1b16f04a3833ae2bca061cb259f514f9000000000000002da387597934b0391a
+   0x1fa00ab66370c0aff69bc33233db7b1587604af2f00000000000ae900
+   0xbff82578d49af6810000000000000202bbc139990360fab1ca86216e8c025d72
+   0x6c1bb3244ce18d6ce00658e059b9ee1b0000000001c800524a53e2356ef6813c
+   0x127bb605c976b7095bbda0727bc8fa362f7c3c7cb2a13d000000681c9da096
+theorem flatBin0_7773_ok : seriesA 0 1 7773 156 = flatBin0_7773 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_7929 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1ba5ed6e00000000000000000000000000000000
+   0xe30cf5605a80000000000000000
+   0x43d859ad9000000000000000000000000000000000000000000001ec0
+   0x415aa6eb5c4e100000000000000000000000000000000
+   0x126a3e0915e1085850000000000000000
+   0x7d24bcb61eb5f7000000000000000000000000000000000000001efeb20d32
+   0x3b4803208dd3217bb300000000000000000000000000000000
+   0xdf294fb7d9679457f0c430000000000000000
+   0xfb71c82badfd5b79000000000000000000000000000000000397fd24cc2fda66
+   0x2a5923d808b0388d686cd810000000000000000000000000000074f
+   0x9190eb1e473b8f425ad4448d7d0000000000000000
+   0x326a4668be898c9f00000000000000000000000000003d738e5913bf7abbbec6
+   0x1b873200f197892c7c60ac0787cb0000000000000000000000005845715d
+   0x596ce525687c3b07cac2ae5b710cc2b0000000000000000
+   0xa1ed185ede659f310000000000000000000000034e410812c42e84dba63fc57e
+   0x11c17e42561ede245447cbe7661905f900000000000000000003c889c0633058
+   0x3569b489cc43713de7fba4ad2afa6c2936d50000000000000001
+   0xc82f433d1fab13700000000000000000028c9f8a9ec45e140893a7b225777e6
+   0x2e90f5322ccbc348529d4fe5b97159c300000000000000277593f8fe86a16267
+   0x1f6de9e0d7e387f76a578809e350be47eaed84fc300000000000a60e0
+   0x317b19f39783de1900000000000001d7b49eddc1e7764454e45a230017fe470e
+   0x63dc05fd66f769fae534096636b8b1c100000000018f1ce30bb6e3420a7dc5a5
+   0x1253deb85f89de0d3393246b8c4737bea8b02889dfc63d000000633b36b39b
+theorem flatBin0_7929_ok : seriesA 0 1 7929 156 = flatBin0_7929 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_7773_8085 := flatBin0_7773 + flatBin0_7929
+theorem flatSum0_7773_8085_ok : seriesA 0 1 7773 312 = flatSum0_7773_8085 :=
+  plus flatBin0_7773_ok flatBin0_7929_ok
+def flatSum0_7461_8085 := flatSum0_7461_7773 + flatSum0_7773_8085
+theorem flatSum0_7461_8085_ok : seriesA 0 1 7461 624 = flatSum0_7461_8085 :=
+  plus flatSum0_7461_7773_ok flatSum0_7773_8085_ok
+def flatSum0_6993_8085 := flatSum0_6993_7461 + flatSum0_7461_8085
+theorem flatSum0_6993_8085_ok : seriesA 0 1 6993 1092 = flatSum0_6993_8085 :=
+  plus flatSum0_6993_7461_ok flatSum0_7461_8085_ok
+def flatBin0_8085 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x201f4a2a00000000000000000000000000000000
+   0x108b4d61566e0000000000000000
+   0x4da4426630000000000000000000000000000000000000000000017fb
+   0x4cffd6ae2d48d00000000000000000000000000000000
+   0x15594d50adc5489750000000000000000
+   0x9d4704418a89b3000000000000000000000000000000000000001d95df7791
+   0x473f1ed1cbcf6ce84100000000000000000000000000000000
+   0x10273ee23de32ba17439250000000000000000
+   0x97f2477a6e59a0ab0000000000000000000000000000000003e05e8ce47c1b9d
+   0x32cded310fa096d2446e6c900000000000000000000000000000943
+   0xa79cf84cc07442a004776c31fd0000000000000000
+   0x8f3be5d5128e9e9b00000000000000000000000000004435107fe7aa067710d5
+   0x20c7b886f1cdf04c695fc851f0a10000000000000000000000006eebf4e9
+   0x66414fb6a5d2e9309bc1f2ce1436f2d0000000000000000
+   0xb13b0ff0cd4f50c3000000000000000000000003b0c3fa34212bce0e0d6d04b5
+   0x431d567d8e9bea39249c42da6670372100000000000000000004b2f7aadb8ee8
+   0x3ca5aa3d7970d7708dc0e03755efa295c5550000000000000001
+   0x8f0956fcb22860c30000000000000000002d77d67e64331787a81406a2482c55
+   0x588007deae579e839e45466bab47e75900000000000000306a369fdd17daa2ba
+   0x2371c6dfd7030bb8b439d21fca89578efe8397c9500000000000c23d7
+   0xf095119a6865aa4b000000000000020b865a181c4ead83d055005eac965831f5
+   0x6d3cb0055439a21623569bb28f46f6190000000001e3e681acfeef3515666bb1
+   0x14895e86b75f1e0f9f1205ae849a758b355c9ff8a0391d00000073120c5463
+theorem flatBin0_8085_ok : seriesA 0 1 8085 156 = flatBin0_8085 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_8241 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x220ee30400000000000000000000000000000000
+   0x1201032e05aa0000000000000000
+   0x5834253ad000000000000000000000000000000000000000000000d65
+   0x57701b9a5847900000000000000000000000000000000
+   0x1838de06af4f0fa7b0000000000000000
+   0xc39fd02a3e66f3000000000000000000000000000000000000001a5331c8d5
+   0x562f60c0e40d4c13ff00000000000000000000000000000000
+   0x12f73c270795f3d910c4590000000000000000
+   0xe48ab79d83904c470000000000000000000000000000000004154555457be965
+   0x3e6a572899c33b42ebdd3a700000000000000000000000000000bc6
+   0xc690ce88c88746834f1e4532ed0000000000000000
+   0x16f6e8274b6b057700000000000000000000000000004b9390597b18b63519ed
+   0x2840752cca5ccb6ef93291f048fb0000000000000000000000008cfc14b4
+   0x78ff201ec9e9784f61d05e81e744d9d0000000000000000
+   0xba6ffbf80952cbdf0000000000000000000000042918987955e6d6d38edd9f55
+   0x8a2af98adff40cc1d982a321e906cd1f00000000000000000005ed8264f85f73
+   0x475f2eab4860c24cef67eb566256f48f69f50000000000000001
+   0x76e78d5a46158677000000000000000000338073c87f0d82b8c2e819d934dd4d
+   0x1966acd8cf036f0d0e28bef071ce700b000000000000003c708dc95d8ca05627
+   0x2967fc39e7ccc1e4775d9c0f67abe7c472cad826d00000000000eacec
+   0x3ef9d1ef371e78ff0000000000000250541829d83d8420e62f78e78cb8dff445
+   0xc348c888b330861299aeb6b08ecdce4f0000000002551e5c4bf1beb445be1ee0
+   0x17cc01fd74f3d89cd1bb996095f49a35e220dbfbde6e8500000089b522df50
+theorem flatBin0_8241_ok : seriesA 0 1 8241 156 = flatBin0_8241 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_8085_8397 := flatBin0_8085 + flatBin0_8241
+theorem flatSum0_8085_8397_ok : seriesA 0 1 8085 312 = flatSum0_8085_8397 :=
+  plus flatBin0_8085_ok flatBin0_8241_ok
+def flatBin0_8397 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x127caf0a00000000000000000000000000000000
+   0x9595ac2f8120000000000000000
+   0x588507944000000000000000000000000000000000000000000001866
+   0x40bc16477493600000000000000000000000000000000
+   0x10f169b37515fccd60000000000000000
+   0xb3734c3ca646d80000000000000000000000000000000000000021b7281954
+   0x446b5672ea7da6d03a00000000000000000000000000000000
+   0xe9ea83a443da15fb65e360000000000000000
+   0xfb3736bfcebafd600000000000000000000000000000000042bebbf4d5b0b68
+   0x3363043c7a4cefa35d83e1800000000000000000000000000000aad
+   0xa0bc4582d86617b7293309186c0000000000000000
+   0x6aa199e95862575c0000000000000000000000000000498ee2426977b0564e68
+   0x21e536156353e1d779d36be75f4e0000000000000000000000007fb2afdd
+   0x64d93e46cf130cd2af8a227d6f5fa920000000000000000
+   0x5c5bc9859ec3de46000000000000000000000003fcb3a66f7f773e4617661df8
+   0x5108f87c028ac0a74dfce84a3a148d68000000000000000000055fc667f3b567
+   0x3ca5e3781363e6bdfd4a5526d740c9d1a39c0000000000000001
+   0x19ddeb9001f2574000000000000000000310dd0d22becc7dec37c23bc8120c0
+   0x8c462d8a9cc1f03c35417a6ce4f540060000000000000036db603bec6e6d58a7
+   0x23abf8cd180de4273350553c74e99d4600e212a9a00000000000cb032
+   0xa9ad398ba258f8e0000000000000232c427e6eb7e66f4c7e1bad4e13cec5e00
+   0x93976c3ea4cbb1662c311484f030785000000000021e8e7be725f12ba20b530a
+   0x14b6d8297c83a58095462a1eaf40de4c3e2ea4c7db7494000000781372b654
+theorem flatBin0_8397_ok : seriesA 0 1 8397 156 = flatBin0_8397 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_8553 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x14af033000000000000000000000000000000000
+   0xa2ae7f4582a0000000000000000
+   0x5497644eb000000000000000000000000000000000000000000001515
+   0x48236b3a4f97900000000000000000000000000000000
+   0x12d1696219e1485f30000000000000000
+   0xa080b660a4b81d0000000000000000000000000000000000000020bea1b75b
+   0x44d21565c21c0605bb00000000000000000000000000000000
+   0xf385f0d1fb99d6982047d0000000000000000
+   0xb8c70250b8e98ead0000000000000000000000000000000004036344ebca18f1
+   0x31e82ed227349154cd02dc70000000000000000000000000000095e
+   0xa29463bb1034de16f48d84da4d0000000000000000
+   0xdd1e82be59538bb9000000000000000000000000000045acc7661195f3ed91cb
+   0x20860012e9750dfd4ae45451bfaf000000000000000000000000703b5822
+   0x64a80b2cab45e1915af3ca967f658190000000000000000
+   0x5ed36137bde01695000000000000000000000003c24e6a394928f77f49b7ec41
+   0x426824d8bf722abde8e0347ca5e77c5f00000000000000000004c2551f1b3ee1
+   0x3c2b07309fe6bda8dfc8c37d16c88da350250000000000000001
+   0x67cc07d7ab07ea790000000000000000002e43631e1f6b64c2cca92b623c625b
+   0x6e8183a3638c4707592b27e7e97ccbaf00000000000000310e0d018c2f470173
+   0x2351020c7dfec12a288575e1df56677675df0026900000000000c270c
+   0x913469aee989bb35000000000000021447fbe4e8587b3f38a325dfccd8463821
+   0x750133e905409703bc5eb755df30c57f0000000001ea578a15a54f687dd9a8e1
+   0x148381644b88bb5ed4a1a9fdee34d7ae9d2b16160f0eb50000007368d07e03
+theorem flatBin0_8553_ok : seriesA 0 1 8553 156 = flatBin0_8553 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_8397_8709 := flatBin0_8397 + flatBin0_8553
+theorem flatSum0_8397_8709_ok : seriesA 0 1 8397 312 = flatSum0_8397_8709 :=
+  plus flatBin0_8397_ok flatBin0_8553_ok
+def flatSum0_8085_8709 := flatSum0_8085_8397 + flatSum0_8397_8709
+theorem flatSum0_8085_8709_ok : seriesA 0 1 8085 624 = flatSum0_8085_8709 :=
+  plus flatSum0_8085_8397_ok flatSum0_8397_8709_ok
+def flatBin0_8709 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0x1901d65600000000000000000000000000000000
+   0xc8b6482c8100000000000000000
+   0x5e41a28e2000000000000000000000000000000000000000000000ee6
+   0x57a14aeb0b64c00000000000000000000000000000000
+   0x16e256cdd045cce1c0000000000000000
+   0xc5c264f1c7fa8e000000000000000000000000000000000000001f2d092c00
+   0x54ff7522bdbc1de0e400000000000000000000000000000000
+   0x125733708c53c3a17629080000000000000000
+   0xc47834fd1424cb6c00000000000000000000000000000000046ca48621739e98
+   0x3ce2423d9e7189592a799de00000000000000000000000000000b99
+   0xc0acfb2f4c10e29ba21b7e90260000000000000000
+   0x719d8b6af3d167c200000000000000000000000000004efc7192ea16e1c0130c
+   0x26fc705a4d42e4f3a7e27dfc6dc80000000000000000000000008916fddf
+   0x754fa469d9ba16d0926c02e3653b20c0000000000000000
+   0x5670300a35e026a400000000000000000000000443bdf4834843e16b7583ea60
+   0x7bd2523b5999afe50691cc44993c84f600000000000000000005b793e5ba05dc
+   0x4510da40251214da12bd3e804f72c14e2d7e0000000000000001
+   0x9b815f90db5fd6e2000000000000000000341e577c379c49240b012e7e6f51dc
+   0x95e59c6d4bc99b7ae918eddc656667480000000000000039f79587bc89f9c615
+   0x27fecdcdd40f5371a59aa5fbd58b496632d3d53cc00000000000e170d
+   0xb21368e2ecbdab740000000000000251ff23e3a8d37b06cce55a08a3d7f97c80
+   0xba3502dddc33947d77361f58b687f74600000000023a9659e24d328c82258146
+   0x16f4ca865a1596fa3255790cef868f2a3ad417728fa7ce00000083e7be37fa
+theorem flatBin0_8709_ok : seriesA 0 1 8709 156 = flatBin0_8709 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_8865 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xf246f6400000000000000000000000000000000
+   0x7762cd556c60000000000000000
+   0x690aed1e8000000000000000000000000000000000000000000000adb
+   0x49c772dddd7be00000000000000000000000000000000
+   0x127043a31dd3aae560000000000000000
+   0xe127d795a429000000000000000000000000000000000000000020e0cffd1d
+   0x5145611f4963d3d8aa00000000000000000000000000000000
+   0x10a71227ea188d2f64199a0000000000000000
+   0x3fb7b983b0a9ab4400000000000000000000000000000000049550cac008fc77
+   0x3d4d537686da75a51046dd600000000000000000000000000000d5c
+   0xb8c3f12c2e48c0233ebfb53db60000000000000000
+   0xfc304e538d09758000000000000000000000000000052d6cd7531a832b1f72d
+   0x283b2dd8b6472acbbe233c54ea8a0000000000000000000000009e2f0516
+   0x73bfff2e80d6b658cf2b8d0ecadb53a0000000000000000
+   0x1beef1ff11a31464000000000000000000000004819e9df94828ba7980670a57
+   0x8cce9d56c4fc55f12c651307c8086d760000000000000000000693f29981eee5
+   0x453d9d70d5de9be0efe3979c967d494c67160000000000000001
+   0x4edd16969baa7808000000000000000000373f7f9baeb4fbcd69ee159ca7d7fd
+   0xa98765655adad6c1e33b0005fd7d5f2a0000000000000042585285cc82bd0796
+   0x2876002325668c1efc2b67c491fb6007add6999ba00000000000ece87
+   0x773633633ec4b6a40000000000000275f16a0fda5f88b4e551e611e70a816157
+   0xfe1da6878fb0f761b537b4ff10b50ee6000000000288ce1dcc9d295a51860c0c
+   0x1756f4509b4115f9dd4c68befcb4f7b3d686bb59ddddc60000008aea755ab2
+theorem flatBin0_8865_ok : seriesA 0 1 8865 156 = flatBin0_8865 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_8709_9021 := flatBin0_8709 + flatBin0_8865
+theorem flatSum0_8709_9021_ok : seriesA 0 1 8709 312 = flatSum0_8709_9021 :=
+  plus flatBin0_8709_ok flatBin0_8865_ok
+def flatBin0_9021 := pages
+   0x9c000000000000000000000000000000000000000000000000
+   0xc01a8f400000000000000000000000000000000
+   0x58fe26257560000000000000000
+   0x71399ea5b00000000000000000000000000000000000000000000093a
+   0x54512a2e12c8700000000000000000000000000000000
+   0x1422865eb8c4599950000000000000000
+   0xc6d69c47e07b1300000000000000000000000000000000000000239c17a952
+   0x51431961dc89962c2700000000000000000000000000000000
+   0x110cd012dc59136f5ef2dd0000000000000000
+   0x212a2a4ea5758f15000000000000000000000000000000000471631d7013b040
+   0x3a617e495ef9c78fb75126d00000000000000000000000000000b41
+   0xb7562c73708ab74bb39faab9db0000000000000000
+   0x9219415f015ef15f00000000000000000000000000004ceda0b8b9554633b966
+   0x2596bb0ec7d68fb5f35b2a5445bb00000000000000000000000084071025
+   0x711f6a9d185b1dd2867448bc9943e010000000000000000
+   0xf69bb36974629e350000000000000000000000041f6214f495c7cdf4431dd018
+   0x7014934fcd2047b31962a2817168332d00000000000000000005817b0cf8468e
+   0x4328adee6abc5ea389138abf0e60888a901b0000000000000001
+   0xaa388baec4dc05a70000000000000000003255a9031b914c6d4dd30c75b42ba6
+   0x6ef044951b76a8195fcdc544c5e226f30000000000000037f1831116b3310126
+   0x271c1bbcde069f54c0449f0f23c75c4ad242229b900000000000db6ab
+   0x9db8dcb5098cf1dd000000000000023e61202dcdd4fc9cbdf5b001863d694eb8
+   0x1edf67a8de8ddde870d190f69761d4250000000002283ceba4c052f6b1292058
+   0x1689e74548044b7649def7c939228dbfedd17f3d14d13300000080da389249
+theorem flatBin0_9021_ok : seriesA 0 1 9021 156 = flatBin0_9021 :=
+  Recount.certify (by decide +kernel)
+def flatBin0_9177 := pages
+   0x81000000000000000000000000000000000000000000000000
+   0xa3bd44500000000000000000000000000000000
+   0x4d1462493dd0000000000000000
+   0x65c88b03e0000000000000000000000000000000000000000000002c0
+   0x4ab94ea3fde3800000000000000000000000000000000
+   0x11d3267b2a8202bb40000000000000000
+   0xf033b69551511a0000000000000000000000000000000000000015dbf8ce2e
+   0x539ad7b83562c3884c00000000000000000000000000000000
+   0x106152de692c5709017f2c0000000000000000
+   0x811fb35077a00740000000000000000000000000000000003f38374cf5c04a0
+   0x3eafb0366962a341a01bef600000000000000000000000000000e3d
+   0xb52f8b6e4878d7c3f4d06cab120000000000000000
+   0x81a0cef75df5ea1e00000000000000000000000000004ae832b275bc36522f96
+   0x28c36e947f3555b354dd7fe5e680000000000000000000000000a6f67136
+   0x70bae3b9bfcebef0fb71b1a933deab00000000000000000
+   0x3c8168ae6a611a3400000000000000000000000420e3b6dd588168f979e69080
+   0x8e358f4aac22c2f16e095b3191e96e6600000000000000000006de079a8fb150
+   0x42eb67fa38765224f63968c4f36d18c174320000000000000001
+   0xca1acd6d23c678e600000000000000000032be259b4c1fa2f8adeca19510a786
+   0x39e11707dc11f97bde19fceccbeea3b8000000000000004484fef592e9042dc1
+   0x26d003ef83b14fcaf25c587734db54de5aa78fb5800000000000eb8e8
+   0x62db8140f6745dac0000000000000241a11dd82d2ad02e1ded5859d479e90c60
+   0xb47d21884bd399fe45f4d4606036816e0000000002974b58163cc3d183e377a8
+   0x163ba98371dac28ce9c6b22313831ee96fa0f431bd804a00000088f123dee5
+theorem flatBin0_9177_ok : seriesA 0 1 9177 129 = flatBin0_9177 :=
+  Recount.certify (by decide +kernel)
+def flatSum0_9021_9306 := flatBin0_9021 + flatBin0_9177
+theorem flatSum0_9021_9306_ok : seriesA 0 1 9021 285 = flatSum0_9021_9306 :=
+  plus flatBin0_9021_ok flatBin0_9177_ok
+def flatSum0_8709_9306 := flatSum0_8709_9021 + flatSum0_9021_9306
+theorem flatSum0_8709_9306_ok : seriesA 0 1 8709 597 = flatSum0_8709_9306 :=
+  plus flatSum0_8709_9021_ok flatSum0_9021_9306_ok
+def flatSum0_8085_9306 := flatSum0_8085_8709 + flatSum0_8709_9306
+theorem flatSum0_8085_9306_ok : seriesA 0 1 8085 1221 = flatSum0_8085_9306 :=
+  plus flatSum0_8085_8709_ok flatSum0_8709_9306_ok
+def flatSum0_6993_9306 := flatSum0_6993_8085 + flatSum0_8085_9306
+theorem flatSum0_6993_9306_ok : seriesA 0 1 6993 2313 = flatSum0_6993_9306 :=
+  plus flatSum0_6993_8085_ok flatSum0_8085_9306_ok
+def flatSum0_4653_9306 := flatSum0_4653_6993 + flatSum0_6993_9306
+theorem flatSum0_4653_9306_ok : seriesA 0 1 4653 4653 = flatSum0_4653_9306 :=
+  plus flatSum0_4653_6993_ok flatSum0_6993_9306_ok
+def half01 := flatSum0_4653_9306
+theorem result01 : seriesA 0 1 4653 4653 = half01 := flatSum0_4653_9306_ok
+end
+end A156.G2.ClipBridge.Pop.Crown.Sums

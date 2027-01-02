@@ -23,10 +23,10 @@ def pos (d : Draw):=positionWord d.pos
 def opening (v : Codec.CodecValue):=chainNode v ⟨44,by decide⟩
 def askA (d : Draw) (i : Nat) (x : Node):=termChainQ (pos d) (here d) 1 i x
 def marker (d : Draw):=word (here d * 2^16)
-def digit2 (s : MachineState):=(s.getByte (word 0xfcc395)).zeroExtend 64
-def mapped (s : MachineState):=(s.getWord32 (word 0xfcc320)).zeroExtend 64
+def digit2 (s : MachineState):=(s.getByte (word 0xfc9395)).zeroExtend 64
+def mapped (s : MachineState):=(s.getWord32 (word 0xfc9320)).zeroExtend 64
 def Writing (s t : MachineState) :=
- ∀ a : Word,a ≠ word 0xfcc2f0→ (a.toNat < 0xfcd350∨0xfcd438 ≤ a.toNat)→
+ ∀ a : Word,a ≠ word 0xfc92f0→ (a.toNat < 0xfca350∨0xfca438 ≤ a.toNat)→
   t.getMem a=s.getMem a
 structure Triple (s : MachineState) (x : Node) : Prop where
  lo : s.getReg .x17 = x.extractLsb' 0 64
@@ -41,18 +41,18 @@ structure Source (s : MachineState) (d : Draw) (x : Node) : Prop where
  stride : s.getReg .x23=8589934592#64
  mask : s.getReg .x28=4294967295#64
  digit : digit2 s=word (termDigit2 d)
- magic : s.getMem (word 0xfcd6c0)=A156.KG.Chain.magic
- matchWord : s.getMem (word 0xfcc3e8)=word (offsetU d.pos)
- field : s.getMem (word 0xfcc340)=word (pos d)
+ magic : s.getMem (word 0xfca6c0)=A156.KG.Chain.magic
+ matchWord : s.getMem (word 0xfc93e8)=word (offsetU d.pos)
+ field : s.getMem (word 0xfc9340)=word (pos d)
  owner : mapped s=word d.owner.val
  finalSite : (s.getHalfword (siteAddr 38)).toNat=here d
- lo : s.getMem (word 0xfcc880) = x.extractLsb' 0 64
- mid : s.getMem (word 0xfcc888) = x.extractLsb' 64 64
- hi : s.getMem (word 0xfcc890)=highNode x
+ lo : s.getMem (word 0xfc9880) = x.extractLsb' 0 64
+ mid : s.getMem (word 0xfc9888) = x.extractLsb' 64 64
+ hi : s.getMem (word 0xfc9890)=highNode x
 structure Stable (s : MachineState) (d : Draw) : Prop where
  fix : Fixed s
- five : s.getReg .x7=5#64
- four : s.getReg .x9=4#64
+ five : s.getReg .x7=14#64
+ four : s.getReg .x9=15#64
  low : s.getReg .x14=0x1ffffffffffffff#64
  site : s.getReg .x16=marker d
  matchWord : s.getReg .x20=word (offsetU d.pos)
@@ -60,13 +60,13 @@ structure Stable (s : MachineState) (d : Draw) : Prop where
  mask : s.getReg .x28=4294967295#64
  owner : s.getReg .x30=word d.owner.val
  digit : digit2 s=word (termDigit2 d)
- magic : s.getMem (word 0xfcd6c0)=A156.KG.Chain.magic
- spill : s.getMem (word 0xfcc2f0)=word (pos d)
- tree : s.getMem (word 0xfcd400)=word (pos d)
- tail4 : s.getMem (word 0xfcd418)=0
- tail5 : s.getMem (word 0xfcd420)=0
- tail6 : s.getMem (word 0xfcd428)=0
- tail7 : s.getMem (word 0xfcd430)=0
+ magic : s.getMem (word 0xfca6c0)=A156.KG.Chain.magic
+ spill : s.getMem (word 0xfc92f0)=word (pos d)
+ tree : s.getMem (word 0xfca400)=word (pos d)
+ tail4 : s.getMem (word 0xfca418)=0
+ tail5 : s.getMem (word 0xfca420)=0
+ tail6 : s.getMem (word 0xfca428)=0
+ tail7 : s.getMem (word 0xfca430)=0
 structure Live (s : MachineState) (d : Draw) (i : Nat) (x : Node) : Prop where
  pc : s.pc=0x1c48
  common : Stable s d
@@ -74,7 +74,7 @@ structure Live (s : MachineState) (d : Draw) (i : Nat) (x : Node) : Prop where
  mode : s.getReg .x5=0#64
  next : s.getReg .x15=word (i+1)
  hdr : s.getReg .x18=word (head0 (here d) 1 i)
- radix : s.getReg .x19=150#64
+ radix : s.getReg .x19=176#64
  magic : s.getReg .x29=A156.KG.Chain.magic
 structure Done (s : MachineState) (d : Draw) (x : Node) : Prop where
  pc : s.pc=0x1cc0
@@ -106,10 +106,10 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-def ptrInit:=fixedReg digestInit .x13 0xfcd360
+def ptrInit:=fixedReg digestInit .x13 0xfca360
 structure Pointers (s : MachineState) : Prop where
- sp : s.getReg .x2=word 0xfcc250
- ptr : s.getReg .x13=word 0xfcd360
+ sp : s.getReg .x2=word 0xfc9250
+ ptr : s.getReg .x13=word 0xfca360
 variable {s : MachineState}
 theorem ptr_initial (f : Pointers s) {pc : Word} (hp : s.pc=pc) :
     ptrInit.toState s pc=s:=by
@@ -124,66 +124,6 @@ theorem ptr_steps {stop pc : Word} {n : Nat} {r : Result}
   have proof:=(pathRun_sound {} verifyImage stop s _ _ _ _ path
     ((Oblig.all_iff _ _).mp valid)).1
   rwa [ptr_initial f hp] at proof
-shrincs_block startB:=pathRun {} verifyImage 0x1ce8 11 0x1cc0 termInit
-shrincs_block readyB:=pathRun {} verifyImage 0x1d14 11 0x1cec ptrInit
-shrincs_block issueB:=pathRun {} verifyImage 0 14 0x1d14 ptrInit
-shrincs_block recvB:=pathRun {} verifyImage 0x1d88 16 0x1d4c ptrInit
-def stagedB (s : MachineState):=startB.res.toState s
-def activeB (s : MachineState):=readyB.res.toState s
-def issuedB (s : MachineState):=issueB.res.toState s
-def receivedB (s : MachineState):=recvB.res.toState s
-theorem startB_steps (pc : s.pc=0x1cc0) (f : Fixed s) :
-  Steps verifyImage s 10 10 (stagedB s) :=
- fixed_steps startB pc f (by change Oblig.all s []; trivial)
-theorem readyB_steps (pc : s.pc=0x1cec) (f : Pointers s) :
-  Steps verifyImage s 10 10 (activeB s) :=
- ptr_steps readyB pc f (by change Oblig.all s []; trivial)
-theorem issueB_steps (pc : s.pc=0x1d14) (f : Pointers s) :
-   Steps verifyImage s 13 13 (issuedB s)∧fetch verifyImage (issuedB s)=some (.base .ECALL):=by
- have proof:=pathRun_sound {} verifyImage 0 s _ _ _ _ issueB
-   (by change ∀ o ∈ ([] : List Oblig),o.holds s; simp)
- rw [ptr_initial f pc] at proof
- exact ⟨proof.1,proof.2.2 rfl⟩
-theorem recvB_steps (pc : s.pc=0x1d4c) (f : Pointers s) :
-  Steps verifyImage s 15 21 (receivedB s) :=
- ptr_steps recvB pc f (by change Oblig.all s []; trivial)
-theorem stageB_mem (s : MachineState) : Entry.Outside 0xfcd400 0xfcd438 s (stagedB s):=by
- apply Entry.framed startB.res
- simp only [startB.res,List.forall_mem_cons,nil_addr,Addr.eval]
- decide +kernel
-theorem issueB_mem (s : MachineState) : Entry.Outside 0xfcd3f8 0xfcd418 s (issuedB s):=by
- apply Entry.framed issueB.res
- simp only [issueB.res,List.forall_mem_cons,nil_addr,Addr.eval]
- decide +kernel
-theorem entryB_test (pc : s.pc=0x1ce8) (four : s.getReg .x9=4#64)
-  (k : Nat) (hk : k ≤ 5) (ctr : s.getReg .x5=word (5-k)) :
-  Steps verifyImage s 1 1 (s.setPC (if k=0 then 0x1d8c else 0x1cec)):=by
- have a : fetch verifyImage s=some (.base (.BLTU .x9 .x5 164)):=by
-  unfold fetch; rw [pc]; rfl
- refine Steps.step a ?_ (Steps.refl _)
- rw [classify_sound (m:= .branch .ltu .x9 .x5 164) rfl]
- have test : BitVec.ult 4#64 (word (5-k))=true ↔ k=0:=by
-  change decide (4 < (word (5-k)).toNat)=true ↔ _
-  rw [word_num (by omega),decide_eq_true_eq]
-  omega
- simp only [Micro.exec,CmpOp.eval,four,ctr,pc,test]
- rfl
-theorem repeatB_test (pc : s.pc=0x1d88) (five : s.getReg .x9=5#64)
-   (k : Nat) (hk : k ≤ 5) (ctr : s.getReg .x5=word k) :
-   Steps verifyImage s 1 1 (s.setPC (if k=5 then 0x1d8c else 0x1d14)):=by
- have a : fetch verifyImage s=some (.base (.BNE .x5 .x9 8076)):=by
-   unfold fetch; rw [pc]; rfl
- refine Steps.step a ?_ (Steps.refl _)
- rw [classify_sound (m:= .branch .ne .x5 .x9 0xffffffffffffff8c#64) rfl]
- have test : (word k ≠ 5#64) ↔ ¬k=5:=by
-   apply not_congr
-   constructor
-   · intro h
-     have eq:=congrArg BitVec.toNat h
-     rwa [word_num (by omega),show (5#64).toNat=5 by decide] at eq
-   · intro h; rw [h];rfl
- simp only [Micro.exec,CmpOp.eval,pc,ctr,five,bne_iff_ne,test]
- by_cases h : k=5 <;> simp only [h,not_true_eq_false,not_false_eq_true,↓reduceIte] <;> rfl
 end A156.VerifyWalk.Terminal
 end
 section
@@ -196,7 +136,7 @@ open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
 open A156.VerifyWalk.Terminal
 open A156.Trace
 def Safe (s t : MachineState) :=
- ∀ a : Word,(a.toNat < 0xfcd350∨0xfcd438 ≤ a.toNat)→ t.getMem a=s.getMem a
+ ∀ a : Word,(a.toNat < 0xfca350∨0xfca438 ≤ a.toNat)→ t.getMem a=s.getMem a
 variable {s t u : MachineState}
 theorem Safe.trans (h : Safe s t) (k : Safe t u) : Safe s u :=
  fun a out=>(k a out).trans (h a out)
@@ -300,12 +240,12 @@ open A156.Trace
 variable {s : MachineState}
 shrincs_block readLoCode:=pathRun {} verifyImage 0x3430 25 0x33d0 digestInit
 def readLo (s : MachineState):=readLoCode.res.toState s
-theorem readLo_steps (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfcc250) :
+theorem readLo_steps (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfc9250) :
   Steps verifyImage s 24 24 (readLo s) :=
  stack_path readLoCode pc sp (by change Oblig.all s [];trivial)
 shrincs_block readHiCode:=pathRun {} verifyImage 0x1070 33 0x3438 digestInit
 def readHi (s : MachineState):=readHiCode.res.toState s
-theorem readHi_steps (pc : s.pc=0x3438) (sp : s.getReg .x2=word 0xfcc250) :
+theorem readHi_steps (pc : s.pc=0x3438) (sp : s.getReg .x2=word 0xfc9250) :
   Steps verifyImage s 32 32 (readHi s) :=
  stack_path readHiCode pc sp (by change Oblig.all s [];trivial)
 end A156.VerifyWalk.HTCaller
@@ -326,7 +266,7 @@ theorem join_bytes (x : Word) : joinBytes x=x:=by
   BitVec.getLsbD_setWidth,Data.extractByte_getLsbD]
  interval_cases i <;> simp
 theorem packed_writes (s : MachineState) (k : Nat) (hk : k < 4) :
-  (digestState s).getMem (word (0xfcc428+8*k))=s.getMem (word (48+8*k)):=by
+  (digestState s).getMem (word (0xfc9428+8*k))=s.getMem (word (48+8*k)):=by
  rw [← join_bytes (s.getMem (word (48+8*k)))]
  interval_cases k <;> rfl
 end A156.VerifyWalk
@@ -362,8 +302,8 @@ theorem test_key (x y : Word) : testKey x y=if x=y then 0 else 41:=by
  rw [testKey,BinOp.eval,if_congr e rfl rfl]
  split <;> rfl
 theorem hi_key (s : MachineState) :
-  (readHi s).getReg .x10=if s.getMem (word 0xfcc3f8)=s.getMem 40#64 then 0 else 41:=by
- change testKey (s.getMem (word 0xfcc3f8)) (reverseJoin (s.getMem 40#64))=_
+  (readHi s).getReg .x10=if s.getMem (word 0xfc93f8)=s.getMem 40#64 then 0 else 41:=by
+ change testKey (s.getMem (word 0xfc93f8)) (reverseJoin (s.getMem 40#64))=_
  rw [reverseJoin_eq,test_key]
 end A156.VerifyWalk.HTCaller
 end
@@ -457,17 +397,17 @@ def compareSteps (a : BitVec 256) (pk : PublicKey) :=
  if a.extractLsb' 0 64 = pk.extractLsb' 0 64 then 57 else 26
 def status (a : BitVec 256) (pk : PublicKey) : Word :=
  if pkOf a=pk then 0 else 41
-theorem compare_key (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfcc250)
+theorem compare_key (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfc9250)
    (key : Data.Stored s 32 pk)
-   (lo : s.getMem (word 0xfcc3f0) = a.extractLsb' 0 64)
-   (hi : s.getMem (word 0xfcc3f8) = a.extractLsb' 64 64) :
+   (lo : s.getMem (word 0xfc93f0) = a.extractLsb' 0 64)
+   (hi : s.getMem (word 0xfc93f8) = a.extractLsb' 64 64) :
    ∃ t,Steps verifyImage s (compareSteps a pk) (compareSteps a pk) t ∧
-     t.pc=0x1070∧t.getReg .x2=word 0xfcc250∧t.getReg .x10=status a pk:=by
+     t.pc=0x1070∧t.getReg .x2=word 0xfc9250∧t.getReg .x10=status a pk:=by
  have e0 : s.getMem 32#64 = pk.extractLsb' 0 64 := (key 0 (by decide)).trans (Data.raw_eq pk 0)
  have e1 : s.getMem 40#64 = pk.extractLsb' 64 64 := (key 1 (by decide)).trans (Data.raw_eq pk 1)
  have br := branch3430 (s:=readLo s) rfl (c:=a.extractLsb' 0 64 = pk.extractLsb' 0 64) (by
    rw [lo_key,e0]
-   change s.getMem (word 0xfcc3f0)=_ ↔ _
+   change s.getMem (word 0xfc93f0)=_ ↔ _
    rw [lo])
  have path:=(readLo_steps pc sp).trans br
  unfold compareSteps status
@@ -477,7 +417,7 @@ theorem compare_key (pc : s.pc=0x33d0) (sp : s.getReg .x2=word 0xfcc250)
    rw [if_pos ok]
    refine ⟨_,path.trans (readHi_steps rfl rfl),rfl,rfl,?_⟩
    rw [hi_key]
-   change (if s.getMem (word 0xfcc3f8)=s.getMem 40#64 then 0 else 41)=_
+   change (if s.getMem (word 0xfc93f8)=s.getMem 40#64 then 0 else 41)=_
    simp only [hi,e1,ok,true_and]
  · rw [if_neg ok] at path
    rw [if_neg ok,if_neg (fun h=>ok h.1)]
@@ -571,120 +511,20 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.KG.Chain
 attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-shrincs_block mergeA:=pathRun {} verifyImage 0 30 0x1d8c ptrInit
-shrincs_block mergeB:=pathRun {} verifyImage 0x1f14 26 0x1e04 ptrInit
-def merged (s : MachineState):=mergeA.res.toState s
-def carried (s : MachineState):=mergeB.res.toState s
-variable {s : MachineState}
-theorem merge_issue (pc : s.pc=0x1d8c) (f : Pointers s) :
-   Steps verifyImage s 29 29 (merged s)∧fetch verifyImage (merged s)=some (.base .ECALL):=by
- have proof:=pathRun_sound {} verifyImage 0 s _ _ _ _ mergeA
-   (by change ∀ o ∈ ([] : List Oblig),o.holds s; simp)
- rw [ptr_initial f pc] at proof
- exact ⟨proof.1,proof.2.2 rfl⟩
-theorem merge_recv (pc : s.pc=0x1e04) (f : Pointers s) :
-  Steps verifyImage s 25 31 (carried s) :=
- ptr_steps mergeB pc f (by change Oblig.all s []; trivial)
+shrincs_block handoff:=pathRun {} verifyImage 0x1f14 22 0x1cc0 ptrInit
+def carried (s : MachineState):=handoff.res.toState s
+theorem move_steps {s : MachineState} (pc : s.pc=0x1cc0) (f : Pointers s) :
+  Steps verifyImage s 21 21 (carried s) :=
+ ptr_steps handoff pc f (by change Oblig.all s []; trivial)
 def Writes (s t : MachineState) := ∀ a : Word,
- a ≠ word 0xfcc2c8→ a ≠ word 0xfcc2d0→ a ≠ word 0xfcc2f0→
- (a.toNat < 0xfcd350∨0xfcd438 ≤ a.toNat)→ t.getMem a=s.getMem a
-theorem merge_writes (s : MachineState) : Writes s (merged s):=by
- intro a w1 w2 _ outside
+ a ≠ word 0xfc92c8→ a ≠ word 0xfc92d0→ a ≠ word 0xfc92f0→
+ (a.toNat < 0xfca350∨0xfca438 ≤ a.toNat)→ t.getMem a=s.getMem a
+theorem move_writes (s : MachineState) : Writes s (carried s):=by
+ intro a w1 w2 _ _
  apply memEval_frame
  intro p hp
- simp only [mergeA.res,List.mem_cons,List.not_mem_nil,or_false] at hp
- rcases hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
-  simp only [Addr.eval] <;> intro eq <;>
-  first | exact w1 eq | exact w2 eq | rw [eq] at outside;revert outside;decide
-end A156.VerifyWalk.Terminal
-end
-section
-namespace A156.VerifyWalk.Terminal
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images A156.Clock.Local
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open A156.Digest A156.Sampling A156.KG.Chain
-attribute [local irreducible] verifyImage
-open A156.VerifyWalk.Paths A156.Fts A156.Flow A156.Paid
-def openingB (v : Codec.CodecValue):=chainNode v ⟨45,by decide⟩
-def askB (d : Draw) (i : Nat) (x : Node):=termChainQ (pos d) (here d) 2 i x
-structure SourceB (s : MachineState) (d : Draw) (x y : Node) : Prop where
- prev : Done s d x
- lo : s.getMem (word 0xfcc898) = y.extractLsb' 0 64
- mid : s.getMem (word 0xfcc8a0) = y.extractLsb' 64 64
- hi : s.getMem (word 0xfcc8a8)=highNode y
-structure Other (s : MachineState) (y : Node) : Prop where
- lo : s.getReg .x10 = y.extractLsb' 0 64
- mid : s.getReg .x11 = y.extractLsb' 64 64
- hi : s.getReg .x12=highNode y
-structure KeptB (s : MachineState) (d : Draw) (x : Node) : Prop where
- fix : Pointers s
- low : s.getReg .x14=0x1ffffffffffffff#64
- site : s.getReg .x16=marker d
- matchWord : s.getReg .x20=word (offsetU d.pos)
- stride : s.getReg .x23=8589934592#64
- mask : s.getReg .x28=4294967295#64
- owner : s.getReg .x30=word d.owner.val
- magic : s.getMem (word 0xfcd6c0)=A156.KG.Chain.magic
- spill : s.getMem (word 0xfcc2f0)=word (pos d)
- tree : s.getMem (word 0xfcd400)=word (pos d)
- tail4 : s.getMem (word 0xfcd418)=0
- tail5 : s.getMem (word 0xfcd420)=0
- tail6 : s.getMem (word 0xfcd428)=0
- tail7 : s.getMem (word 0xfcd430)=0
- left : Triple s x
-structure LiveB (s : MachineState) (d : Draw) (x : Node) (i : Nat) (y : Node) : Prop where
- pc : s.pc=0x1d14
- common : KeptB s d x
- cells : Other s y
- next : s.getReg .x15=word (i+1)
- hdr : s.getReg .x29=word (head0 (here d) 2 i)
- radix : s.getReg .x31=150#64
- magic : s.getReg .x7=A156.KG.Chain.magic
- five : s.getReg .x9=5#64
-structure DoneB (s : MachineState) (d : Draw) (x y : Node) : Prop where
- pc : s.pc=0x1d8c
- common : KeptB s d x
- cells : Other s y
-variable {s : MachineState} {d : Draw} {x y : Node}
-theorem stageB_writes (s : MachineState) : Writing s (stagedB s) :=
- fun a _ out=>stageB_mem s a (by omega)
-theorem stageB_counter (a : SourceB s d x y) :
-  (stagedB s).getReg .x5=word (5-termDigit2 d):=by
- change s.getReg .x7 - s.getReg .x15=_
- rw [a.prev.common.five,a.prev.next,start_num _ (termDigit2_le d)]
-theorem stageB_kept (a : SourceB s d x y) (pc : Word) : KeptB ((stagedB s).setPC pc) d x:=by
- have h:=a.prev.common
- have l:=a.prev.cells
- exact ⟨⟨rfl,rfl⟩,h.low,h.site,h.matchWord,h.stride,h.mask,h.owner,h.magic,h.spill,h.spill,
-  rfl,rfl,rfl,rfl,⟨l.lo,l.mid,l.hi⟩⟩
-theorem stageB_right (a : SourceB s d x y) (pc : Word) : Other ((stagedB s).setPC pc) y :=
- ⟨a.lo,a.mid,a.hi⟩
-theorem prepareB_zero (a : SourceB s d x y) (zero : termDigit2 d=0) :
-  ∃ t,Steps verifyImage s 11 11 t∧Writing s t∧DoneB t d x y:=by
- have step:=entryB_test (s:=stagedB s) rfl a.prev.common.four _ (termDigit2_le d) (stageB_counter a)
- rw [if_pos zero] at step
- exact ⟨_,(startB_steps a.prev.pc a.prev.common.fix).trans step,stageB_writes s,
-  ⟨rfl,stageB_kept a _,stageB_right a _⟩⟩
-theorem readyB_live {i : Nat} (hi : i ≤ 5) (h : KeptB s d x) (r : Other s y)
-    (step : s.getReg .x5=word i) : LiveB (activeB s) d x i y:=by
-  have l:=h.left
-  refine ⟨rfl,⟨⟨rfl,rfl⟩,h.low,h.site,h.matchWord,h.stride,h.mask,h.owner,h.magic,h.spill,h.tree,
-    h.tail4,h.tail5,h.tail6,h.tail7,⟨l.lo,l.mid,l.hi⟩⟩,⟨r.lo,r.mid,r.hi⟩,?_,?_,rfl,h.magic,rfl⟩
-  · change s.getReg .x5 + 1#64=_
-    rw [step]; exact word_add i 1
-  · change baseReg (s.getReg .x5) (s.getReg .x16) 536872960#64=_
-    rw [step,h.site,marker,show 536872960#64=word (8*2^8+2*2^28) by decide]
-    exact baseReg_ok (here d) 2 i (ringSite_lt _ _) (by decide) hi
-theorem prepareB_pos (a : SourceB s d x y) (pos : termDigit2 d ≠ 0) :
-  ∃ t,Steps verifyImage s 21 21 t∧Writing s t∧LiveB t d x (5-termDigit2 d) y:=by
- have step:=entryB_test (s:=stagedB s) rfl a.prev.common.four _ (termDigit2_le d) (stageB_counter a)
- rw [if_neg pos] at step
- have k:=stageB_kept a 0x1cec
- have last:=readyB_steps rfl k.fix
- refine ⟨_,((startB_steps a.prev.pc a.prev.common.fix).trans step).trans last,?_,
-  readyB_live (by omega) k (stageB_right a _) (stageB_counter a)⟩
- exact fun addr ha h=>stageB_writes s addr ha h
+ simp only [handoff.res,List.mem_cons,List.not_mem_nil,or_false] at hp
+ rcases hp with rfl|rfl <;> simp only [Addr.eval] <;> intro eq <;> first | exact w1 eq | exact w2 eq
 end A156.VerifyWalk.Terminal
 end
 section
@@ -712,8 +552,15 @@ theorem foldTree_steps (pc : s.pc=0x2ecc) (f : Pointers s) :
 The single straight-line `sendCode` block no longer exists: indices 1979, 1985 and 2000
 (runtime PCs `0x2eec`, `0x2f04`, `0x2f40`) are now `jal zero` to the tails at indices
 2775, 2790 and 2796 (runtime `0x3b5c`, `0x3b98`, `0x3bb0`).  Each tail materialises
-the sentinel layer 4. All four active layers take the folded path through
-three branches and seven blocks. Each uses 6+1+18+1+18+1+6 = 51 steps. -/
+`lui a4,3` (= 12288 = 4096*3) and tests `a7` against it: on equality (layer 3) it
+re-executes the original instruction verbatim, otherwise it takes the 64-byte three-tip
+route.  `pathRun` follows an unconditional `jal` (its control expression is literal) but
+it cannot cross a conditional branch — `literalNext` returns `none` there — so the region
+is cut into seven branch-free blocks joined by three `sendBranch*` steps.
+
+Step/cycle totals, checked instruction by instruction against the image:
+layer 3 takes 6+1+9+1+18+1+6 = 42 steps, every other layer 6+1+18+1+18+1+6 = 51,
+against the 30 of the old single block. -/
 shrincs_block sendHeadCode:=pathRun {} verifyImage 0x3b60 7 0x2edc ptrInit
 def sendHead (s : MachineState):=sendHeadCode.res.toState s
 theorem sendHead_steps (pc : s.pc=0x2edc) (f : Pointers s) :
@@ -1648,7 +1495,7 @@ def off (a b : Route156.Flag):=R1R2.Wire.offset (Route156.sent a b)
 theorem offsets_exact : ∀ a b : Route156.Flag,∀ j : Fin 6,j.val < 4+a.val+b.val→
   let k:=off a b j.val
   let m:=Route156.matched a b j.val
-  k ≤ 575∧m ≤ k∧(k%64=0 ↔ j.val=0)∧((k+(64-m))%64=0 ↔ j.val=0):=by
+  k ≤ 577∧m ≤ k∧(k%64=0 ↔ j.val=0)∧((k+(64-m))%64=0 ↔ j.val=0):=by
  decide +kernel
 end A156.VerifyWalk.Owner
 end

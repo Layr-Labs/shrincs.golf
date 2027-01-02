@@ -1629,7 +1629,7 @@ structure Layout (z : Site) (s : MachineState) (lf j : Nat) (xs : List Node) : P
  leaf : s.getReg .x6=fld lf 16
  limit : s.getReg (maxReg z)=14
  recip : s.getReg (magicReg z)=magic
- divisor : s.getReg (divReg z)=176
+ divisor : s.getReg (divReg z)=170
  delta : s.getReg (incrReg z)=8589934592
  kind : s.getReg .x28=12289
  absorbed : 15 ≤ j→ Rows z s xs j
@@ -1785,7 +1785,7 @@ open A156.KG.Poly A156.Flow A156.Paid A156.Trace
 open A156.Sampling
 attribute [local irreducible] keygenImage scanImage
 def modword (x mul div : Word) :=
- x - (rv64_mulhu (x >>> (2:Nat)) mul >>> (3:Nat)) * div
+ x - (rv64_mulhu (x >>> (1:Nat)) mul >>> (5:Nat)) * div
 def projected (x y z m d : Word) : Triple :=
  let r:=modword z m d
  ⟨x,((y <<< (7:Nat)) >>> (7:Nat)) ||| (r <<< (57:Nat)),r >>> (7:Nat)⟩

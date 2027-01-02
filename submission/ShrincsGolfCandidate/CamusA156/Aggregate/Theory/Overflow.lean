@@ -4,6 +4,8 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.MomentBasis
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.GrowthRates
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.RootPop
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.CurveGrade
+import ShrincsGolfCandidate.CamusA156.Aggregate.Early.Band4Hits
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000

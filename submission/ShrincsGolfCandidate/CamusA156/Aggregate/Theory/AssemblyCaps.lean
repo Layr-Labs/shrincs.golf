@@ -23,6 +23,7 @@ import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.FlowDays
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.GateTables
 import ShrincsGolfCandidate.CamusA156.Aggregate.Theory.GuardBlend
 import ShrincsGolfCandidate.CamusText.Tables
+import ShrincsGolfCandidate.CamusA156.Aggregate.Grid.Band6
 
 set_option maxRecDepth 30000
 set_option maxHeartbeats 3000000
@@ -500,9 +501,9 @@ noncomputable def amountDue : Nat :=
   (Nat.add (Nat.add (AggregateCoins.ceil (Nat.mul (bandNumerator band6) cap26) 1000) (Nat.add (AggregateCoins.ceil (Nat.mul (bandNumerator band6) cap24) 1000) (Nat.add (AggregateCoins.ceil (Nat.mul (bandNumerator band6) cap25) 1000) 0))) 0)))))))
 
 theorem single_total :
-    amountDue = 637065821597626443257687142709462862379474749190790388888 ∧
-    amount Q192 amountDue + AggregateDual.tailBill .strong ≤ (10166 / 100000 : Rat) ∧
-    (10166 / 100000 : Rat) * AggregateChange.factor + AggregateChange.slack ≤ 3472 / 10000 :=
+    amountDue = 637246589569981708289993279820449573758993154348698749154 ∧
+    amount Q192 amountDue + AggregateDual.tailBill .strong ≤ (10169 / 100000 : Rat) ∧
+    (10169 / 100000 : Rat) * AggregateChange.factor + AggregateChange.slack ≤ 34708 / 100000 :=
   by decide +kernel
 
 theorem budget_ok : AggregateGuard.budget amountDue := by

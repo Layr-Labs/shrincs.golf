@@ -16,7 +16,7 @@ def foldDigits : List Nat→ Nat
  | x::xs=>x + 16 * foldDigits xs
 def sampler (n : Nat) : Nat→ Nat→ List (List Nat)→ List (List Nat)
  | 0,_,_=>[]
- | k+1,i,xs=>xs.headD [] :: sampler n k (i+1) (xs.drop ((i+1)*n/5745 - i*n/5745))
+ | k+1,i,xs=>xs.headD [] :: sampler n k (i+1) (xs.drop (slotRank n (i+1) - slotRank n i))
 def consume (get : Word→ Nat→ Nat) (width : Nat) :
   Nat→ List Nat→ List (BitVec 8)→ Bool
  | _,[],_=>true
@@ -34,27 +34,47 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.Fts
 attribute [local irreducible] verifyImage
 def pairs : List (Nat × Nat) :=
- (List.range 6).flatMap fun i=>(List.range (min 7 (15-i)+1)).map fun j=>(i,j)
+ (List.range 7).flatMap fun i=>(List.range (min 7 (15-i)+1)).map fun j=>(i,j)
 def emitPair (g : Nat) (p : Nat × Nat) : List (List Nat) :=
  (rootSuff 2 4 (15-p.1-p.2) ((g+p.2)%2)).map (fun w=>p.1 :: p.2 :: w)
 def countFast (n q : Nat) :=
- let counts := [(1, 0), (2, 2), (6, 4), (10, 10), (19, 16), (28, 28), (44, 40), (60, 60), (85, 80), (109, 110), (141, 138), (170, 172), (203, 202), (231, 234), (259, 260), (280, 284)]
+ let counts := [(1, 0), (2, 2), (6, 4), (10, 10), (19, 16), (28, 28), (44, 40), (60, 60), (85, 80), (110, 109), (141, 138), (172, 170), (203, 202), (234, 231), (259, 260), (284, 280)]
  dpCell counts n q
 def lengthPair (g : Nat) (p : Nat × Nat) :=
  countFast (15-p.1-p.2) ((g+p.2)%2)
 def firstRows (g j : Nat):=((pairs.take j).map (lengthPair g)).sum
 def rowsFrom (g j : Nat):=(pairs.drop j).flatMap (emitPair g)
-def sizeRoot (g : Nat):=if g%2=0 then 5745 else 5754
-def shift (g start : Nat):=648+8*((1+5745*g+start)/2)
+def sizeRoot (g : Nat):=if g%2=0 then 6102 else 6106
 def jumpBytes (off : Nat):=(fields 8 (verifyImageData.drop (off/512))).drop (off%512)
+
+/-- Word at data index i, read from the enclosing image chunk. -/
+def bookCell (i : Nat) : Word :=
+ BitVec.ofNat 64 (((verifyImageData[i/64]?).map Chunk.value).getD 0 >>> (64*(i%64)))
+def bookSlot (a : Word) := (a.toNat - 0xfee820) / 8
+def bookWord (a : Word) := bookCell (bookSlot a)
+def bookHalf (a : Word) : Word :=
+ (extractHalfword (bookWord a) (byteOffset a / 2)).zeroExtend 64
+def bookValid (a : Word) (width : Nat) : Bool :=
+ accessValid a width && (decide (0xfee820 ≤ a.toNat) && decide (bookSlot a < 2368))
+def selectorAt (r : Word) : Word := ((r >>> (2:Nat)) <<< (1:Nat)) + 0xfeeac0#64
+def pairAt (r : Word) : Word :=
+ ((bookHalf (selectorAt r) + r) &&& 0xfffffffffffffff8#64) + 0xfe9000#64
+def suffixAt (r : Word) : Word :=
+ (r <<< (1:Nat)) + (bookWord (pairAt r) >>> (8:Nat))
+def rejoin (r : Word) : Word :=
+ (bookHalf (suffixAt r) <<< (8:Nat)) + (bookWord (pairAt r) &&& 255#64)
+def bookOK (r ans : Word) : Bool :=
+ bookValid (selectorAt r) 2 && (bookValid (pairAt r) 8 &&
+ (bookValid (suffixAt r) 2 && (rejoin r == ans)))
+def testRows : Nat → List Nat → Bool
+ | _, [] => true
+ | pos, v::vs => bookOK (BitVec.ofNat 64 pos) (BitVec.ofNat 64 v) && testRows (pos+1) vs
 def page (g j start len : Nat) : Bool :=
  let n:=sizeRoot g
  let off:=firstRows g j
- let k:=start*n/5745
+ let k:=slotRank n start
  (decide (off ≤ k) &&
-  consume fullRead 2 ((1+5745*g)%2)
-   ((sampler n len start ((rowsFrom g j).drop (k-off))).map foldDigits)
-   (jumpBytes (shift g start)))
+  testRows (3264*g+start) ((sampler n len start ((rowsFrom g j).drop (k-off))).map foldDigits))
 end A156.VerifyWalk.Ranks
 end
 section
@@ -92,7 +112,7 @@ theorem grouped (g : Nat) : rootFullList g=pairs.flatMap (emitPair g):=by
  rw [rootFullList_eq_rootSuff,rootSuff_succ]
  unfold pairs
  rw [List.flatMap_assoc]
- change (List.range 6).flatMap _=_
+ change (List.range 7).flatMap _=_
  congr 1
  funext i
  rw [rootSuff_succ,List.map_flatMap,List.flatMap_map]
@@ -133,15 +153,14 @@ attribute [local irreducible] verifyImage
 theorem shift_getD {α : Type} (xs : List α) (n i : Nat) (v : α) :
     (xs.drop n).getD i v=xs.getD (n+i) v:=by
   simp only [List.getD_eq_getElem?_getD,List.getElem?_drop]
-theorem index_mono (n : Nat) {a b : Nat} (h : a ≤ b) : a*n/5745 ≤ b*n/5745 :=
-  Nat.div_le_div_right (Nat.mul_le_mul_right n h)
+theorem sizeRoot_ge (g : Nat) : 3264 ≤ sizeRoot g := by unfold sizeRoot; split <;> decide
 theorem sample_len (n k step : Nat) (xs : List (List Nat)) :
   (sampler n k step xs).length=k:=by
  induction k generalizing step xs with
  | zero=>rfl
  | succ k ih=>rw [sampler,List.length_cons,ih]
-theorem sample_at (n k step r : Nat) (xs : List (List Nat)) (h : r<k) :
-   (sampler n k step xs).getD r []=xs.getD ((step+r)*n/5745-step*n/5745) []:=by
+theorem sample_at (n k step r : Nat) (xs : List (List Nat)) (h : r<k) (hn : 3264 ≤ n) (hs : step+r < 3264) :
+   (sampler n k step xs).getD r []=xs.getD (slotRank n (step+r)-slotRank n step) []:=by
  induction k generalizing step r xs with
  | zero=>omega
  | succ k ih =>
@@ -149,12 +168,12 @@ theorem sample_at (n k step r : Nat) (xs : List (List Nat)) (h : r<k) :
    | zero =>
      rw [sampler,List.getD_cons_zero,List.headD_eq_getD,Nat.add_zero,Nat.sub_self]
    | succ r =>
-     rw [sampler,List.getD_cons_succ,ih _ _ _ (by omega),shift_getD]
-     have mid:=index_mono n (a:=step) (b:=step+1) (by omega)
-     have far:=index_mono n (a:=step+1) (b:=step+1+r) (by omega)
+     rw [sampler,List.getD_cons_succ,ih _ _ _ (by omega) (by omega),shift_getD]
+     have mid:=slotRank_le hn (a:=step) (c:=step+1) (by omega) (by omega)
+     have far:=slotRank_le hn (a:=step+1) (c:=step+1+r) (by omega) (by omega)
      rw [show step + (r+1) = step+1+r by omega,
-         show (step+1)*n/5745-step*n/5745+((step+1+r)*n/5745-(step+1)*n/5745) =
-            (step+1+r)*n/5745-step*n/5745 by omega]
+         show slotRank n (step+1)-slotRank n step+(slotRank n (step+1+r)-slotRank n (step+1)) =
+            slotRank n (step+1+r)-slotRank n step by omega]
 theorem packed_at (xs : List (List Nat)) (i : Nat) :
   (xs.map foldDigits).getD i 0=foldDigits (xs.getD i []):=by
  simp only [List.getD_eq_getElem?_getD,List.getElem?_map]
@@ -189,9 +208,9 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 A156.Images
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open A156.Digest A156.Sampling A156.Fts
 attribute [local irreducible] verifyImage
-theorem field_prefix : ∀ i : Fin 156,((verifyImageData.take i).map Chunk.count).sum=512*i.val:=by
+theorem field_prefix : ∀ i : Fin 140,((verifyImageData.take i).map Chunk.count).sum=512*i.val:=by
  decide +kernel
-theorem within_bytes (n : Nat) (small : n < 156) :
+theorem within_bytes (n : Nat) (small : n < 140) :
   fields 8 (verifyImageData.drop n)=verifyImage.data.drop (512*n):=by
  have same : verifyImage.data=fields 8 (verifyImageData.take n) ++
    fields 8 (verifyImageData.drop n):=by
@@ -201,31 +220,54 @@ theorem within_bytes (n : Nat) (small : n < 156) :
   rw [fields_length]
   exact field_prefix ⟨n,small⟩
  rw [same,← len,List.drop_left]
-theorem jump_exact {off : Nat} (h : off < 79872) :
+theorem jump_exact {off : Nat} (h : off < 71680) :
     jumpBytes off=verifyImage.data.drop off:=by
   rw [jumpBytes,within_bytes _ (by omega),List.drop_drop,Nat.div_add_mod]
-def ExactRow (g : Nat) (i : Fin 5745) :=
- fullRead (bytesToWordLE ((verifyImage.data.drop
-  (648 + 8*((1+5745*g+i.val)/2))).take 8)) ((1+5745*g+i.val)%2) =
-  foldDigits (rootWord g i.val)
+set_option maxHeartbeats 18000000 in
+private theorem cells_checked : ∀ q : Fin 37, ∀ j : Fin 64,
+ bookCell (64*q.val+j.val) = bytesToWordLE ((jumpBytes (8*(64*q.val+j.val))).take 8) := by
+ decide +kernel
+
+theorem cell_word (i : Nat) (hi : i < 2368) :
+ bookCell i = bytesToWordLE ((verifyImage.data.drop (8*i)).take 8) := by
+ rw [← jump_exact (by omega)]
+ have h := cells_checked ⟨i/64,by omega⟩ ⟨i%64,by omega⟩
+ change bookCell (64*(i/64)+i%64) = bytesToWordLE ((jumpBytes (8*(64*(i/64)+i%64))).take 8) at h
+ rw [Nat.div_add_mod i 64] at h
+ exact h
+
+theorem testRows_at (xs : List Nat) (pos n : Nat)
+    (hi : n < xs.length) (h : testRows pos xs = true) :
+    bookOK (BitVec.ofNat 64 (pos+n)) (BitVec.ofNat 64 (xs.getD n 0)) = true := by
+ induction xs generalizing pos n with
+ | nil => simp at hi
+ | cons x xs ih =>
+   rw [testRows,Bool.and_eq_true] at h
+   cases n with
+   | zero => rw [Nat.add_zero,List.getD_cons_zero]; exact h.1
+   | succ n =>
+     rw [List.getD_cons_succ,show pos+n.succ=pos+1+n by omega]
+     exact ih _ _ (by simp only [List.length_cons] at hi; omega) h.2
+
+def ExactRow (g : Nat) (i : Fin 3264) :=
+ bookOK (BitVec.ofNat 64 (3264*g+i.val))
+  (BitVec.ofNat 64 (foldDigits (rootWord g i.val))) = true
+
 theorem page_at {g j start n : Nat} (hp : page g j start n=true)
-    (hg : g < 2) (he : start%2=0) (i : Fin 5745) (low : start ≤ i.val)
+    (_hg : g < 2) (_he : start%2=0) (i : Fin 3264) (low : start ≤ i.val)
     (high : i.val < start + n) : ExactRow g i:=by
   unfold page at hp
   dsimp only at hp
   rw [Bool.and_eq_true,decide_eq_true_eq] at hp
-  have step := consume_at fullRead 2 (.inl rfl) _ _ _ (i.val-start) (by omega)
+  have step := testRows_at _ _ (i.val-start)
     (by rw [List.length_map,sample_len];omega) hp.2
-  have next:=index_mono (sizeRoot g) low
-  rw [jump_exact (by unfold shift;omega),List.drop_drop,packed_at,
-      sample_at _ _ _ _ _ (by omega),rows_tail,shift_getD,shift_getD,
+  have next:=slotRank_le (sizeRoot_ge g) low i.isLt
+  rw [packed_at,sample_at _ _ _ _ _ (by omega) (sizeRoot_ge g) (by omega),rows_tail,shift_getD,shift_getD,
       show start+(i.val-start)=i.val by omega] at step
-  have addr : shift g start + 8*(((1+5745*g)%2+(i.val-start))/2) =
-      648 + 8*((1+5745*g+i.val)/2):=by unfold shift;omega
   have row : firstRows g j +
-      (start*sizeRoot g/5745-firstRows g j+(i.val*sizeRoot g/5745-start*sizeRoot g/5745)) =
-      i.val*sizeRoot g/5745:=by omega
-  rw [addr,row,show ((1+5745*g)%2+(i.val-start))%2=(1+5745*g+i.val)%2 by omega] at step
+      (slotRank (sizeRoot g) start-firstRows g j+(slotRank (sizeRoot g) i.val-slotRank (sizeRoot g) start)) =
+      slotRank (sizeRoot g) i.val:=by omega
+  rw [row,show 3264*g+start+(i.val-start)=3264*g+i.val by omega] at step
   rw [ExactRow,rootWord_eq_getD,full_size]
   exact step
 end A156.VerifyWalk.Ranks

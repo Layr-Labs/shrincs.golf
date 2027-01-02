@@ -306,96 +306,96 @@ theorem getWord32_setByte_disjoint (s : MachineState) {a b : Word}
       omega
   · rw [MachineState.getMem_setMem_ne hwa]
 theorem data_at_before_read (key sign : Image) (m : ShrincsGolf.Message) (pk : PublicKey)
-  (sig : Bytes 2738) (k : Nat) (hk : 8 * k < 272768) :
-  (before_read key sign m pk sig).getMem (word (0xfbd680 + 8 * k)) =
+  (sig : Bytes 2736) (k : Nat) (hk : 8 * k < 71640) :
+  (before_read key sign m pk sig).getMem (word (0xfee820 + 8 * k)) =
    bytesToWordLE ((verifyImage.data.drop (8 * k)).take 8):=by
  let s:=start key sign m pk sig
  have hpc : s.pc=4096:=entry_pc (submitted (impl key sign verifyImage)) (m,pk,sig)
- have hsp : s.getReg .x2=word 0xfbd680:=stack key sign m pk sig
+ have hsp : s.getReg .x2=word 0xfee820:=stack key sign m pk sig
  have hp:=prologue s hpc hsp
  have hcall:=call_regs s hsp
  have hd:=decoder (call s) hcall.pc hcall.sp
- have hge : 0xfbd680 ≤ (word (0xfbd680 + 8 * k)).toNat:=by
+ have hge : 0xfee820 ≤ (word (0xfee820 + 8 * k)).toNat:=by
   rw [word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]; omega
- have h1 : (before_read key sign m pk sig).getMem (word (0xfbd680 + 8 * k)) =
-   (call s).getMem (word (0xfbd680 + 8 * k)) :=
+ have h1 : (before_read key sign m pk sig).getMem (word (0xfee820 + 8 * k)) =
+   (call s).getMem (word (0xfee820 + 8 * k)) :=
   hd.2 _ (Or.inr (by omega))
- have h2 : (call s).getMem (word (0xfbd680 + 8 * k))=s.getMem (word (0xfbd680 + 8 * k)) :=
+ have h2 : (call s).getMem (word (0xfee820 + 8 * k))=s.getMem (word (0xfee820 + 8 * k)) :=
   hp.2 _ (Or.inr hge)
  rw [h1,h2]
  exact at_start key sign m pk sig k hk
 structure SavedCallee (s : MachineState) (s0v s1v s2v s3v s4v s5v s6v s7v s8v s9v : Word) : Prop where
- s0 : s.getMem (word 0xfbc248)=s0v
- s1 : s.getMem (word 0xfbc240)=s1v
- s2 : s.getMem (word 0xfbc238)=s2v
- s3 : s.getMem (word 0xfbc230)=s3v
- s4 : s.getMem (word 0xfbc228)=s4v
- s5 : s.getMem (word 0xfbc220)=s5v
- s6 : s.getMem (word 0xfbc218)=s6v
- s7 : s.getMem (word 0xfbc210)=s7v
- s8 : s.getMem (word 0xfbc208)=s8v
- s9 : s.getMem (word 0xfbc200)=s9v
+ s0 : s.getMem (word 0xfed3e8)=s0v
+ s1 : s.getMem (word 0xfed3e0)=s1v
+ s2 : s.getMem (word 0xfed3d8)=s2v
+ s3 : s.getMem (word 0xfed3d0)=s3v
+ s4 : s.getMem (word 0xfed3c8)=s4v
+ s5 : s.getMem (word 0xfed3c0)=s5v
+ s6 : s.getMem (word 0xfed3b8)=s6v
+ s7 : s.getMem (word 0xfed3b0)=s7v
+ s8 : s.getMem (word 0xfed3a8)=s8v
+ s9 : s.getMem (word 0xfed3a0)=s9v
 theorem SavedCallee.keep {s t : MachineState} {s0v s1v s2v s3v s4v s5v s6v s7v s8v s9v : Word}
     (h : SavedCallee s s0v s1v s2v s3v s4v s5v s6v s7v s8v s9v)
-    {lo hi : Nat} (out : Outside lo hi s t) (hdisj : hi ≤ 0xfbc200∨0xfbc250 ≤ lo) :
+    {lo hi : Nat} (out : Outside lo hi s t) (hdisj : hi ≤ 0xfed3a0∨0xfed3f0 ≤ lo) :
     SavedCallee t s0v s1v s2v s3v s4v s5v s6v s7v s8v s9v:=by
-  have hk : ∀ a : Nat,0xfbc200 ≤ a→ a < 0xfbc250→ t.getMem (word a)=s.getMem (word a):=by
+  have hk : ∀ a : Nat,0xfed3a0 ≤ a→ a < 0xfed3f0→ t.getMem (word a)=s.getMem (word a):=by
     intro a ha1 ha2
     apply out
     rw [word,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
     omega
-  exact ⟨(hk 0xfbc248 (by omega) (by omega)).trans h.s0,
-         (hk 0xfbc240 (by omega) (by omega)).trans h.s1,
-         (hk 0xfbc238 (by omega) (by omega)).trans h.s2,
-         (hk 0xfbc230 (by omega) (by omega)).trans h.s3,
-         (hk 0xfbc228 (by omega) (by omega)).trans h.s4,
-         (hk 0xfbc220 (by omega) (by omega)).trans h.s5,
-         (hk 0xfbc218 (by omega) (by omega)).trans h.s6,
-         (hk 0xfbc210 (by omega) (by omega)).trans h.s7,
-         (hk 0xfbc208 (by omega) (by omega)).trans h.s8,
-         (hk 0xfbc200 (by omega) (by omega)).trans h.s9⟩
-private theorem memEval_to_read_eq (c : MachineState) (hsp : c.getReg .x2=word 0xfbc250) :
-  (prep c).getMem (word 0xfbc248)=c.getReg .x8 ∧
-  (prep c).getMem (word 0xfbc240)=c.getReg .x9 ∧
-  (prep c).getMem (word 0xfbc238)=c.getReg .x18 ∧
-  (prep c).getMem (word 0xfbc230)=c.getReg .x19 ∧
-  (prep c).getMem (word 0xfbc228)=c.getReg .x20 ∧
-  (prep c).getMem (word 0xfbc220)=c.getReg .x21 ∧
-  (prep c).getMem (word 0xfbc218)=c.getReg .x22 ∧
-  (prep c).getMem (word 0xfbc210)=c.getReg .x23 ∧
-  (prep c).getMem (word 0xfbc208)=c.getReg .x24 ∧
-  (prep c).getMem (word 0xfbc200)=c.getReg .x25:=by
+  exact ⟨(hk 0xfed3e8 (by omega) (by omega)).trans h.s0,
+         (hk 0xfed3e0 (by omega) (by omega)).trans h.s1,
+         (hk 0xfed3d8 (by omega) (by omega)).trans h.s2,
+         (hk 0xfed3d0 (by omega) (by omega)).trans h.s3,
+         (hk 0xfed3c8 (by omega) (by omega)).trans h.s4,
+         (hk 0xfed3c0 (by omega) (by omega)).trans h.s5,
+         (hk 0xfed3b8 (by omega) (by omega)).trans h.s6,
+         (hk 0xfed3b0 (by omega) (by omega)).trans h.s7,
+         (hk 0xfed3a8 (by omega) (by omega)).trans h.s8,
+         (hk 0xfed3a0 (by omega) (by omega)).trans h.s9⟩
+private theorem memEval_to_read_eq (c : MachineState) (hsp : c.getReg .x2=word 0xfed3f0) :
+  (prep c).getMem (word 0xfed3e8)=c.getReg .x8 ∧
+  (prep c).getMem (word 0xfed3e0)=c.getReg .x9 ∧
+  (prep c).getMem (word 0xfed3d8)=c.getReg .x18 ∧
+  (prep c).getMem (word 0xfed3d0)=c.getReg .x19 ∧
+  (prep c).getMem (word 0xfed3c8)=c.getReg .x20 ∧
+  (prep c).getMem (word 0xfed3c0)=c.getReg .x21 ∧
+  (prep c).getMem (word 0xfed3b8)=c.getReg .x22 ∧
+  (prep c).getMem (word 0xfed3b0)=c.getReg .x23 ∧
+  (prep c).getMem (word 0xfed3a8)=c.getReg .x24 ∧
+  (prep c).getMem (word 0xfed3a0)=c.getReg .x25:=by
  have step (a : Word) : (prep c).getMem a =
-  if a=word 0xfbc200 then c.getReg .x25
-  else if a=word 0xfbc208 then c.getReg .x24
-  else if a=word 0xfbc210 then c.getReg .x23
-  else if a=word 0xfbc218 then c.getReg .x22
-  else if a=word 0xfbc220 then c.getReg .x21
-  else if a=word 0xfbc228 then c.getReg .x20
-  else if a=word 0xfbc230 then c.getReg .x19
-  else if a=word 0xfbc238 then c.getReg .x18
-  else if a=word 0xfbc240 then c.getReg .x9
-  else if a=word 0xfbc248 then c.getReg .x8
+  if a=word 0xfed3a0 then c.getReg .x25
+  else if a=word 0xfed3a8 then c.getReg .x24
+  else if a=word 0xfed3b0 then c.getReg .x23
+  else if a=word 0xfed3b8 then c.getReg .x22
+  else if a=word 0xfed3c0 then c.getReg .x21
+  else if a=word 0xfed3c8 then c.getReg .x20
+  else if a=word 0xfed3d0 then c.getReg .x19
+  else if a=word 0xfed3d8 then c.getReg .x18
+  else if a=word 0xfed3e0 then c.getReg .x9
+  else if a=word 0xfed3e8 then c.getReg .x8
   else c.getMem a:=by
   change memEval c to_read.res.st.mem a=_
   simp only [to_read.res,memEval,Addr.eval,E.eval,hsp,word]
   rfl
  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩
  all_goals (rw [step]; simp only [word]; rfl)
-private theorem savedCallee_prep (c : MachineState) (hsp : c.getReg .x2=word 0xfbc250)
-   (hs0 : c.getReg .x8=word 0xfbc450) :
+private theorem savedCallee_prep (c : MachineState) (hsp : c.getReg .x2=word 0xfed3f0)
+   (hs0 : c.getReg .x8=word 0xfed5f0) :
    SavedCallee (prep c)
-     (word 0xfbc450) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
+     (word 0xfed5f0) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
      (c.getReg .x21) (c.getReg .x22) (c.getReg .x23) (c.getReg .x24) (c.getReg .x25):=by
  have hm:=memEval_to_read_eq c hsp
  exact ⟨hm.1.trans hs0,hm.2.1,hm.2.2.1,hm.2.2.2.1,hm.2.2.2.2.1,
         hm.2.2.2.2.2.1,hm.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.1,
         hm.2.2.2.2.2.2.2.2.1,hm.2.2.2.2.2.2.2.2.2⟩
 theorem savedCallee_at_before_read (key sign : Image) (m : ShrincsGolf.Message)
-  (pk : PublicKey) (sig : Bytes 2738) :
+  (pk : PublicKey) (sig : Bytes 2736) :
   let c:=call (start key sign m pk sig)
   SavedCallee (before_read key sign m pk sig)
-   (word 0xfbc450) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
+   (word 0xfed5f0) (c.getReg .x9) (c.getReg .x18) (c.getReg .x19) (c.getReg .x20)
    (c.getReg .x21) (c.getReg .x22) (c.getReg .x23) (c.getReg .x24) (c.getReg .x25):=by
  have hc:=call_regs (start key sign m pk sig) (stack key sign m pk sig)
  exact savedCallee_prep _ hc.sp hc.s0
@@ -405,12 +405,12 @@ theorem Steps.trans_eq {s t u : MachineState} {n₁ c₁ n₂ c₂ n c : Nat}
     (hn : n₁ + n₂ = n) (hc : c₁ + c₂ = c) :
     Steps verifyImage s n c u :=
   Steps.of_eq (h1.trans h2) hn hc
-theorem stored_sig_word (s : MachineState) (sig : Bytes 2738) (h : Stored s 80 sig)
+theorem stored_sig_word (s : MachineState) (sig : Bytes 2736) (h : Stored s 80 sig)
   (i : Nat) (hi : i < 686) :
   accessValid (word (80 + 4 * i)) 4=true ∧
   (s.getWord32 (word (80 + 4 * i))).toNat=srcWord (Codec.emit sig) i:=by
  have hl:=h.limb (by decide) (by decide) i (by omega)
- have hlen : (Codec.emit sig).length=2738:=Codec.octets_length _ _
+ have hlen : (Codec.emit sig).length=2736:=Codec.octets_length _ _
  have he:=Codec.load_value (Codec.emit sig) hlen
  rw [Codec.load_emit] at he
  refine ⟨hl.1,?_⟩
